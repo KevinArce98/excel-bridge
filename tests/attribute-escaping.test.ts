@@ -27,27 +27,57 @@ describe('Attribute escaping', () => {
     });
   });
 
+  it.each([
+    ['a merge range', { mergeCells: [hostile] }],
+    [
+      'a conditional format range',
+      {
+        conditionalFormats: [
+          { type: 'expression', range: hostile, formula: 'TRUE', style: { bold: true } },
+        ],
+      },
+    ],
+    [
+      'a conditional format operator',
+      {
+        conditionalFormats: [
+          { type: 'cellValue', range: 'A1', operator: hostile, value: 1, style: { bold: true } },
+        ],
+      },
+    ],
+    ['a validation range', { validations: [{ range: hostile, type: 'list', formula1: '"a"' }] }],
+    ['a validation type', { validations: [{ range: 'A1', type: hostile, formula1: '1' }] }],
+    [
+      'a validation operator',
+      { validations: [{ range: 'A1', type: 'whole', operator: hostile, formula1: '1' }] },
+    ],
+  ])('rejects markup in %s', (_, sheet) => {
+    expect(() =>
+      new ExcelWriter().createWorkbookBuffer([{ data: [['x']], ...(sheet as object) }])
+    ).toThrow(expect.objectContaining({ code: 'INVALID_INPUT' }));
+  });
+
   it('keeps worksheet and style XML well-formed whatever the input', () => {
     const conditionalFormats = [
-      { type: 'expression', range: hostile, formula: 'TRUE', style: { bold: true } },
+      { type: 'expression', range: 'A1', formula: hostile, style: { bold: true } },
       {
         type: 'cellValue',
-        range: hostile,
-        operator: hostile,
-        value: 1,
+        range: 'A1:B2 D4',
+        operator: 'equal',
+        value: hostile,
         style: { color: '#9C0006', background: '#FFC7CE' },
       },
-      { type: 'colorScale', range: hostile, colors: ['#FF0000', '#FFFFFF'] },
+      { type: 'colorScale', range: 'A1', colors: ['#FF0000', '#FFFFFF'] },
     ] as unknown as ConditionalFormat[];
     const validations = [
-      { range: hostile, type: 'list', formula1: '"a&b<c"' },
-      { range: hostile, type: hostile, operator: hostile, formula1: '1' },
+      { range: 'A1', type: 'list', formula1: '"a&b<c"' },
+      { range: 'A1', type: 'custom', formula1: hostile },
     ] as unknown as CellValidation[];
 
     const buffer = new ExcelWriter().createWorkbookBuffer([
       {
         data: [['x']],
-        mergeCells: [hostile],
+        mergeCells: ['B2:C3'],
         conditionalFormats,
         validations,
         styles: {

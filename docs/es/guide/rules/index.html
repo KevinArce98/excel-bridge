@@ -85,7 +85,7 @@
   },
 ]);</code></pre></figure>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Formato condicional"><table><thead><tr><th scope="col">Tipo</th><th scope="col">Campos</th><th scope="col">Qué hace</th></tr></thead><tbody>
-<tr><td data-label="Tipo"><code>cellValue</code></td><td data-label="Campos"><code>operator</code>, <code>value</code>, <code>value2?</code>, <code>style</code></td><td data-label="Qué hace">Compara cada celda con un valor. <code>between</code> y <code>notBetween</code> usan <code>value2</code>.</td></tr>
+<tr><td data-label="Tipo"><code>cellValue</code></td><td data-label="Campos"><code>operator</code>, <code>value</code>, <code>value2?</code>, <code>style</code></td><td data-label="Qué hace">Compara cada celda con un valor. <code>between</code> y <code>notBetween</code> usan <code>value2</code>. Un número o un texto se compara tal cual; <code>{ formula: '$B$1' }</code> compara con una celda o una fórmula.</td></tr>
 <tr><td data-label="Tipo"><code>expression</code></td><td data-label="Campos"><code>formula</code>, <code>style</code></td><td data-label="Qué hace">Aplica estilo al rango donde la fórmula es verdadera.</td></tr>
 <tr><td data-label="Tipo"><code>colorScale</code></td><td data-label="Campos"><code>colors</code> (dos o tres)</td><td data-label="Qué hace">Sombrea los números desde el valor más bajo hasta el más alto.</td></tr>
 </tbody></table></div>
@@ -107,7 +107,7 @@
     ],
   },
 ]);</code></pre></figure>
-<p>Los constructores son <code>list(range, values)</code>, <code>wholeNumber</code>, <code>decimal</code> y <code>textLength</code> (cada uno <code>(range, operator, value, value2?)</code>), y <code>dateBetween(range, start, end)</code>. Los operadores son los mismos ocho de arriba.</p>
+<p>Los constructores son <code>list(range, values)</code>, <code>wholeNumber</code>, <code>decimal</code> y <code>textLength</code> (cada uno <code>(range, operator, value, value2?)</code>), y <code>dateBetween(range, start, end)</code>. Los operadores son los mismos ocho de arriba. <code>list</code> lanza un error cuando una opción contiene una coma, o cuando las opciones suman más de 255 caracteres, el límite de Excel para una lista en línea; pon esas opciones en celdas y pasa una fórmula de rango como <code>formula1: '$Z$1:$Z$80'</code>.</p>
 <p>Las reglas de tipo <code>time</code> y <code>custom</code> se escriben a partir de objetos simples: <code>{ range, type: 'custom', formula1: 'ISNUMBER(A1)' }</code>.</p>
 <aside class="callout callout-note"><p class="callout-name">Nota</p><p>Toda regla guardada se escribe para mostrar tanto el mensaje de entrada como el de error y para rechazar las entradas incorrectas. El texto de los mensajes y el estilo de error (detener, advertencia, información) no se escriben ni se conservan.</p>
 </aside>

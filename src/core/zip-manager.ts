@@ -93,11 +93,14 @@ export const extractParts = (
   }
 };
 
-export const validateExcelStructure = (files: ExcelFiles): boolean => {
+export const validateExcelStructure = (
+  files: ExcelFiles,
+  sheetPaths: Array<string | undefined>
+): boolean => {
   const requiredFiles = ['[Content_Types].xml', '_rels/.rels', 'xl/workbook.xml'];
 
   const hasRequired = requiredFiles.every(file => files[file]);
-  const hasWorksheet = Object.keys(files).some(path => /^xl\/worksheets\/.+\.xml$/.test(path));
+  const hasWorksheet = sheetPaths.some(path => path !== undefined && files[path] !== undefined);
 
   return hasRequired && hasWorksheet;
 };

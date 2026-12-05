@@ -85,7 +85,7 @@
   },
 ]);</code></pre></figure>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Conditional formatting"><table><thead><tr><th scope="col">Type</th><th scope="col">Fields</th><th scope="col">What it does</th></tr></thead><tbody>
-<tr><td data-label="Type"><code>cellValue</code></td><td data-label="Fields"><code>operator</code>, <code>value</code>, <code>value2?</code>, <code>style</code></td><td data-label="What it does">Compares each cell with a value. <code>between</code> and <code>notBetween</code> use <code>value2</code>.</td></tr>
+<tr><td data-label="Type"><code>cellValue</code></td><td data-label="Fields"><code>operator</code>, <code>value</code>, <code>value2?</code>, <code>style</code></td><td data-label="What it does">Compares each cell with a value. <code>between</code> and <code>notBetween</code> use <code>value2</code>. A number or a string is compared as written; <code>{ formula: '$B$1' }</code> compares with a cell or a formula.</td></tr>
 <tr><td data-label="Type"><code>expression</code></td><td data-label="Fields"><code>formula</code>, <code>style</code></td><td data-label="What it does">Styles the range where the formula is true.</td></tr>
 <tr><td data-label="Type"><code>colorScale</code></td><td data-label="Fields"><code>colors</code> (two or three)</td><td data-label="What it does">Shades numbers from the lowest to the highest value.</td></tr>
 </tbody></table></div>
@@ -107,7 +107,7 @@
     ],
   },
 ]);</code></pre></figure>
-<p>The builders are <code>list(range, values)</code>, <code>wholeNumber</code>, <code>decimal</code> and <code>textLength</code> (each <code>(range, operator, value, value2?)</code>), and <code>dateBetween(range, start, end)</code>. The operators are the same eight as above.</p>
+<p>The builders are <code>list(range, values)</code>, <code>wholeNumber</code>, <code>decimal</code> and <code>textLength</code> (each <code>(range, operator, value, value2?)</code>), and <code>dateBetween(range, start, end)</code>. The operators are the same eight as above. <code>list</code> throws when an option contains a comma, or when the options take more than 255 characters together, Excel&#39;s limit for an inline list; put such options in cells and pass a range formula such as <code>formula1: '$Z$1:$Z$80'</code>.</p>
 <p>Rules of type <code>time</code> and <code>custom</code> are written from plain objects: <code>{ range, type: 'custom', formula1: 'ISNUMBER(A1)' }</code>.</p>
 <aside class="callout callout-note"><p class="callout-name">Note</p><p>Every saved rule is written to show both the input and the error message and to reject bad entries. The message text and the error style (stop, warning, information) are not written or kept.</p>
 </aside>

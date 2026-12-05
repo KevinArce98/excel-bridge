@@ -55,6 +55,7 @@ export type {
   ConditionalFormatStyle,
   ConditionalFormatOperator,
   CellValueConditionalFormat,
+  ConditionalFormatValue,
   ExpressionConditionalFormat,
   ColorScaleConditionalFormat,
   ExternalHyperlink,

@@ -14,6 +14,7 @@ import {
   validateRowIndex,
 } from '../core/date-utils';
 import { isRowHeight } from '../core/row-height';
+import { RULE_OPERATORS, VALIDATION_TYPES } from '../core/rule-names';
 import { BORDER_SIDES, BORDER_STYLES } from '../core/borders';
 import type { BorderLine, BorderLines, BorderStyleName, ParsedBorder } from '../core/borders';
 import type {
@@ -24,6 +25,7 @@ import type {
   ConditionalFormat,
   ConditionalFormatStyle,
   ConditionalFormatOperator,
+  ConditionalFormatValue,
   DataValidationOperator,
   DataValidationType,
   Hyperlink,
@@ -148,27 +150,6 @@ interface StyleSheetData {
   dxfs: ConditionalFormatStyle[];
 }
 
-const VALIDATION_TYPES = new Set([
-  'list',
-  'whole',
-  'decimal',
-  'textLength',
-  'date',
-  'time',
-  'custom',
-]);
-
-const VALIDATION_OPERATORS = new Set([
-  'between',
-  'notBetween',
-  'equal',
-  'notEqual',
-  'greaterThan',
-  'lessThan',
-  'greaterThanOrEqual',
-  'lessThanOrEqual',
-]);
-
 const toArray = <T>(value: T | T[] | undefined): T[] => {
   if (value === undefined || value === null) return [];
   return Array.isArray(value) ? value : [value];
@@ -201,6 +182,8 @@ const resolveLimits = (options?: ExcelReaderOptions | null): Required<ExcelReade
   return limits;
 };
 
+const MAX_COLUMN_WIDTH = 255;
+
 const STRING_TYPES = new Set(['s', 'str', 'e', 'b']);
 
 const withFormula = <T extends ParsedCell>(cell: T, formula: string): T => {
@@ -209,6 +192,31 @@ const withFormula = <T extends ParsedCell>(cell: T, formula: string): T => {
 };
 
 const isFlag = (value: unknown): boolean => value === '1' || value === 'true';
+
+const DISABLED_TOGGLE_VALUES = new Set(['0', 'false', 'none']);
+
+const isToggleOn = (element: unknown): boolean => {
+  if (element === undefined || element === null) return false;
+  const value = typeof element === 'object' ? (element as XmlTree).val : undefined;
+  return value === undefined || !DISABLED_TOGGLE_VALUES.has(String(value));
+};
+
+const relationshipIdOf = (element: unknown): string | undefined => {
+  if (!element || typeof element !== 'object') return undefined;
+  for (const [key, value] of Object.entries(element)) {
+    if ((key === 'id' || key.endsWith(':id')) && typeof value === 'string') return value;
+  }
+  return undefined;
+};
+
+const resolvePartPath = (baseDirectory: string, target: string): string => {
+  const segments = target.startsWith('/') ? [] : baseDirectory.split('/').filter(Boolean);
+  for (const segment of target.split('/')) {
+    if (segment === '..') segments.pop();
+    else if (segment && segment !== '.') segments.push(segment);
+  }
+  return segments.join('/');
+};
 
 const CHARACTER_ESCAPE = /_x([0-9A-Fa-f]{4})_/g;
 
@@ -241,6 +249,12 @@ const STRUCTURAL_PARTS = new Set([
   'docProps/app.xml',
   'docProps/core.xml',
 ]);
+
+const toBytes = (input: Uint8Array | ArrayBuffer): Uint8Array => {
+  if (input instanceof Uint8Array) return input;
+  if (input instanceof ArrayBuffer) return new Uint8Array(input);
+  throw invalidInput('Expected a Uint8Array or an ArrayBuffer with the .xlsx bytes');
+};
 
 const relsPathFor = (partPath: string): string =>
   partPath.replace(/[^/]+$/, name => `_rels/${name}.rels`);
@@ -298,7 +312,8 @@ export class ExcelReader {
     return this.parseFromBuffer(buffer);
   }
 
-  parseFromBuffer(buffer: Uint8Array): ParsedWorkbook {
+  parseFromBuffer(input: Uint8Array | ArrayBuffer): ParsedWorkbook {
+    const buffer = toBytes(input);
     try {
       const budget: PartBudget = { ...this.limits, total: 0 };
       const files = extractParts(buffer, path => STRUCTURAL_PARTS.has(path), budget);
@@ -327,7 +342,7 @@ export class ExcelReader {
       );
       loadSheetParts(buffer, files, sheetPaths, budget);
 
-      if (!validateExcelStructure(files)) {
+      if (!validateExcelStructure(files, sheetPaths)) {
         throw new ExcelBridgeError('INVALID_FILE', 'Invalid Excel file structure');
       }
 
@@ -372,7 +387,7 @@ export class ExcelReader {
   }
 
   private parseRelationships(path: string, relsXml?: string): Record<string, string> {
-    const map: Record<string, string> = {};
+    const map: Record<string, string> = Object.create(null);
     if (!relsXml) return map;
 
     const parsed = parsePart(path, relsXml);
@@ -389,7 +404,7 @@ export class ExcelReader {
     const map = this.parseRelationships(path, files[path]);
 
     for (const [id, target] of Object.entries(map)) {
-      map[id] = target.startsWith('/') ? target.slice(1) : `xl/${target}`;
+      map[id] = resolvePartPath('xl', target);
     }
 
     return map;
@@ -400,9 +415,9 @@ export class ExcelReader {
     relMap: Record<string, string>,
     index: number
   ): string | undefined {
-    const rId = sheetElement['r:id'] ?? sheetElement.id;
-    if (rId && relMap[String(rId)]) {
-      return relMap[String(rId)];
+    const rId = relationshipIdOf(sheetElement);
+    if (rId !== undefined && relMap[rId]) {
+      return relMap[rId];
     }
 
     const sheetId = sheetElement.sheetId ?? index + 1;
@@ -470,9 +485,9 @@ export class ExcelReader {
     }
 
     result.fonts = toArray(styleSheet.fonts?.font).map((font: any) => ({
-      bold: font?.b !== undefined,
-      italic: font?.i !== undefined,
-      underline: font?.u !== undefined,
+      bold: isToggleOn(font?.b),
+      italic: isToggleOn(font?.i),
+      underline: isToggleOn(font?.u),
       color: font?.color?.rgb !== undefined ? String(font.color.rgb) : undefined,
       size: font?.sz?.val !== undefined ? Number(font.sz.val) : undefined,
       name: font?.name?.val !== undefined ? String(font.name.val) : undefined,
@@ -517,8 +532,8 @@ export class ExcelReader {
       const style: ConditionalFormatStyle = {};
       const font = dxf?.font;
       if (font) {
-        if (font.b !== undefined) style.bold = true;
-        if (font.i !== undefined) style.italic = true;
+        if (isToggleOn(font.b)) style.bold = true;
+        if (isToggleOn(font.i)) style.italic = true;
         if (font.color?.rgb !== undefined) style.color = this.argbToHex(String(font.color.rgb));
       }
       const bgColor = dxf?.fill?.patternFill?.bgColor?.rgb;
@@ -723,7 +738,7 @@ export class ExcelReader {
 
     return {
       ...base,
-      ...(VALIDATION_OPERATORS.has(validation.operator)
+      ...(RULE_OPERATORS.has(validation.operator)
         ? { operator: validation.operator as DataValidationOperator }
         : {}),
       ...(formula1 !== undefined ? { formula1 } : {}),
@@ -735,8 +750,7 @@ export class ExcelReader {
     const entries = toArray(worksheet?.hyperlinks?.hyperlink);
     if (entries.length === 0) return [];
 
-    const relationshipId = (entry: any) => entry?.['r:id'] ?? entry?.id;
-    const targets = entries.some(entry => relationshipId(entry) !== undefined)
+    const targets = entries.some(entry => relationshipIdOf(entry) !== undefined)
       ? this.parseRelationships(relsPath, relsXml)
       : {};
 
@@ -750,10 +764,10 @@ export class ExcelReader {
         ...(entry.tooltip !== undefined ? { tooltip: String(entry.tooltip) } : {}),
         ...(entry.display !== undefined ? { display: String(entry.display) } : {}),
       };
-      const rId = relationshipId(entry);
+      const rId = relationshipIdOf(entry);
 
       if (rId !== undefined) {
-        const target = targets[String(rId)];
+        const target = targets[rId];
         if (target === undefined) continue;
         links.push({ range, url: location ? `${target}#${location}` : target, ...extras });
       } else if (location) {
@@ -822,12 +836,14 @@ export class ExcelReader {
     return undefined;
   }
 
-  private parseCfValue(raw: any): number | string {
-    const value = raw && typeof raw === 'object' && raw['#text'] !== undefined ? raw['#text'] : raw;
-    const text = String(value ?? '');
-    if (text.startsWith('"') && text.endsWith('"')) return text.slice(1, -1);
+  private parseCfValue(raw: any): ConditionalFormatValue {
+    const text = this.extractText(raw);
+    if (text.length >= 2 && text.startsWith('"') && text.endsWith('"')) {
+      return text.slice(1, -1).replace(/""/g, '"');
+    }
     const num = Number(text);
-    return text !== '' && !Number.isNaN(num) ? num : text;
+    if (text.trim() !== '' && Number.isFinite(num)) return num;
+    return { formula: text };
   }
 
   private parseFreezePane(worksheet: any): { row?: number; col?: number } | undefined {
@@ -853,7 +869,7 @@ export class ExcelReader {
       const max = Math.min(Number(col.max) - 1, EXCEL_LIMITS.MAX_COLS - 1);
       const width = Number(col.width);
       for (let c = min; c <= max; c++) {
-        if (Number.isFinite(width)) widths[c] = width;
+        if (Number.isFinite(width) && width >= 0 && width <= MAX_COLUMN_WIDTH) widths[c] = width;
         if (isFlag(col.hidden)) hidden.add(c);
       }
     });
@@ -871,7 +887,11 @@ export class ExcelReader {
     sharedStrings: string[],
     styleSheet: StyleSheetData
   ): ParsedCell {
-    const declaredColumn = this.columnLetterToIndex(String(cell.r ?? '').replace(/\d+/g, ''));
+    const declaredColumn = this.columnLetterToIndex(
+      String(cell.r ?? '')
+        .replace(/\d+/g, '')
+        .toUpperCase()
+    );
     const columnIndex = declaredColumn >= 0 ? declaredColumn : previousColumn + 1;
     if (columnIndex >= EXCEL_LIMITS.MAX_COLS) validateColIndex(columnIndex);
     const coordinate = `${this.columnIndexToLetter(columnIndex)}${rowIndex + 1}`;
@@ -891,7 +911,7 @@ export class ExcelReader {
       );
     }
 
-    const raw = cell.v;
+    const raw = cell.v === undefined ? undefined : this.extractText(cell.v);
     if (raw === undefined || (raw === '' && !STRING_TYPES.has(cell.t))) {
       return withFormula(
         { coordinate, rowIndex, columnIndex, type: 'empty', value: null },
@@ -923,7 +943,7 @@ export class ExcelReader {
           rowIndex,
           columnIndex,
           type: 'string',
-          value: decodeEscapes(this.extractText(raw)),
+          value: decodeEscapes(raw),
         },
         formula
       );
@@ -934,16 +954,16 @@ export class ExcelReader {
       );
 
     if (cell.t === 'd') {
-      const date = parseIsoDate(this.extractText(raw));
+      const date = parseIsoDate(raw);
       return withFormula(
         date
           ? { coordinate, rowIndex, columnIndex, type: 'date', value: date }
-          : { coordinate, rowIndex, columnIndex, type: 'string', value: this.extractText(raw) },
+          : { coordinate, rowIndex, columnIndex, type: 'string', value: raw },
         formula
       );
     }
 
-    const num = parseFloat(raw);
+    const num = raw.trim() === '' ? NaN : Number(raw);
     if (!Number.isFinite(num))
       return withFormula(
         { coordinate, rowIndex, columnIndex, type: 'error', value: '#NUM!' },
@@ -1003,7 +1023,10 @@ export class ExcelReader {
   }
 }
 
-export const parseExcel = (buffer: Uint8Array, options?: ExcelReaderOptions): ParsedWorkbook => {
+export const parseExcel = (
+  buffer: Uint8Array | ArrayBuffer,
+  options?: ExcelReaderOptions
+): ParsedWorkbook => {
   const reader = new ExcelReader(options);
   return reader.parseFromBuffer(buffer);
 };
