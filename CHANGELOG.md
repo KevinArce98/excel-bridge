@@ -1,3 +1,17 @@
+# [2.1.0](https://github.com/KevinArce98/excel-bridge/compare/v2.0.1...v2.1.0) (2026-12-05)
+
+
+### Bug Fixes
+
+* address CodeQL alerts and first-run CI failures ([9df4809](https://github.com/KevinArce98/excel-bridge/commit/9df48099d6939b8068e4af5523ebe0834786815a))
+* address review findings in the 2.1 branch ([2773c89](https://github.com/KevinArce98/excel-bridge/commit/2773c8980168f33de6e2329e36dfbeedcc42dae1))
+
+
+### Features
+
+* add sheet view, printing, images, templates, schema import and CSV ([d657f1c](https://github.com/KevinArce98/excel-bridge/commit/d657f1c20d06b57c46bdb93b0f38cc397b262d37))
+* make sheet view, page setup, defined names and images opt-in ([fd6a432](https://github.com/KevinArce98/excel-bridge/commit/fd6a4328c657d5ce93ad9c5d6f54080e4770c523))
+
 ## [2.0.1](https://github.com/KevinArce98/excel-bridge/compare/v2.0.0...v2.0.1) (2026-12-05)
 
 
