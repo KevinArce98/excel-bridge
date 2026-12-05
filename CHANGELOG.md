@@ -1,3 +1,10 @@
+## [2.0.1](https://github.com/KevinArce98/excel-bridge/compare/v2.0.0...v2.0.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* correct date, sheet and style misreads and reject invalid writer input ([014337b](https://github.com/KevinArce98/excel-bridge/commit/014337badaccf2299b1be45cb3a6f41d4c809034))
+
 # [2.0.0](https://github.com/KevinArce98/excel-bridge/compare/v1.6.0...v2.0.0) (2026-10-29)
 
 
