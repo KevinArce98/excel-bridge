@@ -79,12 +79,14 @@ export type ConditionalFormatOperator =
   | 'between'
   | 'notBetween';
 
+export type ConditionalFormatValue = number | string | { formula: string };
+
 export interface CellValueConditionalFormat {
   type: 'cellValue';
   range: string;
   operator: ConditionalFormatOperator;
-  value: number | string;
-  value2?: number | string;
+  value: ConditionalFormatValue;
+  value2?: ConditionalFormatValue;
   style: ConditionalFormatStyle;
 }
 

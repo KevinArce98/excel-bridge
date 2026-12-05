@@ -2,6 +2,8 @@ import { invalidInput } from './errors';
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const EXCEL_EPOCH_UTC = Date.UTC(1899, 11, 30);
 const DAYS_BETWEEN_DATE_SYSTEMS = 1462;
+const FIRST_SERIAL_AFTER_PHANTOM_LEAP_DAY = 61;
+const PHANTOM_LEAP_DAY_SERIAL = 60;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?Z?)?$/;
 
 export function dateToExcelSerial(date: Date): number {
@@ -15,12 +17,18 @@ export function dateToExcelSerial(date: Date): number {
     date.getMilliseconds()
   );
 
-  return (utc - EXCEL_EPOCH_UTC) / MS_PER_DAY;
+  const serial = (utc - EXCEL_EPOCH_UTC) / MS_PER_DAY;
+  return serial >= 2 && serial < FIRST_SERIAL_AFTER_PHANTOM_LEAP_DAY ? serial - 1 : serial;
 }
 
 export function excelSerialToDate(serial: number, date1904 = false): Date {
-  const days = date1904 ? serial + DAYS_BETWEEN_DATE_SYSTEMS : serial;
-  const utc = new Date(EXCEL_EPOCH_UTC + days * MS_PER_DAY);
+  const isBeforePhantomLeapDay = !date1904 && serial >= 1 && serial < PHANTOM_LEAP_DAY_SERIAL;
+  const days = date1904
+    ? serial + DAYS_BETWEEN_DATE_SYSTEMS
+    : isBeforePhantomLeapDay
+      ? serial + 1
+      : serial;
+  const utc = new Date(EXCEL_EPOCH_UTC + Math.round(days * MS_PER_DAY));
 
   return new Date(
     utc.getUTCFullYear(),
@@ -90,13 +98,13 @@ export const EXCEL_LIMITS = {
 } as const;
 
 export function validateRowIndex(row: number): void {
-  if (row < 0 || row >= EXCEL_LIMITS.MAX_ROWS) {
+  if (!Number.isInteger(row) || row < 0 || row >= EXCEL_LIMITS.MAX_ROWS) {
     throw invalidInput(`Row index ${row} exceeds Excel limit (0-${EXCEL_LIMITS.MAX_ROWS - 1})`);
   }
 }
 
 export function validateColIndex(col: number): void {
-  if (col < 0 || col >= EXCEL_LIMITS.MAX_COLS) {
+  if (!Number.isInteger(col) || col < 0 || col >= EXCEL_LIMITS.MAX_COLS) {
     throw invalidInput(`Column index ${col} exceeds Excel limit (0-${EXCEL_LIMITS.MAX_COLS - 1})`);
   }
 }

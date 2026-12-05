@@ -4,7 +4,7 @@ import type { ExcelReaderOptions, ParsedCell, ParsedWorkbook } from '../reader';
 import { rowIndexes } from '../core/rows';
 import { ExcelWriter } from '../writer';
 import { parseRange, formatRange } from '../core/cell-ref';
-import { EXCEL_LIMITS } from '../core/date-utils';
+import { EXCEL_LIMITS, validateColIndex, validateRowIndex } from '../core/date-utils';
 import { validateSheetName } from '../core/sheet-name';
 import { isExcelErrorValue } from '../core/cells';
 import { prepareLayout } from '../core/sheet-layout';
@@ -116,7 +116,7 @@ export class Workbook {
     return new Workbook();
   }
 
-  static fromBuffer(buffer: Uint8Array, options?: ExcelReaderOptions): Workbook {
+  static fromBuffer(buffer: Uint8Array | ArrayBuffer, options?: ExcelReaderOptions): Workbook {
     const reader = new ExcelReader(options);
     return Workbook.fromParsed(reader.parseFromBuffer(buffer));
   }
@@ -220,6 +220,8 @@ export class Workbook {
   }
 
   setCellValue(sheetName: string, row: number, col: number, value: CellValue): void {
+    validateRowIndex(row);
+    validateColIndex(col);
     const sheet = this.findSheet(sheetName);
     if (!sheet.data[row]) sheet.data[row] = [];
     sheet.data[row][col] = value;
@@ -230,6 +232,8 @@ export class Workbook {
   }
 
   setCellStyle(sheetName: string, row: number, col: number, style: CellStyle): void {
+    validateRowIndex(row);
+    validateColIndex(col);
     this.findSheet(sheetName).styles[`${row}-${col}`] = style;
   }
 

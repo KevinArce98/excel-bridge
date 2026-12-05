@@ -29,7 +29,7 @@ Todo viene de la raíz del paquete: `import { ExcelWriter } from 'excel-bridge'`
 | Export | Firma | Notas |
 | --- | --- | --- |
 | `ExcelReader` | `new ExcelReader(options?)` | `parseFromBuffer(bytes): ParsedWorkbook`, `parseFromFile(file): Promise<ParsedWorkbook>`. |
-| `parseExcel` | `(bytes, options?) => ParsedWorkbook` | Lo mismo que `parseFromBuffer`, como función. |
+| `parseExcel` | `(bytes, options?) => ParsedWorkbook` | Lo mismo que `parseFromBuffer`, como función. `bytes` es un `Uint8Array` o un `ArrayBuffer`. |
 | `sheetToObjects` | `(sheet, options?) => Row[]` | Una hoja como objetos con tipo. Consulta [Filas como objetos](../guide/objects/). |
 | `isExcelErrorValue` | `(value) => value is ExcelErrorValue` | Verdadero para los siete valores de error clásicos. |
 
@@ -196,4 +196,4 @@ Las otras formas de celda, `ParsedStringCell`, `ParsedBooleanCell`, `ParsedDateC
 
 ### Todos los demás tipos
 
-`AutoFilter`, `BorderLines`, `BorderSideName`, `CellValidation`, `CellValueConditionalFormat`, `ColorScaleConditionalFormat`, `ConditionalFormat`, `ConditionalFormatOperator`, `ConditionalFormatStyle`, `DataValidationOperator`, `DataValidationType`, `ExcelBridgeErrorCode`, `ExcelBridgeErrorOptions`, `ExcelReaderOptions`, `ExcelWriterOptions`, `ExpressionConditionalFormat`, `ExternalHyperlink`, `Hyperlink`, `HyperlinkOptions`, `InternalHyperlink`, `ObjectCellValue`, `ObjectsToSheetOptions`, `ObjectsToStreamingSheetOptions`, `ReadColumn`, `ReaderLimitName`, `SheetState`, `SheetToObjectsOptions`, `StreamingColumn`, `WorkbookMetadata` y `WriteColumn`.
+`AutoFilter`, `BorderLines`, `BorderSideName`, `CellValidation`, `CellValueConditionalFormat`, `ColorScaleConditionalFormat`, `ConditionalFormat`, `ConditionalFormatOperator`, `ConditionalFormatStyle`, `ConditionalFormatValue`, `DataValidationOperator`, `DataValidationType`, `ExcelBridgeErrorCode`, `ExcelBridgeErrorOptions`, `ExcelReaderOptions`, `ExcelWriterOptions`, `ExpressionConditionalFormat`, `ExternalHyperlink`, `Hyperlink`, `HyperlinkOptions`, `InternalHyperlink`, `ObjectCellValue`, `ObjectsToSheetOptions`, `ObjectsToStreamingSheetOptions`, `ReadColumn`, `ReaderLimitName`, `SheetState`, `SheetToObjectsOptions`, `StreamingColumn`, `WorkbookMetadata` y `WriteColumn`.

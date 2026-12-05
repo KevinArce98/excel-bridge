@@ -50,12 +50,12 @@
 <h2 id="bundle-size">Bundle size<a class="anchor" href="#bundle-size" aria-label="Bundle size">#</a></h2>
 <p>Bundlers keep the exports you import and drop the rest. This is what each entry point adds to a browser bundle:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Bundle size"><table><thead><tr><th scope="col">Import from <code>excel-bridge</code></th><th scope="col" class="a-right">min+gzip</th></tr></thead><tbody>
-<tr><td data-label="Import from `excel-bridge`"><code>createExcelWorkbookStream</code></td><td class="a-right" data-label="min+gzip">12.4 KB</td></tr>
-<tr><td data-label="Import from `excel-bridge`"><code>ExcelWriter</code></td><td class="a-right" data-label="min+gzip">12.9 KB</td></tr>
-<tr><td data-label="Import from `excel-bridge`"><code>ExcelReader</code></td><td class="a-right" data-label="min+gzip">9.9 KB</td></tr>
-<tr><td data-label="Import from `excel-bridge`"><code>Workbook</code> (reader + writer)</td><td class="a-right" data-label="min+gzip">22.0 KB</td></tr>
-<tr><td data-label="Import from `excel-bridge`"><code>ExcelBridge</code> (convenience object)</td><td class="a-right" data-label="min+gzip">22.1 KB</td></tr>
-<tr><td data-label="Import from `excel-bridge`">Everything</td><td class="a-right" data-label="min+gzip">25.8 KB</td></tr>
+<tr><td data-label="Import from `excel-bridge`"><code>createExcelWorkbookStream</code></td><td class="a-right" data-label="min+gzip">12.7 KB</td></tr>
+<tr><td data-label="Import from `excel-bridge`"><code>ExcelWriter</code></td><td class="a-right" data-label="min+gzip">13.4 KB</td></tr>
+<tr><td data-label="Import from `excel-bridge`"><code>ExcelReader</code></td><td class="a-right" data-label="min+gzip">10.1 KB</td></tr>
+<tr><td data-label="Import from `excel-bridge`"><code>Workbook</code> (reader + writer)</td><td class="a-right" data-label="min+gzip">22.6 KB</td></tr>
+<tr><td data-label="Import from `excel-bridge`"><code>ExcelBridge</code> (convenience object)</td><td class="a-right" data-label="min+gzip">22.7 KB</td></tr>
+<tr><td data-label="Import from `excel-bridge`">Everything</td><td class="a-right" data-label="min+gzip">26.5 KB</td></tr>
 </tbody></table></div>
 <p>The same measurement for other libraries (2026-10-07):</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Bundle size"><table><thead><tr><th scope="col">Library</th><th scope="col">Import</th><th scope="col" class="a-right">min+gzip</th></tr></thead><tbody>
@@ -69,11 +69,11 @@
 <tr><td data-label="Library">SheetJS (<code>xlsx</code> 0.18.5 on npm)</td><td data-label="Import"><code>utils</code> + <code>write</code></td><td class="a-right" data-label="min+gzip">95.8 KB</td></tr>
 <tr><td data-label="Library">ExcelJS 4.4.0</td><td data-label="Import">default browser build, not tree-shakeable</td><td class="a-right" data-label="min+gzip">272.1 KB</td></tr>
 </tbody></table></div>
-<p><strong>excel-bridge is not the smallest on every row.</strong> <code>ExcelWriter</code> writes styles, borders, conditional formatting, data validation, autofilters and hyperlinks in 12.9 KB. Some libraries are smaller for one job, or give up a feature to get there: the <code>excelents</code> entry has no conditional formatting at 1.0.1, and reads and writes in less than the whole of excel-bridge. Compare what you get for the bytes, not the bytes alone.</p>
-<p>Tree-shaking uses the ESM build, which bundlers pick for <code>import</code>. <code>require('excel-bridge')</code> loads the whole CommonJS build. <code>ExcelBridge</code> is 22.1 KB against 12.9 KB for <code>ExcelWriter</code>, because bundlers keep an object whole: even one <code>ExcelBridge.write</code> call ships the reader too.</p>
+<p><strong>excel-bridge is not the smallest on every row.</strong> <code>ExcelWriter</code> writes styles, borders, conditional formatting, data validation, autofilters and hyperlinks in 13.4 KB. Some libraries are smaller for one job, or give up a feature to get there: the <code>excelents</code> entry has no conditional formatting at 1.0.1, and reads and writes in less than the whole of excel-bridge. Compare what you get for the bytes, not the bytes alone.</p>
+<p>Tree-shaking uses the ESM build, which bundlers pick for <code>import</code>. <code>require('excel-bridge')</code> loads the whole CommonJS build. <code>ExcelBridge</code> is 22.7 KB against 13.4 KB for <code>ExcelWriter</code>, because bundlers keep an object whole: even one <code>ExcelBridge.write</code> call ships the reader too.</p>
 <p><strong>How these numbers were measured</strong></p>
 <ul>
-<li><strong>Toolchain:</strong> esbuild 0.28.2 (<code>--bundle --minify --platform=browser --format=esm</code>). The excel-bridge rows were measured on 2026-10-08 and the other libraries on 2026-10-07.</li>
+<li><strong>Toolchain:</strong> esbuild 0.28.2 (<code>--bundle --minify --platform=browser --format=esm</code>). The excel-bridge rows were measured on 2026-12-04 and the other libraries on 2026-10-07.</li>
 <li><strong>Entry:</strong> each row bundles a one-line <code>export { … } from '&lt;package&gt;'</code> file, then gzips the output with Node&#39;s zlib at the default level. 1 KB = 1,000 bytes.</li>
 <li><strong>Sources:</strong> the excel-bridge rows come from this repository&#39;s build. The other libraries were installed in a scratch directory.</li>
 <li><strong>Margin:</strong> gzip implementations differ by about 1%. macOS <code>gzip</code> comes out slightly smaller.</li>
@@ -93,7 +93,7 @@
 <tr><td data-label="">First-class TypeScript types</td><td class="a-center" data-label="**excel-bridge**">✅</td><td class="a-center" data-label="ExcelJS">✅</td><td class="a-center" data-label="SheetJS (community `xlsx`)">✅</td></tr>
 <tr><td data-label="">ESM <strong>and</strong> CJS, tree-shakeable</td><td class="a-center" data-label="**excel-bridge**">✅</td><td class="a-center" data-label="ExcelJS">⚠️ CJS-first</td><td class="a-center" data-label="SheetJS (community `xlsx`)">✅</td></tr>
 <tr><td data-label="">Direct runtime dependencies ²</td><td class="a-center" data-label="**excel-bridge**">1</td><td class="a-center" data-label="ExcelJS">9</td><td class="a-center" data-label="SheetJS (community `xlsx`)">7</td></tr>
-<tr><td data-label="">Bundle size to write a file ¹</td><td class="a-center" data-label="**excel-bridge**"><strong>12.9 KB</strong></td><td class="a-center" data-label="ExcelJS">272.1 KB</td><td class="a-center" data-label="SheetJS (community `xlsx`)">95.8 KB</td></tr>
+<tr><td data-label="">Bundle size to write a file ¹</td><td class="a-center" data-label="**excel-bridge**"><strong>13.4 KB</strong></td><td class="a-center" data-label="ExcelJS">272.1 KB</td><td class="a-center" data-label="SheetJS (community `xlsx`)">95.8 KB</td></tr>
 </tbody></table></div>
 <p>¹ Minified and gzipped code that a browser bundle needs to write an <code>.xlsx</code>: <code>ExcelWriter</code>, ExcelJS&#39;s default browser build (not tree-shakeable) and SheetJS <code>utils</code> + <code>write</code> from npm <code>xlsx@0.18.5</code>, bundled with esbuild. Bundlephobia measures each whole package with its own toolchain, so its numbers differ: <a href="https://bundlephobia.com/package/excel-bridge" rel="noopener">excel-bridge</a>, <a href="https://bundlephobia.com/package/exceljs" rel="noopener">exceljs</a> and <a href="https://bundlephobia.com/package/xlsx" rel="noopener">xlsx</a>.</p>
 <p>² Declared in each <code>package.json</code> (<code>exceljs@4.4.0</code>, <code>xlsx@0.18.5</code> on npm), checked 2026-10-07. <code>xlsx@0.18.5</code> is the last version published to npm and has known security advisories.</p>
@@ -119,7 +119,7 @@
 <tr><td data-label="File">50,000 × 10</td><td class="a-right" data-label="1.6.0">1503 ms</td><td class="a-right" data-label="2.0">270 ms</td><td class="a-right" data-label="Peak memory 1.6.0">859 MiB</td><td class="a-right" data-label="Peak memory 2.0">451 MiB</td></tr>
 <tr><td data-label="File">200,000 × 10</td><td class="a-right" data-label="1.6.0">6521 ms</td><td class="a-right" data-label="2.0">1435 ms</td><td class="a-right" data-label="Peak memory 1.6.0">2679 MiB</td><td class="a-right" data-label="Peak memory 2.0">1611 MiB</td></tr>
 </tbody></table></div>
-<p>Version 2.0 reads about 4.5 to 5.6 times faster and peaks at about half to two thirds of the memory. The reader parses the XML with its own small tokenizer instead of a general-purpose parser, which is also why <code>ExcelReader</code> went from 28.8 to 9.5 KB.</p>
+<p>Version 2.0 reads about 4.5 to 5.6 times faster and peaks at about half to two thirds of the memory. The reader parses the XML with its own small tokenizer instead of a general-purpose parser, which is also why <code>ExcelReader</code> went from 28.8 to 9.9 KB in 2.0.0.</p>
 <p>The peak memory is that of the benchmark process, which also builds the file to read. The reader holds the whole file in memory and has no streaming mode. Reproduce the figures with <code>node --expose-gc benchmarks/bench-read.mjs</code>.</p>
 
     </article>

@@ -120,16 +120,16 @@ bytes from the figure in the README bundle size table. CI runs it on every push 
 
 ### Reference results
 
-The excel-bridge rows were measured 2026-10-08 and the other rows 2026-10-07, with esbuild 0.28.2 and Node 22; 1 KB = 1,000 bytes. The excel-bridge rows come from this repository's build with the dependency versions in `pnpm-lock.yaml`; the version in the first column is the release the build belongs to.
+The excel-bridge rows were measured 2026-12-04 and the other rows 2026-10-07, with esbuild 0.28.2 and Node 22; 1 KB = 1,000 bytes. The excel-bridge rows come from this repository's build with the dependency versions in `pnpm-lock.yaml`; the version in the first column is the release the build belongs to.
 
 | Package | Import | Min | Min+gzip |
 | --- | --- | ---: | ---: |
-| excel-bridge@2.0.0 (dist) | `{ createExcelWorkbookStream }` | 30.7 KB | 12.4 KB |
-| excel-bridge@2.0.0 (dist) | `{ ExcelWriter }` | 32.0 KB | 12.9 KB |
-| excel-bridge@2.0.0 (dist) | `{ ExcelReader }` | 23.5 KB | 9.9 KB |
-| excel-bridge@2.0.0 (dist) | `{ Workbook }` | 57.6 KB | 22.0 KB |
-| excel-bridge@2.0.0 (dist) | `{ ExcelBridge }` | 58.1 KB | 22.1 KB |
-| excel-bridge@2.0.0 (dist) | `* (everything)` | 67.8 KB | 25.8 KB |
+| excel-bridge@2.0.0 (dist) | `{ createExcelWorkbookStream }` | 31.2 KB | 12.7 KB |
+| excel-bridge@2.0.0 (dist) | `{ ExcelWriter }` | 33.1 KB | 13.4 KB |
+| excel-bridge@2.0.0 (dist) | `{ ExcelReader }` | 24.1 KB | 10.1 KB |
+| excel-bridge@2.0.0 (dist) | `{ Workbook }` | 59.0 KB | 22.6 KB |
+| excel-bridge@2.0.0 (dist) | `{ ExcelBridge }` | 59.5 KB | 22.7 KB |
+| excel-bridge@2.0.0 (dist) | `* (everything)` | 69.5 KB | 26.5 KB |
 | hucre@1.2.0 | `{ writeXlsx }` | 136.2 KB | 41.6 KB |
 | hucre@1.2.0 | `{ readXlsx }` | 136.6 KB | 41.1 KB |
 | hucre/xlsx@1.2.0 | `{ XlsxStreamWriter }` | 36.8 KB | 12.1 KB |

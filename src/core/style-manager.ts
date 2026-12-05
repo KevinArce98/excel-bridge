@@ -1,3 +1,4 @@
+import { escapeXmlAttr } from './xml-escape';
 import { invalidInput } from './errors';
 import { BORDER_SIDES, BORDER_STYLES } from './borders';
 import type { BorderLine, BorderSide, BorderSides } from './borders';
@@ -65,9 +66,6 @@ const intern = (table: Table, xml: string): number => {
 
 const joinEntries = (table: Table): string => Array.from(table.keys()).join('\n');
 
-const escapeAttr = (text: string): string =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-
 const indentedLines = (...lines: unknown[]): string =>
   lines
     .filter(Boolean)
@@ -82,7 +80,7 @@ const fontXml = ({ bold, italic, underline, color, fontSize, fontName }: CellSty
     underline && '<u/>',
     `<sz val="${fontSize || 11}"/>`,
     color && `<color rgb="${normalizeColor(color)}"/>`,
-    `<name val="${escapeAttr(fontName || 'Calibri')}"/>`
+    `<name val="${escapeXmlAttr(fontName || 'Calibri')}"/>`
   ) +
   '\n    </font>';
 
@@ -125,9 +123,9 @@ const borderXml = (border: CellStyle['border'] = false): string => {
 
 const alignmentXml = ({ align, verticalAlign, wrapText }: CellStyle): string =>
   align || verticalAlign || wrapText
-    ? `<alignment${align ? ` horizontal="${escapeAttr(align)}"` : ''}${
+    ? `<alignment${align ? ` horizontal="${escapeXmlAttr(align)}"` : ''}${
         verticalAlign
-          ? ` vertical="${escapeAttr(verticalAlign === 'middle' ? 'center' : verticalAlign)}"`
+          ? ` vertical="${escapeXmlAttr(verticalAlign === 'middle' ? 'center' : verticalAlign)}"`
           : ''
       }${wrapText ? ' wrapText="1"' : ''}/>`
     : '';
@@ -251,7 +249,7 @@ export class StyleManager {
     return Array.from(
       this.numFmts.keys(),
       (code, index) =>
-        `    <numFmt numFmtId="${FIRST_CUSTOM_NUM_FMT_ID + index}" formatCode="${escapeAttr(code)}"/>`
+        `    <numFmt numFmtId="${FIRST_CUSTOM_NUM_FMT_ID + index}" formatCode="${escapeXmlAttr(code)}"/>`
     ).join('\n');
   }
 

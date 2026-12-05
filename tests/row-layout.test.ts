@@ -101,14 +101,20 @@ describe('row heights and hidden rows or columns in ExcelWriter', () => {
     expect(xml).toMatch(/<col min="2" max="2" width="\d+" customWidth="1" hidden="1"\/>/);
   });
 
-  it('writes the same <cols> as before when no column is hidden', () => {
+  it('writes one <col> run per group of equal widths and skips holes', () => {
     const sparseWidths: number[] = [];
     sparseWidths[2] = 12;
     expect(generateColsXml([10, 20])).toBe(
       '  <cols>\n    <col min="1" max="1" width="10" customWidth="1"/>\n    <col min="2" max="2" width="20" customWidth="1"/>\n  </cols>'
     );
     expect(generateColsXml(sparseWidths)).toBe(
-      '  <cols>\n\n\n    <col min="3" max="3" width="12" customWidth="1"/>\n  </cols>'
+      '  <cols>\n    <col min="3" max="3" width="12" customWidth="1"/>\n  </cols>'
+    );
+    expect(generateColsXml([8, 8, 8, 9], { hiddenColumns: [1] })).toBe(
+      '  <cols>\n    <col min="1" max="1" width="8" customWidth="1"/>\n    <col min="2" max="2" width="8" customWidth="1" hidden="1"/>\n    <col min="3" max="3" width="8" customWidth="1"/>\n    <col min="4" max="4" width="9" customWidth="1"/>\n  </cols>'
+    );
+    expect(generateColsXml([8, 8, 8])).toBe(
+      '  <cols>\n    <col min="1" max="3" width="8" customWidth="1"/>\n  </cols>'
     );
     expect(generateColsXml([])).toBe('');
   });

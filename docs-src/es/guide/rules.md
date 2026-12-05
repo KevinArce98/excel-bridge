@@ -54,7 +54,7 @@ const bytes = new ExcelWriter().createWorkbookBuffer([
 
 | Tipo | Campos | Qué hace |
 | --- | --- | --- |
-| `cellValue` | `operator`, `value`, `value2?`, `style` | Compara cada celda con un valor. `between` y `notBetween` usan `value2`. |
+| `cellValue` | `operator`, `value`, `value2?`, `style` | Compara cada celda con un valor. `between` y `notBetween` usan `value2`. Un número o un texto se compara tal cual; `{ formula: '$B$1' }` compara con una celda o una fórmula. |
 | `expression` | `formula`, `style` | Aplica estilo al rango donde la fórmula es verdadera. |
 | `colorScale` | `colors` (dos o tres) | Sombrea los números desde el valor más bajo hasta el más alto. |
 
@@ -83,7 +83,7 @@ const bytes = new ExcelWriter().createWorkbookBuffer([
 ]);
 ```
 
-Los constructores son `list(range, values)`, `wholeNumber`, `decimal` y `textLength` (cada uno `(range, operator, value, value2?)`), y `dateBetween(range, start, end)`. Los operadores son los mismos ocho de arriba.
+Los constructores son `list(range, values)`, `wholeNumber`, `decimal` y `textLength` (cada uno `(range, operator, value, value2?)`), y `dateBetween(range, start, end)`. Los operadores son los mismos ocho de arriba. `list` lanza un error cuando una opción contiene una coma, o cuando las opciones suman más de 255 caracteres, el límite de Excel para una lista en línea; pon esas opciones en celdas y pasa una fórmula de rango como `formula1: '$Z$1:$Z$80'`.
 
 Las reglas de tipo `time` y `custom` se escriben a partir de objetos simples: `{ range, type: 'custom', formula1: 'ISNUMBER(A1)' }`.
 
