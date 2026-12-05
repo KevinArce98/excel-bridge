@@ -8,7 +8,6 @@ export interface CsvToRowsOptions {
 }
 
 const NUMBER_FIELD = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?$/;
-const INTEGER_FIELD = /^-?\d+$/;
 
 const typedField = (text: string): CellValue => {
   if (text === '') return null;
@@ -17,7 +16,8 @@ const typedField = (text: string): CellValue => {
   if (upper === 'FALSE') return false;
   if (!NUMBER_FIELD.test(text)) return text;
   const number = Number(text);
-  return INTEGER_FIELD.test(text) && !Number.isSafeInteger(number) ? text : number;
+  if (!Number.isFinite(number)) return text;
+  return Number.isInteger(number) && !Number.isSafeInteger(number) ? text : number;
 };
 
 const isLineBreak = (char: string | undefined): boolean => char === '\r' || char === '\n';

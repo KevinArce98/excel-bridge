@@ -363,3 +363,17 @@ describe('Hyperlinks', () => {
     });
   });
 });
+
+describe('hyperlinks over frozen style maps', () => {
+  it('adds the link look on top of a frozen styles record', () => {
+    const styles = Object.freeze({ '0-0': Object.freeze({ bold: true }) });
+    const bytes = new ExcelWriter().createWorkbookBuffer([
+      { data: [['link']], styles, hyperlinks: [{ range: 'A1', url: 'https://example.com' }] },
+    ]);
+
+    expect(ExcelBridge.read(bytes).sheets[0].styles?.['0-0']).toMatchObject({
+      bold: true,
+      underline: true,
+    });
+  });
+});

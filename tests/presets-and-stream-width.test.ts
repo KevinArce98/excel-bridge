@@ -75,3 +75,21 @@ describe('autoWidth in the streaming writer', () => {
     ).rejects.toThrow(/autoWidthRows/);
   });
 });
+
+describe('styles that change while a stream runs', () => {
+  it('writes the current look of a style object that is changed between rows', async () => {
+    const style: { color: string } = { color: '#FF0000' };
+    async function* rows() {
+      yield ['first'];
+      style.color = '#00FF00';
+      yield ['second'];
+    }
+
+    const bytes = await streamToBuffer(
+      createExcelWorkbookStream([{ rows: rows(), styles: { '0-0': style, '1-0': style } }])
+    );
+    const read = parseExcel(bytes).sheets[0].styles ?? {};
+    expect(read['0-0']?.color).toBe('#FF0000');
+    expect(read['1-0']?.color).toBe('#00FF00');
+  });
+});

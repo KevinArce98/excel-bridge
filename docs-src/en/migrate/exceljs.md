@@ -101,16 +101,15 @@ There is no row-level style: give each cell its style, which is easy to build fr
 
 Stay on ExcelJS if you depend on any of these. The full list is in [Limits and alternatives](../../limitations/).
 
-- Images, charts, comments, Excel tables, pivot tables, print setup, rich text and diagonal borders.
-- Editing a file while keeping everything you did not touch, such as a template with charts or macros. `Workbook` rebuilds the file from what it models and drops the rest.
+- Creating charts, comments, Excel tables, pivot tables, rich text and diagonal borders. Images ([`image()`](../../guide/images/)) and print setup ([`pageSetup()`](../../guide/layout/#printing)) are supported.
+- Editing a file beyond cell values while keeping everything else. [`fillTemplate` and `patchWorkbook`](../../guide/templates/) keep charts and macros but only change cell values; `Workbook` can edit more but drops what it does not model.
 - Reading a very large file without loading it whole. `ExcelReader` has no streaming mode.
-- CSV.
 - Filter criteria and sort state, and the input and error messages of a data validation rule.
-- The streaming writer does not support `autoWidth`, `validations`, `conditionalFormats` or a sheet `state`.
+- The streaming writer does not support `validations`, `conditionalFormats` or a sheet `state`.
 
 ## Why switch
 
-- **Size.** Writing a file with `ExcelWriter` adds 13.4 KB min+gzip to a browser bundle, against 272.1 KB for ExcelJS's default browser build, which is not tree-shakeable. Reading with `ExcelReader` adds 10.1 KB. See [Performance and size](../../performance/) for the method.
+- **Size.** Writing a file with `ExcelWriter` adds 14.6 KB min+gzip to a browser bundle, against 272.1 KB for ExcelJS's default browser build, which is not tree-shakeable. Reading with `ExcelReader` adds 12.0 KB. See [Performance and size](../../performance/) for the method.
 - **One runtime dependency**, `fflate`, against 9 declared by `exceljs@4.4.0`.
 - **Tree-shakeable ESM and CommonJS builds**, with types for every export.
 - **Signed releases.** Releases from 1.2.0 on are published to npm with provenance.

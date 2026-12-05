@@ -125,16 +125,15 @@ fs.writeFileSync('sales.xlsx', <span class="tk-k">new</span> <span class="tk-t">
 <h2 id="lo-que-excel-bridge-no-hace">Lo que excel-bridge no hace<a class="anchor" href="#lo-que-excel-bridge-no-hace" aria-label="Lo que excel-bridge no hace">#</a></h2>
 <p>Quédate con ExcelJS si dependes de alguno de estos puntos. La lista completa está en <a href="../../limitations/">Límites y alternativas</a>.</p>
 <ul>
-<li>Imágenes, gráficos, comentarios, tablas de Excel, tablas dinámicas, configuración de impresión, texto enriquecido y bordes diagonales.</li>
-<li>Editar un archivo y conservar todo lo que no tocaste, como una plantilla con gráficos o macros. <code>Workbook</code> reconstruye el archivo a partir de lo que modela y descarta el resto.</li>
+<li>Crear gráficos, comentarios, tablas de Excel, tablas dinámicas, texto enriquecido y bordes diagonales. Las imágenes (<a href="../../guide/images/"><code>image()</code></a>) y la configuración de impresión (<a href="../../guide/layout/#impresion"><code>pageSetup()</code></a>) sí están soportadas.</li>
+<li>Editar un archivo más allá de los valores de celda y conservar todo lo demás. <a href="../../guide/templates/"><code>fillTemplate</code> y <code>patchWorkbook</code></a> conservan gráficos y macros, pero solo cambian valores de celda; <code>Workbook</code> puede editar más, pero descarta lo que no modela.</li>
 <li>Leer un archivo muy grande sin cargarlo completo. <code>ExcelReader</code> no tiene modo de streaming.</li>
-<li>CSV.</li>
 <li>Los criterios de filtro y el estado de ordenación, y los mensajes de entrada y de error de una regla de validación de datos.</li>
-<li>El escritor de streaming no admite <code>autoWidth</code>, <code>validations</code>, <code>conditionalFormats</code> ni un <code>state</code> de hoja.</li>
+<li>El escritor de streaming no admite <code>validations</code>, <code>conditionalFormats</code> ni un <code>state</code> de hoja.</li>
 </ul>
 <h2 id="por-que-cambiar">Por qué cambiar<a class="anchor" href="#por-que-cambiar" aria-label="Por qué cambiar">#</a></h2>
 <ul>
-<li><strong>Tamaño.</strong> Escribir un archivo con <code>ExcelWriter</code> agrega 13.4 KB min+gzip a un paquete de navegador, frente a 272.1 KB de la compilación predeterminada de ExcelJS para navegador, que no admite tree-shaking. Leer con <code>ExcelReader</code> agrega 10.1 KB. Consulta <a href="../../performance/">Rendimiento y tamaño</a> para ver el método.</li>
+<li><strong>Tamaño.</strong> Escribir un archivo con <code>ExcelWriter</code> agrega 14.6 KB min+gzip a un paquete de navegador, frente a 272.1 KB de la compilación predeterminada de ExcelJS para navegador, que no admite tree-shaking. Leer con <code>ExcelReader</code> agrega 12.0 KB. Consulta <a href="../../performance/">Rendimiento y tamaño</a> para ver el método.</li>
 <li><strong>Una sola dependencia en tiempo de ejecución</strong>, <code>fflate</code>, frente a las 9 que declara <code>exceljs@4.4.0</code>.</li>
 <li><strong>Compilaciones ESM y CommonJS con tree-shaking</strong>, con tipos para cada exportación.</li>
 <li><strong>Versiones firmadas.</strong> Las versiones desde la 1.2.0 se publican en npm con procedencia (provenance).</li>

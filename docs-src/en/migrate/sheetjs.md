@@ -98,14 +98,14 @@ fs.writeFileSync('sales.xlsx', bytes);
 
 Stay on SheetJS if you depend on any of these. The full list is in [Limits and alternatives](../../limitations/).
 
-- CSV, ODS and the legacy `.xls` and `.xlsb` formats. excel-bridge reads and writes `.xlsx` only.
-- Images, charts, comments, Excel tables, pivot tables, print setup and rich text.
-- Editing a file while keeping everything you did not touch. `Workbook` rebuilds the file from what it models and drops the rest.
+- ODS and the legacy `.xls` and `.xlsb` formats. excel-bridge reads and writes `.xlsx`, and converts CSV with [`sheetToCsv` and `csvToRows`](../../guide/import-export/).
+- Creating charts, comments, Excel tables, pivot tables and rich text. Images ([`image()`](../../guide/images/)) and print setup ([`pageSetup()`](../../guide/layout/#printing)) are supported.
+- Editing a file beyond cell values while keeping everything else. [`fillTemplate` and `patchWorkbook`](../../guide/templates/) keep the other parts but only change cell values; `Workbook` can edit more but drops what it does not model.
 - Reading a very large file without loading it whole. `ExcelReader` has no streaming mode.
 
 ## Why switch
 
-- **Size.** Writing a file with `ExcelWriter` adds 13.4 KB min+gzip to a browser bundle, against 95.8 KB for SheetJS `utils` + `write` from npm `xlsx@0.18.5`. Reading with `ExcelReader` adds 10.1 KB. Newer SheetJS builds from its CDN were not measured. See [Performance and size](../../performance/).
+- **Size.** Writing a file with `ExcelWriter` adds 14.6 KB min+gzip to a browser bundle, against 95.8 KB for SheetJS `utils` + `write` from npm `xlsx@0.18.5`. Reading with `ExcelReader` adds 12.0 KB. Newer SheetJS builds from its CDN were not measured. See [Performance and size](../../performance/).
 - **Styling, freeze panes, conditional formatting and a streaming writer** in the MIT-licensed package.
 - **One runtime dependency**, `fflate`, against 7 declared by `xlsx@0.18.5`.
 - **Signed releases on npm.** Releases from 1.2.0 on are published with provenance. `xlsx@0.18.5`, the last version on npm, has known security advisories.

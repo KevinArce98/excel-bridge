@@ -134,3 +134,17 @@ describe('tableToSheet', () => {
     expect(parsed.data[1].map(entry => entry.value)).toEqual([1, 2]);
   });
 });
+
+describe('tableToSheet with hidden spanning rows', () => {
+  it('does not let a hidden row reserve cells in the rows below it', () => {
+    vi.stubGlobal('getComputedStyle', (element: FakeRow) => ({ display: element.display }));
+    const source = table(
+      row([cell('hidden', { rowSpan: 2 })], 'none'),
+      row([cell('a'), cell('b')])
+    );
+
+    const sheet = tableToSheet(source, { skipHidden: true });
+    expect(sheet.data).toEqual([['a', 'b']]);
+    expect(sheet.mergeCells).toBeUndefined();
+  });
+});

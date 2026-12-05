@@ -60,18 +60,18 @@
 <h2 id="tamano-del-paquete">Tamaño del paquete<a class="anchor" href="#tamano-del-paquete" aria-label="Tamaño del paquete">#</a></h2>
 <p>Los empaquetadores conservan las exportaciones que importas y descartan el resto. Esto es lo que suma cada punto de entrada a un paquete para navegador:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Tamaño del paquete"><table><thead><tr><th scope="col">Importar desde <code>excel-bridge</code></th><th scope="col" class="a-right">min+gzip</th></tr></thead><tbody>
-<tr><td data-label="Importar desde `excel-bridge`"><code>createExcelWorkbookStream</code></td><td class="a-right" data-label="min+gzip">14.2 KB</td></tr>
-<tr><td data-label="Importar desde `excel-bridge`"><code>ExcelWriter</code></td><td class="a-right" data-label="min+gzip">14.5 KB</td></tr>
-<tr><td data-label="Importar desde `excel-bridge`"><code>ExcelReader</code></td><td class="a-right" data-label="min+gzip">11.9 KB</td></tr>
-<tr><td data-label="Importar desde `excel-bridge`"><code>Workbook</code> (lector + escritor)</td><td class="a-right" data-label="min+gzip">27.1 KB</td></tr>
-<tr><td data-label="Importar desde `excel-bridge`"><code>ExcelBridge</code> (objeto de conveniencia)</td><td class="a-right" data-label="min+gzip">27.3 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>createExcelWorkbookStream</code></td><td class="a-right" data-label="min+gzip">14.3 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>ExcelWriter</code></td><td class="a-right" data-label="min+gzip">14.6 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>ExcelReader</code></td><td class="a-right" data-label="min+gzip">12.0 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>Workbook</code> (lector + escritor)</td><td class="a-right" data-label="min+gzip">27.3 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>ExcelBridge</code> (objeto de conveniencia)</td><td class="a-right" data-label="min+gzip">27.4 KB</td></tr>
 <tr><td data-label="Importar desde `excel-bridge`"><code>readSheetWithSchema</code> (sin el lector)</td><td class="a-right" data-label="min+gzip">2.6 KB</td></tr>
 <tr><td data-label="Importar desde `excel-bridge`"><code>tableToSheet</code> (sin el escritor)</td><td class="a-right" data-label="min+gzip">1.0 KB</td></tr>
 <tr><td data-label="Importar desde `excel-bridge`"><code>sheetToCsv</code> (sin el lector)</td><td class="a-right" data-label="min+gzip">0.9 KB</td></tr>
 <tr><td data-label="Importar desde `excel-bridge`"><code>csvToRows</code></td><td class="a-right" data-label="min+gzip">1.0 KB</td></tr>
 <tr><td data-label="Importar desde `excel-bridge`"><code>fillTemplate</code> (sin el lector ni el escritor)</td><td class="a-right" data-label="min+gzip">14.2 KB</td></tr>
 <tr><td data-label="Importar desde `excel-bridge`"><code>patchWorkbook</code> (sin el lector ni el escritor)</td><td class="a-right" data-label="min+gzip">13.7 KB</td></tr>
-<tr><td data-label="Importar desde `excel-bridge`">Todo</td><td class="a-right" data-label="min+gzip">40.7 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`">Todo</td><td class="a-right" data-label="min+gzip">40.9 KB</td></tr>
 </tbody></table></div>
 <p>La misma medición para otras bibliotecas (2026-10-07):</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Tamaño del paquete"><table><thead><tr><th scope="col">Biblioteca</th><th scope="col">Importación</th><th scope="col" class="a-right">min+gzip</th></tr></thead><tbody>
@@ -85,8 +85,8 @@
 <tr><td data-label="Biblioteca">SheetJS (<code>xlsx</code> 0.18.5 en npm)</td><td data-label="Importación"><code>utils</code> + <code>write</code></td><td class="a-right" data-label="min+gzip">95.8 KB</td></tr>
 <tr><td data-label="Biblioteca">ExcelJS 4.4.0</td><td data-label="Importación">compilación de navegador predeterminada, no admite tree-shaking</td><td class="a-right" data-label="min+gzip">272.1 KB</td></tr>
 </tbody></table></div>
-<p><strong>excel-bridge no es el más pequeño en cada fila.</strong> <code>ExcelWriter</code> escribe estilos, bordes, formato condicional, validación de datos, autofiltros e hipervínculos en 14.5 KB. Algunas bibliotecas son más pequeñas para una sola tarea, o renuncian a una función para lograrlo: la entrada de <code>excelents</code> no tiene formato condicional en 1.0.1, y lee y escribe en menos espacio que todo excel-bridge. Compara lo que obtienes por los bytes, no solo los bytes.</p>
-<p>El tree-shaking usa la compilación ESM, que los empaquetadores eligen para <code>import</code>. <code>require('excel-bridge')</code> carga la compilación CommonJS completa. <code>ExcelBridge</code> pesa 27.3 KB frente a 14.5 KB de <code>ExcelWriter</code>, porque los empaquetadores conservan un objeto completo: incluso una sola llamada a <code>ExcelBridge.write</code> incluye también el lector.</p>
+<p><strong>excel-bridge no es el más pequeño en cada fila.</strong> <code>ExcelWriter</code> escribe estilos, bordes, formato condicional, validación de datos, autofiltros e hipervínculos en 14.6 KB. Algunas bibliotecas son más pequeñas para una sola tarea, o renuncian a una función para lograrlo: la entrada de <code>excelents</code> no tiene formato condicional en 1.0.1, y lee y escribe en menos espacio que todo excel-bridge. Compara lo que obtienes por los bytes, no solo los bytes.</p>
+<p>El tree-shaking usa la compilación ESM, que los empaquetadores eligen para <code>import</code>. <code>require('excel-bridge')</code> carga la compilación CommonJS completa. <code>ExcelBridge</code> pesa 27.4 KB frente a 14.6 KB de <code>ExcelWriter</code>, porque los empaquetadores conservan un objeto completo: incluso una sola llamada a <code>ExcelBridge.write</code> incluye también el lector.</p>
 <p><strong>Cómo se midieron estos números</strong></p>
 <ul>
 <li><strong>Herramientas:</strong> esbuild 0.28.2 (<code>--bundle --minify --platform=browser --format=esm</code>). Las filas de excel-bridge se midieron el 2026-12-04 y las de las demás bibliotecas el 2026-10-07.</li>
@@ -109,7 +109,7 @@
 <tr><td data-label="">Tipos de TypeScript de primera clase</td><td class="a-center" data-label="**excel-bridge**">✅</td><td class="a-center" data-label="ExcelJS">✅</td><td class="a-center" data-label="SheetJS (`xlsx` de la comunidad)">✅</td></tr>
 <tr><td data-label="">ESM <strong>y</strong> CJS, con tree-shaking</td><td class="a-center" data-label="**excel-bridge**">✅</td><td class="a-center" data-label="ExcelJS">⚠️ orientado a CJS</td><td class="a-center" data-label="SheetJS (`xlsx` de la comunidad)">✅</td></tr>
 <tr><td data-label="">Dependencias directas en tiempo de ejecución ²</td><td class="a-center" data-label="**excel-bridge**">1</td><td class="a-center" data-label="ExcelJS">9</td><td class="a-center" data-label="SheetJS (`xlsx` de la comunidad)">7</td></tr>
-<tr><td data-label="">Tamaño del paquete para escribir un archivo ¹</td><td class="a-center" data-label="**excel-bridge**"><strong>14.5 KB</strong></td><td class="a-center" data-label="ExcelJS">272.1 KB</td><td class="a-center" data-label="SheetJS (`xlsx` de la comunidad)">95.8 KB</td></tr>
+<tr><td data-label="">Tamaño del paquete para escribir un archivo ¹</td><td class="a-center" data-label="**excel-bridge**"><strong>14.6 KB</strong></td><td class="a-center" data-label="ExcelJS">272.1 KB</td><td class="a-center" data-label="SheetJS (`xlsx` de la comunidad)">95.8 KB</td></tr>
 </tbody></table></div>
 <p>¹ Código minificado y comprimido con gzip que un paquete de navegador necesita para escribir un <code>.xlsx</code>: <code>ExcelWriter</code>, la compilación de navegador predeterminada de ExcelJS (no admite tree-shaking) y <code>utils</code> + <code>write</code> de SheetJS, de <code>xlsx@0.18.5</code> en npm, empaquetados con esbuild. Bundlephobia mide cada paquete completo con su propia cadena de herramientas, así que sus números difieren: <a href="https://bundlephobia.com/package/excel-bridge" rel="noopener">excel-bridge</a>, <a href="https://bundlephobia.com/package/exceljs" rel="noopener">exceljs</a> y <a href="https://bundlephobia.com/package/xlsx" rel="noopener">xlsx</a>.</p>
 <p>² Declaradas en el <code>package.json</code> de cada una (<code>exceljs@4.4.0</code>, <code>xlsx@0.18.5</code> en npm), comprobadas el 2026-10-07. <code>xlsx@0.18.5</code> es la última versión publicada en npm y tiene avisos de seguridad conocidos.</p>

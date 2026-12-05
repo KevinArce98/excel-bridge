@@ -48,12 +48,12 @@ Tamaño del paquete, min+gzip, medido con la misma llamada de esbuild en cada ve
 
 | Entrada | 2.0.0 | 2.0.1 | 2.1 |
 | --- | ---: | ---: | ---: |
-| `createExcelWorkbookStream` | 12.4 KB | 12.7 KB | 14.2 KB |
-| `ExcelWriter` | 12.9 KB | 13.4 KB | 14.5 KB |
-| `ExcelReader` | 9.9 KB | 10.1 KB | 11.9 KB |
-| `Workbook` | 22.0 KB | 22.6 KB | 27.1 KB |
-| `ExcelBridge` | 22.1 KB | 22.7 KB | 27.3 KB |
-| Todo | 25.8 KB | 26.5 KB | 40.7 KB |
+| `createExcelWorkbookStream` | 12.4 KB | 12.7 KB | 14.3 KB |
+| `ExcelWriter` | 12.9 KB | 13.4 KB | 14.6 KB |
+| `ExcelReader` | 9.9 KB | 10.1 KB | 12.0 KB |
+| `Workbook` | 22.0 KB | 22.6 KB | 27.3 KB |
+| `ExcelBridge` | 22.1 KB | 22.7 KB | 27.4 KB |
+| Todo | 25.8 KB | 26.5 KB | 40.9 KB |
 
 El escritor crece sobre todo por los niveles de esquema y los puntos de enganche de las opciones nuevas; el lector, porque vuelve a leer vistas de hoja, configuración de página, niveles de esquema y nombres definidos, y sigue las fórmulas compartidas. `sheetView`, `pageSetup`, `definedNames` e `image` se importan por separado y suman unos 0.2, 1.0, 0.4 y 1.2 KB sobre `ExcelWriter`, y las demás exportaciones nuevas, como `fillTemplate` o `readSheetWithSchema`, no añaden nada si no las importas. El `autoWidth` del escritor de streaming guarda en memoria las primeras `autoWidthRows` filas (1,000 por defecto) antes de escribirlas.
 

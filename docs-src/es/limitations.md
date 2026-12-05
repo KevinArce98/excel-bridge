@@ -15,7 +15,7 @@ excel-bridge escribe informes y los lee de vuelta. No lo cubre todo, y esta pág
 - **Crear gráficos, comentarios, tablas de Excel, tablas dinámicas, texto enriquecido, bordes diagonales.** El escritor y `Workbook` no los soportan. ExcelJS y hucre cubren muchos de ellos. Para conservar los que ya tiene una plantilla, mira el punto siguiente. Las imágenes se escriben con [`image()`](../guide/images/) pero no se leen.
 - **Editar un archivo más allá de los valores de celda y conservar todo lo que no tocaste.** `Workbook` reconstruye el archivo a partir de lo que modela, así que todo lo demás se descarta. [`fillTemplate` y `patchWorkbook`](../guide/templates/) conservan todas las demás partes, incluidos gráficos, imágenes, tablas dinámicas y macros, pero solo cambian valores de celda: no insertan filas, no añaden estilos ni editan hojas. `openXlsx` y `saveXlsx` de hucre conservan las partes que no modelan.
 - **Leer archivos muy grandes sin cargarlos completos.** `ExcelReader` no tiene modo de streaming. hucre tiene `streamXlsxRows`.
-- **CSV, ODS o los antiguos `.xls` y `.xlsb`.** Usa hucre o SheetJS.
+- **ODS o los antiguos `.xls` y `.xlsb`.** Usa hucre o SheetJS. El CSV lo cubren [`sheetToCsv` y `csvToRows`](../guide/import-export/).
 
 ## Dónde se ha probado
 

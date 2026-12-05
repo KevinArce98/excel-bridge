@@ -41,12 +41,12 @@ Bundle size, min+gzip, measured with the same esbuild call on each version:
 
 | Entry | 2.0.0 | 2.0.1 | 2.1 |
 | --- | ---: | ---: | ---: |
-| `createExcelWorkbookStream` | 12.4 KB | 12.7 KB | 14.2 KB |
-| `ExcelWriter` | 12.9 KB | 13.4 KB | 14.5 KB |
-| `ExcelReader` | 9.9 KB | 10.1 KB | 11.9 KB |
-| `Workbook` | 22.0 KB | 22.6 KB | 27.1 KB |
-| `ExcelBridge` | 22.1 KB | 22.7 KB | 27.3 KB |
-| Everything | 25.8 KB | 26.5 KB | 40.7 KB |
+| `createExcelWorkbookStream` | 12.4 KB | 12.7 KB | 14.3 KB |
+| `ExcelWriter` | 12.9 KB | 13.4 KB | 14.6 KB |
+| `ExcelReader` | 9.9 KB | 10.1 KB | 12.0 KB |
+| `Workbook` | 22.0 KB | 22.6 KB | 27.3 KB |
+| `ExcelBridge` | 22.1 KB | 22.7 KB | 27.4 KB |
+| Everything | 25.8 KB | 26.5 KB | 40.9 KB |
 
 The writer grows mainly with outline levels and the hooks for the new options; the reader because it reads sheet views, page setup, outline levels and defined names back and follows shared formulas. `sheetView`, `pageSetup`, `definedNames` and `image` are separate imports that add about 0.2, 1.0, 0.4 and 1.2 KB on top of `ExcelWriter`, and the other new exports, such as `fillTemplate` or `readSheetWithSchema`, add nothing unless you import them. The streaming writer's `autoWidth` keeps the first `autoWidthRows` rows (1,000 by default) in memory before it writes them.
 

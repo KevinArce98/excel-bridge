@@ -20,15 +20,15 @@ Los escritores devuelven un `Uint8Array` simple, no un `Buffer`, y Express 4 env
 
 ## ¿Puede conservar gráficos, imágenes o comentarios?
 
-No. Las imágenes, los gráficos, los comentarios, las tablas de Excel, las tablas dinámicas, la configuración de impresión y el texto enriquecido no están soportados, y `Workbook` los descarta al guardar un archivo que cargó. ExcelJS y hucre cubren muchos de ellos. Consulta [Límites y alternativas](../limitations/).
+Depende de cómo edites el archivo. [`fillTemplate` y `patchWorkbook`](../guide/templates/) cambian valores de celda y copian todas las demás partes sin cambios, así que los gráficos, las imágenes, los comentarios, las tablas dinámicas y las macros de una plantilla se conservan. `Workbook` reconstruye el archivo a partir de lo que modela: conserva la configuración de impresión y los nombres definidos, pero descarta imágenes, gráficos, comentarios, tablas de Excel y tablas dinámicas. Para crear imágenes, usa [`image()`](../guide/images/); crear gráficos, comentarios, tablas y tablas dinámicas no está soportado. Consulta [Límites y alternativas](../limitations/).
 
 ## ¿Puedo rellenar una plantilla y conservar todo lo demás?
 
-Solo si la plantilla no usa nada más allá de lo que modela `Workbook`. Reconstruye el archivo a partir de su modelo, así que los gráficos, las macros, los nombres definidos y los temas se descartan. `openXlsx` y `saveXlsx` de hucre conservan las partes que no modelan. Consulta [Edita un libro](../guide/workbook/#que-cambia-o-descarta).
+Sí, con [`fillTemplate`](../guide/templates/), que reemplaza los `{{marcadores}}` en el texto de las celdas, o con `patchWorkbook`, que define celdas por dirección. Ambos conservan gráficos, macros, nombres definidos, temas y todas las demás partes. Solo cambian valores de celda: no insertan filas, no añaden estilos ni editan hojas. Para eso, carga el archivo con `Workbook`, que [descarta lo que no modela](../guide/workbook/#que-cambia-o-descarta).
 
 ## ¿Cuánto pesa?
 
-Depende de lo que importes. `ExcelWriter` agrega 13.4 KB min+gzip a un paquete de navegador, `ExcelReader` 10.1 KB, `createExcelWorkbookStream` 12.7 KB y todo junto 26.5 KB. No es el más pequeño en cada fila de la comparación. Consulta [Rendimiento y tamaño](../performance/).
+Depende de lo que importes. `ExcelWriter` agrega 14.6 KB min+gzip a un paquete de navegador, `ExcelReader` 12.0 KB, `createExcelWorkbookStream` 14.3 KB y todo junto 40.9 KB. No es el más pequeño en cada fila de la comparación. Consulta [Rendimiento y tamaño](../performance/).
 
 ## ¿Es el más rápido?
 
@@ -36,7 +36,7 @@ No. Escribir 50,000 filas × 10 columnas tomó unos 560 ms, frente a unos 390 ms
 
 ## ¿Funciona en Bun, Deno y Cloudflare Workers?
 
-El paquete empaquetado se somete a una prueba de humo en Node 22, Bun 1.x y Deno 2.x en CI. `xlsxResponse` está escrito para servidores de estilo fetch como Cloudflare Workers, Deno, Bun, los route handlers de Next.js y Hono, pero CI no se ejecuta en Workers. Los navegadores tampoco se ejecutan en CI. Consulta [dónde se ha probado](../limitations/#donde-se-ha-probado).
+El paquete empaquetado se somete a una prueba de humo en Node 22, Bun 1.x y Deno 2.x en CI. `xlsxResponse` está escrito para servidores de estilo fetch como Cloudflare Workers, Deno, Bun, los route handlers de Next.js y Hono, pero CI no se ejecuta en Workers. CI ejecuta una prueba de humo en Chromium sin interfaz; Firefox y Safari no se prueban. Consulta [dónde se ha probado](../limitations/#donde-se-ha-probado).
 
 ## ¿Es seguro leer archivos de usuarios no confiables?
 
@@ -52,7 +52,7 @@ La biblioteca nunca calcula fórmulas. El archivo le pide a Excel que recalcule 
 
 ## ¿Lee o escribe CSV?
 
-No. Maneja solo `.xlsx`, no CSV, ODS ni los antiguos `.xls` y `.xlsb`. Usa hucre o SheetJS para esos formatos. Consulta [Límites y alternativas](../limitations/).
+Sí. [`sheetToCsv`](../guide/import-export/) convierte una hoja leída en CSV RFC 4180, y `csvToRows` analiza CSV en filas que acepta el escritor. ODS y los antiguos `.xls` y `.xlsb` no están soportados; usa hucre o SheetJS para esos formatos. Consulta [Límites y alternativas](../limitations/).
 
 ## ¿Puede leer un archivo enorme sin cargarlo completo?
 

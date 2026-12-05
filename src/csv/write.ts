@@ -54,10 +54,11 @@ export function sheetToCsv(
   checkedDelimiter(delimiter);
   const rows = Array.from(sheet.data, row => row ?? []);
   const width = rows.reduce((widest, row) => Math.max(widest, row.length), 0);
-  const lines = rows.map(row =>
-    Array.from({ length: width }, (_, column) =>
+  const lines = rows.map(row => {
+    const line = Array.from({ length: width }, (_, column) =>
       quoteField(cellText(row[column], escapeFormulas), delimiter)
-    ).join(delimiter)
-  );
+    ).join(delimiter);
+    return line === '' && width === 1 ? '""' : line;
+  });
   return (bom ? '﻿' : '') + lines.join(lineEnding);
 }

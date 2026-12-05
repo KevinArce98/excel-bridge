@@ -62,7 +62,7 @@
 <li><strong>Creating charts, comments, Excel tables, pivot tables, rich text, diagonal borders.</strong> The writer and <code>Workbook</code> do not support them. ExcelJS and hucre cover many of them. To keep the ones a template already has, see below. Images are written with <a href="../guide/images/"><code>image()</code></a> but not read back.</li>
 <li><strong>Editing a file beyond cell values while keeping everything you did not touch.</strong> <code>Workbook</code> rebuilds the file from what it models, so anything else is dropped. <a href="../guide/templates/"><code>fillTemplate</code> and <code>patchWorkbook</code></a> keep every other part, including charts, images, pivots and macros, but they only change cell values: they do not insert rows, add styles or edit sheets. hucre&#39;s <code>openXlsx</code> and <code>saveXlsx</code> keep the parts they do not model.</li>
 <li><strong>Reading very large files without loading them whole.</strong> <code>ExcelReader</code> has no streaming mode. hucre has <code>streamXlsxRows</code>.</li>
-<li><strong>CSV, ODS or legacy <code>.xls</code> and <code>.xlsb</code>.</strong> Use hucre or SheetJS.</li>
+<li><strong>ODS or legacy <code>.xls</code> and <code>.xlsb</code>.</strong> Use hucre or SheetJS. CSV is covered by <a href="../guide/import-export/"><code>sheetToCsv</code> and <code>csvToRows</code></a>.</li>
 </ul>
 <h2 id="where-it-has-been-tested">Where it has been tested<a class="anchor" href="#where-it-has-been-tested" aria-label="Where it has been tested">#</a></h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Where it has been tested"><table><thead><tr><th scope="col">Environment</th><th scope="col">Support</th></tr></thead><tbody>

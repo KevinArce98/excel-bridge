@@ -37,3 +37,15 @@ describe('shared formulas in a sheet', () => {
     expect(cellAt(sheet, 'F2')).not.toHaveProperty('formula');
   });
 });
+
+describe('shiftFormula leaves names alone', () => {
+  it.each([
+    ['Table1[A1]+A1', 'Table1[A1]+A2'],
+    ['Table1[[#This Row],[Q1]]*B1', 'Table1[[#This Row],[Q1]]*B2'],
+    ['S1:S3!A1', 'S1:S3!A2'],
+    ['SUM(Sheet2!A1:B2)', 'SUM(Sheet2!A2:B3)'],
+    ['Rate?A1+A1', 'Rate?A1+A2'],
+  ])('shifts %s down one row as %s', (formula, expected) => {
+    expect(shiftFormula(formula, 1, 0)).toBe(expected);
+  });
+});

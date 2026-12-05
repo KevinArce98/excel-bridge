@@ -61,6 +61,7 @@ export function tableToSheet(
   const taken = new Set<string>();
 
   sourceRows.forEach((row, rowIndex) => {
+    if (outputRow[rowIndex] < 0) return;
     let column = 0;
     for (const cell of Array.from(row.cells)) {
       while (taken.has(`${rowIndex}-${column}`)) column++;

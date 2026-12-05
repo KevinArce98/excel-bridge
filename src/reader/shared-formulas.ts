@@ -2,9 +2,11 @@ const MAX_COLUMN = 16384;
 const MAX_ROW = 1048576;
 
 const REFERENCE =
-  /(\$?)([A-Za-z]{1,3})(\$?)([1-9]\d{0,6})(?![A-Za-z0-9_(.!])|(\$?)([A-Za-z]{1,3}):(\$?)([A-Za-z]{1,3})(?![A-Za-z0-9_(.!])|(\$?)([1-9]\d{0,6}):(\$?)([1-9]\d{0,6})(?![A-Za-z0-9_(.!])/g;
+  /(\$?)([A-Za-z]{1,3})(\$?)([1-9]\d{0,6})(?![A-Za-z0-9_(.!?\[])|(\$?)([A-Za-z]{1,3}):(\$?)([A-Za-z]{1,3})(?![A-Za-z0-9_(.!?\[])|(\$?)([1-9]\d{0,6}):(\$?)([1-9]\d{0,6})(?![A-Za-z0-9_(.!?\[])/g;
 
-const NAME_CHARACTER = /[A-Za-z0-9_.\\]/;
+const NAME_CHARACTER = /[A-Za-z0-9_.\\?]/;
+
+const SHEET_QUALIFIER = /([A-Za-z0-9_.\\]+(?::[A-Za-z0-9_.\\]+)?!)/;
 
 const columnLetterToIndex = (letters: string): number => {
   let index = 0;
@@ -34,7 +36,7 @@ const shiftRow = (row: string, absolute: string, offset: number): string | undef
   return shifted >= 1 && shifted <= MAX_ROW ? String(shifted) : undefined;
 };
 
-const shiftSegment = (segment: string, rowOffset: number, columnOffset: number): string =>
+const shiftReferences = (segment: string, rowOffset: number, columnOffset: number): string =>
   segment.replace(REFERENCE, (match, ...groups: string[]) => {
     const offset = groups[12] as unknown as number;
     const source = groups[13] as unknown as string;
@@ -55,6 +57,23 @@ const shiftSegment = (segment: string, rowOffset: number, columnOffset: number):
     return first && last ? `${first}:${last}` : '#REF!';
   });
 
+const shiftSegment = (segment: string, rowOffset: number, columnOffset: number): string =>
+  segment
+    .split(SHEET_QUALIFIER)
+    .map((piece, index) =>
+      index % 2 === 1 ? piece : shiftReferences(piece, rowOffset, columnOffset)
+    )
+    .join('');
+
+const closingBracket = (formula: string, open: number): number => {
+  let depth = 0;
+  for (let index = open; index < formula.length; index++) {
+    if (formula[index] === '[') depth++;
+    else if (formula[index] === ']' && --depth === 0) return index;
+  }
+  return formula.length - 1;
+};
+
 export const shiftFormula = (formula: string, rowOffset: number, columnOffset: number): string => {
   if (rowOffset === 0 && columnOffset === 0) return formula;
   let result = '';
@@ -73,6 +92,12 @@ export const shiftFormula = (formula: string, rowOffset: number, columnOffset: n
           end++;
         }
       }
+      result += formula.slice(index, end + 1);
+      index = end + 1;
+      segmentStart = index;
+    } else if (character === '[') {
+      result += shiftSegment(formula.slice(segmentStart, index), rowOffset, columnOffset);
+      const end = closingBracket(formula, index);
       result += formula.slice(index, end + 1);
       index = end + 1;
       segmentStart = index;

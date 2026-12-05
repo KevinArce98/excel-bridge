@@ -154,7 +154,7 @@ export class StyleManager {
   private styleIds: Map<string, number> = new Map();
   private idsByStyleObject: WeakMap<CellStyle, number> = new WeakMap();
 
-  constructor() {
+  constructor(private readonly reuseIdsForSameObject = false) {
     intern(this.fonts, fontXml({}));
     intern(this.fills, fillXml());
     intern(this.fills, '    <fill>\n      <patternFill patternType="gray125"/>\n    </fill>');
@@ -163,7 +163,7 @@ export class StyleManager {
   }
 
   getStyleId(style: CellStyle): number {
-    const cacheable = typeof style === 'object' && style !== null;
+    const cacheable = this.reuseIdsForSameObject && typeof style === 'object' && style !== null;
     const known = cacheable ? this.idsByStyleObject.get(style) : undefined;
     if (known !== undefined) return known;
     const key = styleKey(style);

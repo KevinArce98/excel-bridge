@@ -123,14 +123,13 @@ fs.writeFileSync('sales.xlsx', bytes);</code></pre></figure>
 <h2 id="lo-que-excel-bridge-no-hace">Lo que excel-bridge no hace<a class="anchor" href="#lo-que-excel-bridge-no-hace" aria-label="Lo que excel-bridge no hace">#</a></h2>
 <p>La lista completa está en <a href="../../limitations/">Límites y alternativas</a>. Quédate con write-excel-file, o elige otra biblioteca, si dependes de alguno de estos puntos:</p>
 <ul>
-<li>Imágenes, gráficos, comentarios, tablas de Excel, tablas dinámicas, configuración de impresión, texto enriquecido y bordes diagonales.</li>
-<li>Importaciones validadas con un esquema que asignan filas a objetos con tipo y con listas de errores. <code>sheetToObjects</code> lee los valores sin validarlos; read-excel-file está hecho para eso.</li>
-<li>CSV, ODS y los antiguos formatos <code>.xls</code> y <code>.xlsb</code>.</li>
+<li>Crear gráficos, comentarios, tablas de Excel, tablas dinámicas, texto enriquecido y bordes diagonales. Las imágenes (<a href="../../guide/images/"><code>image()</code></a>) y la configuración de impresión (<a href="../../guide/layout/#impresion"><code>pageSetup()</code></a>) sí están soportadas.</li>
+<li>ODS y los antiguos formatos <code>.xls</code> y <code>.xlsb</code>. El CSV lo cubren <a href="../../guide/import-export/"><code>sheetToCsv</code> y <code>csvToRows</code></a>, y las importaciones validadas con un esquema, <code>readSheetWithSchema</code>.</li>
 </ul>
 <h2 id="por-que-cambiar">Por qué cambiar<a class="anchor" href="#por-que-cambiar" aria-label="Por qué cambiar">#</a></h2>
 <ul>
 <li><strong>Lectura y escritura en un solo paquete.</strong> <code>ExcelReader</code> lee celdas con tipo, estilos, combinaciones y diseño, y <code>Workbook</code> carga un archivo, lo edita y lo guarda.</li>
-<li><strong>Tamaño.</strong> Escribir con <code>ExcelWriter</code> agrega 13.4 KB min+gzip a un paquete de navegador, frente a 19.8 KB de <code>write-excel-file/universal</code>. Leer con <code>ExcelReader</code> agrega 10.1 KB. Consulta <a href="../../performance/">Rendimiento y tamaño</a>.</li>
+<li><strong>Tamaño.</strong> Escribir con <code>ExcelWriter</code> agrega 14.6 KB min+gzip a un paquete de navegador, frente a 19.8 KB de <code>write-excel-file/universal</code>. Leer con <code>ExcelReader</code> agrega 12.0 KB. Consulta <a href="../../performance/">Rendimiento y tamaño</a>.</li>
 <li><strong>Validación de datos, hipervínculos, autofiltros y un escritor de streaming</strong> que toma las filas de cualquier iterable síncrono o asíncrono.</li>
 <li><strong>Una sola dependencia en tiempo de ejecución</strong>, <code>fflate</code>, y compilaciones ESM y CommonJS con tree-shaking y tipos para cada exportación.</li>
 <li><strong>Versiones firmadas.</strong> Las versiones desde la 1.2.0 se publican en npm con procedencia (provenance).</li>

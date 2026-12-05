@@ -98,14 +98,14 @@ fs.writeFileSync('sales.xlsx', bytes);
 
 Quédate con SheetJS si dependes de alguno de estos puntos. La lista completa está en [Límites y alternativas](../../limitations/).
 
-- CSV, ODS y los antiguos formatos `.xls` y `.xlsb`. excel-bridge lee y escribe solo `.xlsx`.
-- Imágenes, gráficos, comentarios, tablas de Excel, tablas dinámicas, configuración de impresión y texto enriquecido.
-- Editar un archivo y conservar todo lo que no tocaste. `Workbook` reconstruye el archivo a partir de lo que modela y descarta el resto.
+- ODS y los antiguos formatos `.xls` y `.xlsb`. excel-bridge lee y escribe `.xlsx`, y convierte CSV con [`sheetToCsv` y `csvToRows`](../../guide/import-export/).
+- Crear gráficos, comentarios, tablas de Excel, tablas dinámicas y texto enriquecido. Las imágenes ([`image()`](../../guide/images/)) y la configuración de impresión ([`pageSetup()`](../../guide/layout/#impresion)) sí están soportadas.
+- Editar un archivo más allá de los valores de celda y conservar todo lo demás. [`fillTemplate` y `patchWorkbook`](../../guide/templates/) conservan las demás partes, pero solo cambian valores de celda; `Workbook` puede editar más, pero descarta lo que no modela.
 - Leer un archivo muy grande sin cargarlo completo. `ExcelReader` no tiene modo de streaming.
 
 ## Por qué cambiar
 
-- **Tamaño.** Escribir un archivo con `ExcelWriter` agrega 13.4 KB min+gzip a un paquete de navegador, frente a 95.8 KB de `utils` + `write` de SheetJS desde `xlsx@0.18.5` en npm. Leer con `ExcelReader` agrega 10.1 KB. Las compilaciones más recientes de SheetJS desde su CDN no se midieron. Consulta [Rendimiento y tamaño](../../performance/).
+- **Tamaño.** Escribir un archivo con `ExcelWriter` agrega 14.6 KB min+gzip a un paquete de navegador, frente a 95.8 KB de `utils` + `write` de SheetJS desde `xlsx@0.18.5` en npm. Leer con `ExcelReader` agrega 12.0 KB. Las compilaciones más recientes de SheetJS desde su CDN no se midieron. Consulta [Rendimiento y tamaño](../../performance/).
 - **Estilos, paneles inmovilizados, formato condicional y un escritor de streaming** en el paquete con licencia MIT.
 - **Una sola dependencia en tiempo de ejecución**, `fflate`, frente a las 7 que declara `xlsx@0.18.5`.
 - **Versiones firmadas en npm.** Las versiones desde la 1.2.0 se publican con procedencia (provenance). `xlsx@0.18.5`, la última versión en npm, tiene avisos de seguridad conocidos.

@@ -125,16 +125,15 @@ fs.writeFileSync('sales.xlsx', <span class="tk-k">new</span> <span class="tk-t">
 <h2 id="what-excel-bridge-does-not-do">What excel-bridge does not do<a class="anchor" href="#what-excel-bridge-does-not-do" aria-label="What excel-bridge does not do">#</a></h2>
 <p>Stay on ExcelJS if you depend on any of these. The full list is in <a href="../../limitations/">Limits and alternatives</a>.</p>
 <ul>
-<li>Images, charts, comments, Excel tables, pivot tables, print setup, rich text and diagonal borders.</li>
-<li>Editing a file while keeping everything you did not touch, such as a template with charts or macros. <code>Workbook</code> rebuilds the file from what it models and drops the rest.</li>
+<li>Creating charts, comments, Excel tables, pivot tables, rich text and diagonal borders. Images (<a href="../../guide/images/"><code>image()</code></a>) and print setup (<a href="../../guide/layout/#printing"><code>pageSetup()</code></a>) are supported.</li>
+<li>Editing a file beyond cell values while keeping everything else. <a href="../../guide/templates/"><code>fillTemplate</code> and <code>patchWorkbook</code></a> keep charts and macros but only change cell values; <code>Workbook</code> can edit more but drops what it does not model.</li>
 <li>Reading a very large file without loading it whole. <code>ExcelReader</code> has no streaming mode.</li>
-<li>CSV.</li>
 <li>Filter criteria and sort state, and the input and error messages of a data validation rule.</li>
-<li>The streaming writer does not support <code>autoWidth</code>, <code>validations</code>, <code>conditionalFormats</code> or a sheet <code>state</code>.</li>
+<li>The streaming writer does not support <code>validations</code>, <code>conditionalFormats</code> or a sheet <code>state</code>.</li>
 </ul>
 <h2 id="why-switch">Why switch<a class="anchor" href="#why-switch" aria-label="Why switch">#</a></h2>
 <ul>
-<li><strong>Size.</strong> Writing a file with <code>ExcelWriter</code> adds 13.4 KB min+gzip to a browser bundle, against 272.1 KB for ExcelJS&#39;s default browser build, which is not tree-shakeable. Reading with <code>ExcelReader</code> adds 10.1 KB. See <a href="../../performance/">Performance and size</a> for the method.</li>
+<li><strong>Size.</strong> Writing a file with <code>ExcelWriter</code> adds 14.6 KB min+gzip to a browser bundle, against 272.1 KB for ExcelJS&#39;s default browser build, which is not tree-shakeable. Reading with <code>ExcelReader</code> adds 12.0 KB. See <a href="../../performance/">Performance and size</a> for the method.</li>
 <li><strong>One runtime dependency</strong>, <code>fflate</code>, against 9 declared by <code>exceljs@4.4.0</code>.</li>
 <li><strong>Tree-shakeable ESM and CommonJS builds</strong>, with types for every export.</li>
 <li><strong>Signed releases.</strong> Releases from 1.2.0 on are published to npm with provenance.</li>

@@ -111,7 +111,7 @@ export class ExcelWriter {
     const shared = this._options.sharedStrings ? this.buildSharedStrings(data) : null;
     const hasSharedStrings = !!shared && shared.list.length > 0;
 
-    const styleManager = new StyleManager();
+    const styleManager = new StyleManager(true);
     const sheetLinks = data.map(sheetData => prepareHyperlinks(sheetData.hyperlinks));
     const drawings = prepareDrawings(data.map(sheetData => sheetData.images));
 

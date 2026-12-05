@@ -51,5 +51,5 @@ XML. So:
 
 The XML reader rejects `DOCTYPE`, so a file cannot expand entities.
 
-See [Security](https://kevinarce98.github.io/excel-bridge/en/security/) and
-[Handle errors and limits](https://kevinarce98.github.io/excel-bridge/en/guide/errors/) in the docs.
+See [Security](https://kevinarce98.github.io/excel-bridge/security/) and
+[Handle errors and limits](https://kevinarce98.github.io/excel-bridge/guide/errors/) in the docs.

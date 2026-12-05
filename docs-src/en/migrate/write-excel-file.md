@@ -97,14 +97,13 @@ fs.writeFileSync('sales.xlsx', bytes);
 
 The full list is in [Limits and alternatives](../../limitations/). Stay on write-excel-file, or pick another library, if you depend on any of these:
 
-- Images, charts, comments, Excel tables, pivot tables, print setup, rich text and diagonal borders.
-- Schema-validated imports that map rows to typed objects with error lists. `sheetToObjects` reads values without validating them; read-excel-file is built for that.
-- CSV, ODS and the legacy `.xls` and `.xlsb` formats.
+- Creating charts, comments, Excel tables, pivot tables, rich text and diagonal borders. Images ([`image()`](../../guide/images/)) and print setup ([`pageSetup()`](../../guide/layout/#printing)) are supported.
+- ODS and the legacy `.xls` and `.xlsb` formats. CSV is covered by [`sheetToCsv` and `csvToRows`](../../guide/import-export/), and schema-validated imports by `readSheetWithSchema`.
 
 ## Why switch
 
 - **Reading and writing in one package.** `ExcelReader` reads typed cells, styles, merges and layout, and `Workbook` loads a file, edits it and saves it.
-- **Size.** Writing with `ExcelWriter` adds 13.4 KB min+gzip to a browser bundle, against 19.8 KB for `write-excel-file/universal`. Reading with `ExcelReader` adds 10.1 KB. See [Performance and size](../../performance/).
+- **Size.** Writing with `ExcelWriter` adds 14.6 KB min+gzip to a browser bundle, against 19.8 KB for `write-excel-file/universal`. Reading with `ExcelReader` adds 12.0 KB. See [Performance and size](../../performance/).
 - **Data validation, hyperlinks, autofilters and a streaming writer** that takes rows from any sync or async iterable.
 - **One runtime dependency**, `fflate`, and tree-shakeable ESM and CommonJS builds with types for every export.
 - **Signed releases.** Releases from 1.2.0 on are published to npm with provenance.

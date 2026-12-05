@@ -123,14 +123,14 @@ fs.writeFileSync('sales.xlsx', bytes);</code></pre></figure>
 <h2 id="what-excel-bridge-does-not-do">What excel-bridge does not do<a class="anchor" href="#what-excel-bridge-does-not-do" aria-label="What excel-bridge does not do">#</a></h2>
 <p>Stay on SheetJS if you depend on any of these. The full list is in <a href="../../limitations/">Limits and alternatives</a>.</p>
 <ul>
-<li>CSV, ODS and the legacy <code>.xls</code> and <code>.xlsb</code> formats. excel-bridge reads and writes <code>.xlsx</code> only.</li>
-<li>Images, charts, comments, Excel tables, pivot tables, print setup and rich text.</li>
-<li>Editing a file while keeping everything you did not touch. <code>Workbook</code> rebuilds the file from what it models and drops the rest.</li>
+<li>ODS and the legacy <code>.xls</code> and <code>.xlsb</code> formats. excel-bridge reads and writes <code>.xlsx</code>, and converts CSV with <a href="../../guide/import-export/"><code>sheetToCsv</code> and <code>csvToRows</code></a>.</li>
+<li>Creating charts, comments, Excel tables, pivot tables and rich text. Images (<a href="../../guide/images/"><code>image()</code></a>) and print setup (<a href="../../guide/layout/#printing"><code>pageSetup()</code></a>) are supported.</li>
+<li>Editing a file beyond cell values while keeping everything else. <a href="../../guide/templates/"><code>fillTemplate</code> and <code>patchWorkbook</code></a> keep the other parts but only change cell values; <code>Workbook</code> can edit more but drops what it does not model.</li>
 <li>Reading a very large file without loading it whole. <code>ExcelReader</code> has no streaming mode.</li>
 </ul>
 <h2 id="why-switch">Why switch<a class="anchor" href="#why-switch" aria-label="Why switch">#</a></h2>
 <ul>
-<li><strong>Size.</strong> Writing a file with <code>ExcelWriter</code> adds 13.4 KB min+gzip to a browser bundle, against 95.8 KB for SheetJS <code>utils</code> + <code>write</code> from npm <code>xlsx@0.18.5</code>. Reading with <code>ExcelReader</code> adds 10.1 KB. Newer SheetJS builds from its CDN were not measured. See <a href="../../performance/">Performance and size</a>.</li>
+<li><strong>Size.</strong> Writing a file with <code>ExcelWriter</code> adds 14.6 KB min+gzip to a browser bundle, against 95.8 KB for SheetJS <code>utils</code> + <code>write</code> from npm <code>xlsx@0.18.5</code>. Reading with <code>ExcelReader</code> adds 12.0 KB. Newer SheetJS builds from its CDN were not measured. See <a href="../../performance/">Performance and size</a>.</li>
 <li><strong>Styling, freeze panes, conditional formatting and a streaming writer</strong> in the MIT-licensed package.</li>
 <li><strong>One runtime dependency</strong>, <code>fflate</code>, against 7 declared by <code>xlsx@0.18.5</code>.</li>
 <li><strong>Signed releases on npm.</strong> Releases from 1.2.0 on are published with provenance. <code>xlsx@0.18.5</code>, the last version on npm, has known security advisories.</li>

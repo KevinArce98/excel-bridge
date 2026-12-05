@@ -26,10 +26,9 @@ export const prepareLayout = ({
   columnOutlineLevels = {},
 }: SheetLayout): PreparedLayout => {
   const heightRows = rowIndexes(rowHeights);
-  const outlineRows = rowIndexes(rowOutlineLevels).filter(row => rowOutlineLevels[row]);
-  outlineRows.forEach(row => {
+  const outlineRows = rowIndexes(rowOutlineLevels).filter(row => {
     checkIndex('Row', row, EXCEL_LIMITS.MAX_ROWS);
-    checkOutlineLevel(`Row ${row + 1}`, rowOutlineLevels[row]);
+    return checkOutlineLevel(`Row ${row + 1}`, rowOutlineLevels[row]) > 0;
   });
   const columnLevels = new Map<number, number>();
   rowIndexes(columnOutlineLevels).forEach(column => {

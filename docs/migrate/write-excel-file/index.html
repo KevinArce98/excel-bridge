@@ -123,14 +123,13 @@ fs.writeFileSync('sales.xlsx', bytes);</code></pre></figure>
 <h2 id="what-excel-bridge-does-not-do">What excel-bridge does not do<a class="anchor" href="#what-excel-bridge-does-not-do" aria-label="What excel-bridge does not do">#</a></h2>
 <p>The full list is in <a href="../../limitations/">Limits and alternatives</a>. Stay on write-excel-file, or pick another library, if you depend on any of these:</p>
 <ul>
-<li>Images, charts, comments, Excel tables, pivot tables, print setup, rich text and diagonal borders.</li>
-<li>Schema-validated imports that map rows to typed objects with error lists. <code>sheetToObjects</code> reads values without validating them; read-excel-file is built for that.</li>
-<li>CSV, ODS and the legacy <code>.xls</code> and <code>.xlsb</code> formats.</li>
+<li>Creating charts, comments, Excel tables, pivot tables, rich text and diagonal borders. Images (<a href="../../guide/images/"><code>image()</code></a>) and print setup (<a href="../../guide/layout/#printing"><code>pageSetup()</code></a>) are supported.</li>
+<li>ODS and the legacy <code>.xls</code> and <code>.xlsb</code> formats. CSV is covered by <a href="../../guide/import-export/"><code>sheetToCsv</code> and <code>csvToRows</code></a>, and schema-validated imports by <code>readSheetWithSchema</code>.</li>
 </ul>
 <h2 id="why-switch">Why switch<a class="anchor" href="#why-switch" aria-label="Why switch">#</a></h2>
 <ul>
 <li><strong>Reading and writing in one package.</strong> <code>ExcelReader</code> reads typed cells, styles, merges and layout, and <code>Workbook</code> loads a file, edits it and saves it.</li>
-<li><strong>Size.</strong> Writing with <code>ExcelWriter</code> adds 13.4 KB min+gzip to a browser bundle, against 19.8 KB for <code>write-excel-file/universal</code>. Reading with <code>ExcelReader</code> adds 10.1 KB. See <a href="../../performance/">Performance and size</a>.</li>
+<li><strong>Size.</strong> Writing with <code>ExcelWriter</code> adds 14.6 KB min+gzip to a browser bundle, against 19.8 KB for <code>write-excel-file/universal</code>. Reading with <code>ExcelReader</code> adds 12.0 KB. See <a href="../../performance/">Performance and size</a>.</li>
 <li><strong>Data validation, hyperlinks, autofilters and a streaming writer</strong> that takes rows from any sync or async iterable.</li>
 <li><strong>One runtime dependency</strong>, <code>fflate</code>, and tree-shakeable ESM and CommonJS builds with types for every export.</li>
 <li><strong>Signed releases.</strong> Releases from 1.2.0 on are published to npm with provenance.</li>

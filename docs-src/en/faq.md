@@ -20,15 +20,15 @@ The writers return a plain `Uint8Array`, not a `Buffer`, and Express 4 sends a `
 
 ## Can it keep charts, images or comments?
 
-No. Images, charts, comments, Excel tables, pivot tables, print setup and rich text are not supported, and `Workbook` drops them when it saves a file it loaded. ExcelJS and hucre cover many of these. See [Limits and alternatives](../limitations/).
+It depends on how you edit the file. [`fillTemplate` and `patchWorkbook`](../guide/templates/) change cell values and copy every other part through unchanged, so a template's charts, images, comments, pivot tables and macros survive. `Workbook` rebuilds the file from what it models: it keeps print setup and defined names, but drops images, charts, comments, Excel tables and pivot tables. To create images, use [`image()`](../guide/images/); creating charts, comments, tables and pivots is not supported. See [Limits and alternatives](../limitations/).
 
 ## Can I fill in a template and keep everything else?
 
-Only if the template uses nothing beyond what `Workbook` models. It rebuilds the file from its model, so charts, macros, defined names and themes are dropped. hucre's `openXlsx` and `saveXlsx` keep the parts they do not model. See [Edit a workbook](../guide/workbook/#what-it-changes-or-drops).
+Yes, with [`fillTemplate`](../guide/templates/), which replaces `{{placeholders}}` in cell text, or `patchWorkbook`, which sets cells by address. Both keep charts, macros, defined names, themes and every other part. They change cell values only: they do not insert rows, add styles or edit sheets. For those, load the file with `Workbook`, which [drops what it does not model](../guide/workbook/#what-it-changes-or-drops).
 
 ## How big is it?
 
-It depends on what you import. `ExcelWriter` adds 13.4 KB min+gzip to a browser bundle, `ExcelReader` 10.1 KB, `createExcelWorkbookStream` 12.7 KB and everything 26.5 KB. It is not the smallest on every row of the comparison. See [Performance and size](../performance/).
+It depends on what you import. `ExcelWriter` adds 14.6 KB min+gzip to a browser bundle, `ExcelReader` 12.0 KB, `createExcelWorkbookStream` 14.3 KB and everything 40.9 KB. It is not the smallest on every row of the comparison. See [Performance and size](../performance/).
 
 ## Is it the fastest?
 
@@ -36,7 +36,7 @@ No. Writing 50,000 rows × 10 columns took about 560 ms, against about 390 ms fo
 
 ## Does it work in Bun, Deno and Cloudflare Workers?
 
-The packed package is smoke-tested on Node 22, Bun 1.x and Deno 2.x in CI. `xlsxResponse` is written for fetch-style servers such as Cloudflare Workers, Deno, Bun, Next.js route handlers and Hono, but CI does not run on Workers. Browsers are not run in CI either. See [where it has been tested](../limitations/#where-it-has-been-tested).
+The packed package is smoke-tested on Node 22, Bun 1.x and Deno 2.x in CI. `xlsxResponse` is written for fetch-style servers such as Cloudflare Workers, Deno, Bun, Next.js route handlers and Hono, but CI does not run on Workers. CI runs a smoke test in headless Chromium; Firefox and Safari are not tested. See [where it has been tested](../limitations/#where-it-has-been-tested).
 
 ## Is it safe to read files from untrusted users?
 
@@ -52,7 +52,7 @@ The library never calculates formulas. The file asks Excel to recalculate on ope
 
 ## Does it read or write CSV?
 
-No. It handles `.xlsx` only, not CSV, ODS or the legacy `.xls` and `.xlsb`. Use hucre or SheetJS for those. See [Limits and alternatives](../limitations/).
+Yes. [`sheetToCsv`](../guide/import-export/) turns a read sheet into RFC 4180 CSV, and `csvToRows` parses CSV into rows the writer takes. ODS and the legacy `.xls` and `.xlsb` are not supported; use hucre or SheetJS for those. See [Limits and alternatives](../limitations/).
 
 ## Can it read a huge file without loading it whole?
 

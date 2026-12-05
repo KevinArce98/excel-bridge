@@ -133,3 +133,20 @@ describe('csvToRows', () => {
     expect(csvToRows(csv, { dynamicTyping: true })).toEqual(rows);
   });
 });
+
+describe('CSV edge cases', () => {
+  it('keeps non-finite and unsafe integer-valued numbers as text with dynamicTyping', () => {
+    expect(csvToRows('1e309,9007199254740993e0,1e20,0.5,12', { dynamicTyping: true })).toEqual([
+      ['1e309', '9007199254740993e0', '1e20', 0.5, 12],
+    ]);
+  });
+
+  it('quotes an empty record of a one-column sheet so it survives a round trip', () => {
+    const sheet = parseExcel(new ExcelWriter().createWorkbookBuffer([{ data: [['a'], ['']] }]))
+      .sheets[0];
+    const csv = sheetToCsv(sheet);
+
+    expect(csv).toBe('a\r\n""');
+    expect(csvToRows(csv)).toEqual([['a'], ['']]);
+  });
+});

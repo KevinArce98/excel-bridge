@@ -123,14 +123,14 @@ fs.writeFileSync('sales.xlsx', bytes);</code></pre></figure>
 <h2 id="lo-que-excel-bridge-no-hace">Lo que excel-bridge no hace<a class="anchor" href="#lo-que-excel-bridge-no-hace" aria-label="Lo que excel-bridge no hace">#</a></h2>
 <p>Quédate con SheetJS si dependes de alguno de estos puntos. La lista completa está en <a href="../../limitations/">Límites y alternativas</a>.</p>
 <ul>
-<li>CSV, ODS y los antiguos formatos <code>.xls</code> y <code>.xlsb</code>. excel-bridge lee y escribe solo <code>.xlsx</code>.</li>
-<li>Imágenes, gráficos, comentarios, tablas de Excel, tablas dinámicas, configuración de impresión y texto enriquecido.</li>
-<li>Editar un archivo y conservar todo lo que no tocaste. <code>Workbook</code> reconstruye el archivo a partir de lo que modela y descarta el resto.</li>
+<li>ODS y los antiguos formatos <code>.xls</code> y <code>.xlsb</code>. excel-bridge lee y escribe <code>.xlsx</code>, y convierte CSV con <a href="../../guide/import-export/"><code>sheetToCsv</code> y <code>csvToRows</code></a>.</li>
+<li>Crear gráficos, comentarios, tablas de Excel, tablas dinámicas y texto enriquecido. Las imágenes (<a href="../../guide/images/"><code>image()</code></a>) y la configuración de impresión (<a href="../../guide/layout/#impresion"><code>pageSetup()</code></a>) sí están soportadas.</li>
+<li>Editar un archivo más allá de los valores de celda y conservar todo lo demás. <a href="../../guide/templates/"><code>fillTemplate</code> y <code>patchWorkbook</code></a> conservan las demás partes, pero solo cambian valores de celda; <code>Workbook</code> puede editar más, pero descarta lo que no modela.</li>
 <li>Leer un archivo muy grande sin cargarlo completo. <code>ExcelReader</code> no tiene modo de streaming.</li>
 </ul>
 <h2 id="por-que-cambiar">Por qué cambiar<a class="anchor" href="#por-que-cambiar" aria-label="Por qué cambiar">#</a></h2>
 <ul>
-<li><strong>Tamaño.</strong> Escribir un archivo con <code>ExcelWriter</code> agrega 13.4 KB min+gzip a un paquete de navegador, frente a 95.8 KB de <code>utils</code> + <code>write</code> de SheetJS desde <code>xlsx@0.18.5</code> en npm. Leer con <code>ExcelReader</code> agrega 10.1 KB. Las compilaciones más recientes de SheetJS desde su CDN no se midieron. Consulta <a href="../../performance/">Rendimiento y tamaño</a>.</li>
+<li><strong>Tamaño.</strong> Escribir un archivo con <code>ExcelWriter</code> agrega 14.6 KB min+gzip a un paquete de navegador, frente a 95.8 KB de <code>utils</code> + <code>write</code> de SheetJS desde <code>xlsx@0.18.5</code> en npm. Leer con <code>ExcelReader</code> agrega 12.0 KB. Las compilaciones más recientes de SheetJS desde su CDN no se midieron. Consulta <a href="../../performance/">Rendimiento y tamaño</a>.</li>
 <li><strong>Estilos, paneles inmovilizados, formato condicional y un escritor de streaming</strong> en el paquete con licencia MIT.</li>
 <li><strong>Una sola dependencia en tiempo de ejecución</strong>, <code>fflate</code>, frente a las 7 que declara <code>xlsx@0.18.5</code>.</li>
 <li><strong>Versiones firmadas en npm.</strong> Las versiones desde la 1.2.0 se publican con procedencia (provenance). <code>xlsx@0.18.5</code>, la última versión en npm, tiene avisos de seguridad conocidos.</li>

@@ -101,11 +101,16 @@ export const withHyperlinkStyles = (
   const merged: Record<string, CellStyle> = Object.create(styles ?? null);
   for (const link of links) {
     const style = merged[link.anchor];
-    merged[link.anchor] = {
-      ...style,
-      color: style?.color ?? HYPERLINK_STYLE.color,
-      underline: style?.underline ?? HYPERLINK_STYLE.underline,
-    };
+    Object.defineProperty(merged, link.anchor, {
+      value: {
+        ...style,
+        color: style?.color ?? HYPERLINK_STYLE.color,
+        underline: style?.underline ?? HYPERLINK_STYLE.underline,
+      },
+      enumerable: true,
+      writable: true,
+      configurable: true,
+    });
   }
   return merged;
 };

@@ -287,3 +287,11 @@ describe('Workbook setters', () => {
     expect(workbook.getRowOutlineLevel('S', 1)).toBe(0);
   });
 });
+
+describe('layout edge cases', () => {
+  it('rejects a NaN row outline level', () => {
+    expect(() => write({ options: { rowOutlineLevels: { 0: Number.NaN } } })).toThrow(
+      /outline level/
+    );
+  });
+});

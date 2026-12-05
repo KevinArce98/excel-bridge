@@ -101,16 +101,15 @@ No hay estilos a nivel de fila: dale a cada celda su estilo, que es fácil de co
 
 Quédate con ExcelJS si dependes de alguno de estos puntos. La lista completa está en [Límites y alternativas](../../limitations/).
 
-- Imágenes, gráficos, comentarios, tablas de Excel, tablas dinámicas, configuración de impresión, texto enriquecido y bordes diagonales.
-- Editar un archivo y conservar todo lo que no tocaste, como una plantilla con gráficos o macros. `Workbook` reconstruye el archivo a partir de lo que modela y descarta el resto.
+- Crear gráficos, comentarios, tablas de Excel, tablas dinámicas, texto enriquecido y bordes diagonales. Las imágenes ([`image()`](../../guide/images/)) y la configuración de impresión ([`pageSetup()`](../../guide/layout/#impresion)) sí están soportadas.
+- Editar un archivo más allá de los valores de celda y conservar todo lo demás. [`fillTemplate` y `patchWorkbook`](../../guide/templates/) conservan gráficos y macros, pero solo cambian valores de celda; `Workbook` puede editar más, pero descarta lo que no modela.
 - Leer un archivo muy grande sin cargarlo completo. `ExcelReader` no tiene modo de streaming.
-- CSV.
 - Los criterios de filtro y el estado de ordenación, y los mensajes de entrada y de error de una regla de validación de datos.
-- El escritor de streaming no admite `autoWidth`, `validations`, `conditionalFormats` ni un `state` de hoja.
+- El escritor de streaming no admite `validations`, `conditionalFormats` ni un `state` de hoja.
 
 ## Por qué cambiar
 
-- **Tamaño.** Escribir un archivo con `ExcelWriter` agrega 13.4 KB min+gzip a un paquete de navegador, frente a 272.1 KB de la compilación predeterminada de ExcelJS para navegador, que no admite tree-shaking. Leer con `ExcelReader` agrega 10.1 KB. Consulta [Rendimiento y tamaño](../../performance/) para ver el método.
+- **Tamaño.** Escribir un archivo con `ExcelWriter` agrega 14.6 KB min+gzip a un paquete de navegador, frente a 272.1 KB de la compilación predeterminada de ExcelJS para navegador, que no admite tree-shaking. Leer con `ExcelReader` agrega 12.0 KB. Consulta [Rendimiento y tamaño](../../performance/) para ver el método.
 - **Una sola dependencia en tiempo de ejecución**, `fflate`, frente a las 9 que declara `exceljs@4.4.0`.
 - **Compilaciones ESM y CommonJS con tree-shaking**, con tipos para cada exportación.
 - **Versiones firmadas.** Las versiones desde la 1.2.0 se publican en npm con procedencia (provenance).
