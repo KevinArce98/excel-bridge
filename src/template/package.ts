@@ -217,7 +217,7 @@ export class TemplatePackage {
   private requestFullCalculation(): void {
     const xml = this.text(WORKBOOK_PATH) as string;
     const prefix = rootPrefixOf(xml, WORKBOOK_PATH);
-    const pattern = prefix.replace(/\./g, '\\.');
+    const pattern = prefix.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const calcPr = new RegExp(`<${pattern}calcPr\\b[^>]*?/?>`).exec(xml);
     if (calcPr) {
       const tag = calcPr[0];

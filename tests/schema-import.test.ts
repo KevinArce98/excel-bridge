@@ -242,3 +242,25 @@ describe('readSheetWithSchema', () => {
     ]);
   });
 });
+
+describe('numeric text', () => {
+  it('rejects a long run of digits followed by text in linear time', () => {
+    const hostile = `${'9'.repeat(30_000)}x`;
+    const sheet = sheetOf([['Amount'], [hostile]]);
+    const started = performance.now();
+    const { errors } = readSheetWithSchema(sheet, {
+      amount: { column: 'Amount', type: 'number' },
+    } as const);
+
+    expect(errors).toMatchObject([{ reason: 'type' }]);
+    expect(performance.now() - started).toBeLessThan(1000);
+  });
+
+  it.each(['1', '-1.5', '.5', '1.', '+2e10', '3.0E-2'])('reads %s as a number', text => {
+    const { rows } = readSheetWithSchema(sheetOf([['Amount'], [text]]), {
+      amount: { column: 'Amount', type: 'number', required: true },
+    } as const);
+
+    expect(rows[0].amount).toBe(Number(text));
+  });
+});

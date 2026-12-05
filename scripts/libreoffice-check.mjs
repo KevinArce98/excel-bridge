@@ -28,7 +28,7 @@ if (!soffice) {
   process.exit(1);
 }
 
-const { ExcelWriter, dataValidation, hyperlink, parseExcel } = await import(
+const { ExcelWriter, csvToRows, dataValidation, hyperlink, parseExcel } = await import(
   pathToFileURL(distEntry).href
 );
 
@@ -115,10 +115,7 @@ const convert = (target, outDir) => {
 
 try {
   const csvPath = convert('csv:Text - txt - csv (StarCalc):44,34,76,1', csvDir);
-  const csvRows = readFileSync(csvPath, 'utf8')
-    .trim()
-    .split(/\r?\n/)
-    .map(line => line.split(','));
+  const csvRows = csvToRows(readFileSync(csvPath, 'utf8').trim());
   const expectedCsv = [
     ['Quarterly stock', '', '', ''],
     ['Product', 'Units', 'Shipped', 'Link'],
