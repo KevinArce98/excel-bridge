@@ -21,8 +21,12 @@ Everything comes from the package root: `import { ExcelWriter } from 'excel-brid
 | `streamToBuffer` | `(stream) => Promise<Uint8Array>` | Collect a stream into one buffer. |
 | `dataValidation` | `list`, `wholeNumber`, `decimal`, `textLength`, `dateBetween` | Builders that return a `CellValidation`. |
 | `hyperlink` | `url`, `email`, `internal` | Builders that return a hyperlink. |
+| `image` | `(bytes, range, options?) => SheetImage` | A PNG, JPEG or GIF for a sheet's `images`. See [Add images](../guide/images/). |
+| `sheetView` | `(view) => SheetViewPart` | Checks a `SheetView` for `options.view`. See [Lay out sheets](../guide/layout/#sheet-view). |
+| `pageSetup` | `(setup) => PageSetupPart` | Checks a `PageSetup` for `options.pageSetup`. See [Printing](../guide/layout/#printing). |
+| `definedNames` | `(names) => DefinedNamesPart` | Checks names for the writer's `definedNames` option. See [Defined names](../guide/layout/#defined-names). |
 
-`ExcelWriterOptions` is `{ creator?, title?, subject?, sharedStrings? }`. Each sheet is an `ExcelData`: `data` plus optional `styles`, `validations`, `mergeCells`, `conditionalFormats`, `hyperlinks` and `options`.
+`ExcelWriterOptions` is `{ creator?, title?, subject?, sharedStrings?, definedNames? }`. Each sheet is an `ExcelData`: `data` plus optional `styles`, `validations`, `mergeCells`, `conditionalFormats`, `hyperlinks`, `images` and `options`.
 
 ## Read
 
@@ -39,12 +43,30 @@ Everything comes from the package root: `import { ExcelWriter } from 'excel-brid
 
 `Workbook` loads, edits and saves. `Workbook.create()`, `Workbook.fromBuffer(bytes, options?)` and `Workbook.fromFile(file, options?)` return a workbook; `toBuffer()` and `toBlob()` save it. The methods are listed in [Edit a workbook](../guide/workbook/).
 
+To change cells in an existing file and keep every other part, such as images, charts and print setup, use the template functions. See [Fill a template](../guide/templates/).
+
+| Export | Signature | Notes |
+| --- | --- | --- |
+| `fillTemplate` | `(bytes, data: TemplateData, options?) => Uint8Array` | Replaces `{{name}}` placeholders. `TemplateData` maps each name to a `TemplateValue`: a `CellValue`, or a `CellValue[][]` block. |
+| `patchWorkbook` | `(bytes, edits: CellEdit[], options?) => Uint8Array` | `CellEdit` is `{ sheet, cell, value }`, with `cell` as an A1 reference. |
+
+`TemplateOptions` is `{ maxPartBytes?, maxTotalBytes? }`, the same limits as the reader.
+
 ## Objects
 
 | Export | Signature |
 | --- | --- |
 | `objectsToSheet` | `(rows, columns, options?) => ExcelData` |
 | `objectsToStreamingSheet` | `(rows, columns, options?) => StreamingSheetInput` |
+
+## Import and export
+
+| Export | Signature | Notes |
+| --- | --- | --- |
+| `readSheetWithSchema` | `(sheet, schema, options?) => { rows, errors }` | Typed rows plus a `SchemaRowError` per failing cell. `options` is `{ headerRow?, rowSchema? }`. See [Import and export](../guide/import-export/). |
+| `tableToSheet` | `(table, options?) => ExcelData` | An HTML table as writer input. `options` is `{ name?, raw?, headerStyle?, skipHidden? }`. |
+| `sheetToCsv` | `(sheet, options?) => string` | RFC 4180 CSV. `options` is `{ delimiter?, lineEnding?, bom?, escapeFormulas? }`. |
+| `csvToRows` | `(text, options?) => CellValue[][]` | Parse CSV. `options` is `{ delimiter?, dynamicTyping? }`. |
 
 ## Deliver
 
@@ -73,6 +95,8 @@ Everything comes from the package root: `import { ExcelWriter } from 'excel-brid
 | `isDate` | `(value) => value is Date`, true only for a valid `Date`. |
 | `calculateColumnWidths` | `(data) => number[]`, the widths `autoWidth` would use. |
 | `EXCEL_LIMITS` | Excel's own limits: rows, columns, cell length, hyperlinks. |
+| `NUMBER_FORMATS` | Common `numberFormat` codes. See [Number format presets](../guide/styling/#number-format-presets). |
+| `currencyFormat` | `(symbol, options?) => string`, a currency format code. |
 
 ## ExcelBridge
 
@@ -196,4 +220,4 @@ The other cell shapes, `ParsedStringCell`, `ParsedBooleanCell`, `ParsedDateCell`
 
 ### All the other types
 
-`AutoFilter`, `BorderLines`, `BorderSideName`, `CellValidation`, `CellValueConditionalFormat`, `ColorScaleConditionalFormat`, `ConditionalFormat`, `ConditionalFormatOperator`, `ConditionalFormatStyle`, `ConditionalFormatValue`, `DataValidationOperator`, `DataValidationType`, `ExcelBridgeErrorCode`, `ExcelBridgeErrorOptions`, `ExcelReaderOptions`, `ExcelWriterOptions`, `ExpressionConditionalFormat`, `ExternalHyperlink`, `Hyperlink`, `HyperlinkOptions`, `InternalHyperlink`, `ObjectCellValue`, `ObjectsToSheetOptions`, `ObjectsToStreamingSheetOptions`, `ReadColumn`, `ReaderLimitName`, `SheetState`, `SheetToObjectsOptions`, `StreamingColumn`, `WorkbookMetadata` and `WriteColumn`.
+`AutoFilter`, `BorderLines`, `BorderSideName`, `CellValidation`, `CellValueConditionalFormat`, `ColorScaleConditionalFormat`, `ConditionalFormat`, `ConditionalFormatOperator`, `ConditionalFormatStyle`, `ConditionalFormatValue`, `CsvToRowsOptions`, `CurrencyFormatOptions`, `DataValidationOperator`, `DataValidationType`, `DefinedNameInput`, `DefinedNamesPart`, `ExcelBridgeErrorCode`, `ExcelBridgeErrorOptions`, `ExcelReaderOptions`, `ExcelWriterOptions`, `ExpressionConditionalFormat`, `ExternalHyperlink`, `HtmlTableCellLike`, `HtmlTableLike`, `HtmlTableRowLike`, `Hyperlink`, `HyperlinkOptions`, `ImageOptions`, `ImportSchema`, `InferSchemaRow`, `InternalHyperlink`, `ObjectCellValue`, `ObjectsToSheetOptions`, `ObjectsToStreamingSheetOptions`, `PageMargins`, `PageSetup`, `PageSetupPart`, `PaperSize`, `ReadColumn`, `ReaderLimitName`, `ReadSheetWithSchemaOptions`, `SchemaField`, `SchemaFieldType`, `SchemaReadResult`, `SchemaRowError`, `SchemaRowErrorReason`, `SheetImage`, `SheetState`, `SheetToCsvOptions`, `SheetToObjectsOptions`, `SheetView`, `SheetViewPart`, `StandardSchemaIssue`, `StandardSchemaResult`, `StandardSchemaV1`, `StreamingColumn`, `TableToSheetOptions`, `WorkbookMetadata` and `WriteColumn`.

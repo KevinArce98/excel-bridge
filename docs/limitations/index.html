@@ -8,10 +8,19 @@
 <link rel="canonical" href="https://kevinarce98.github.io/excel-bridge/limitations/" />
 <link rel="alternate" hreflang="en" href="https://kevinarce98.github.io/excel-bridge/limitations/" />
 <link rel="alternate" hreflang="es" href="https://kevinarce98.github.io/excel-bridge/es/limitations/" />
+<link rel="alternate" hreflang="x-default" href="https://kevinarce98.github.io/excel-bridge/limitations/" />
 <meta property="og:type" content="article" />
 <meta property="og:title" content="Limits and alternatives | excel-bridge docs" />
 <meta property="og:description" content="What excel-bridge does not do, the cases it reads wrong, where it has been tested, and when another library is the better choice." />
 <meta property="og:url" content="https://kevinarce98.github.io/excel-bridge/limitations/" />
+<meta property="og:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="excel-bridge, the lightweight Excel toolkit for TypeScript" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Limits and alternatives | excel-bridge docs" />
+<meta name="twitter:description" content="What excel-bridge does not do, the cases it reads wrong, where it has been tested, and when another library is the better choice." />
+<meta name="twitter:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
 <meta name="theme-color" content="#0f172a" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B2336'/%3E%3Crect x='5' y='6' width='22' height='6' rx='2' fill='%2322C55E'/%3E%3Crect x='5' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='5' y='22' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='22' width='9' height='4' rx='1.5' fill='%2322C55E' fill-opacity='0.5'/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -38,8 +47,9 @@
     <details class="rail-fold" open>
       <summary>Contents</summary>
       <section><p class="rail-group">Start</p><ul><li><a href="../getting-started/">Getting started</a></li></ul></section>
-<section><p class="rail-group">Guide</p><ul><li><a href="../guide/values/">Write values and formulas</a></li><li><a href="../guide/styling/">Style cells</a></li><li><a href="../guide/layout/">Lay out sheets</a></li><li><a href="../guide/rules/">Add rules</a></li><li><a href="../guide/reading/">Read a workbook</a></li><li><a href="../guide/objects/">Rows as objects</a></li><li><a href="../guide/workbook/">Edit a workbook</a></li><li><a href="../guide/streaming/">Stream big exports</a></li><li><a href="../guide/errors/">Handle errors and limits</a></li></ul></section>
-<section><p class="rail-group">Reference</p><ul><li><a href="../api/">API reference</a></li><li><a href="../performance/">Performance and size</a></li><li><a href="../limitations/" aria-current="page">Limits and alternatives</a></li><li><a href="../upgrading/">Upgrading</a></li><li><a href="../security/">Security</a></li></ul></section>
+<section><p class="rail-group">Guide</p><ul><li><a href="../guide/values/">Write values and formulas</a></li><li><a href="../guide/styling/">Style cells</a></li><li><a href="../guide/layout/">Lay out sheets</a></li><li><a href="../guide/rules/">Add rules</a></li><li><a href="../guide/images/">Add images</a></li><li><a href="../guide/reading/">Read a workbook</a></li><li><a href="../guide/objects/">Rows as objects</a></li><li><a href="../guide/import-export/">Import and export</a></li><li><a href="../guide/workbook/">Edit a workbook</a></li><li><a href="../guide/templates/">Fill a template</a></li><li><a href="../guide/streaming/">Stream big exports</a></li><li><a href="../guide/errors/">Handle errors and limits</a></li><li><a href="../guide/recipes/">Framework recipes</a></li></ul></section>
+<section><p class="rail-group">Reference</p><ul><li><a href="../api/">API reference</a></li><li><a href="../performance/">Performance and size</a></li><li><a href="../limitations/" aria-current="page">Limits and alternatives</a></li><li><a href="../upgrading/">Upgrading</a></li><li><a href="../security/">Security</a></li><li><a href="../faq/">FAQ</a></li></ul></section>
+<section><p class="rail-group">Migrate</p><ul><li><a href="../migrate/exceljs/">Migrate from ExcelJS</a></li><li><a href="../migrate/sheetjs/">Migrate from SheetJS</a></li><li><a href="../migrate/write-excel-file/">Migrate from write-excel-file</a></li></ul></section>
     </details>
   </nav>
   <main id="content" class="sheet">
@@ -49,38 +59,38 @@
 <p>excel-bridge writes reports and reads them back. It does not cover everything, and this page says where it stops.</p>
 <h2 id="when-another-library-fits-better">When another library fits better<a class="anchor" href="#when-another-library-fits-better" aria-label="When another library fits better">#</a></h2>
 <ul>
-<li><strong>Images, charts, comments, Excel tables, pivot tables, print setup, rich text, diagonal borders.</strong> None of these are supported. ExcelJS and hucre cover many of them.</li>
-<li><strong>Editing a file and keeping everything you did not touch</strong>, such as templates with charts or macros. <code>Workbook</code> rebuilds the file from what it models, so anything else is dropped. hucre&#39;s <code>openXlsx</code> and <code>saveXlsx</code> keep the parts they do not model.</li>
+<li><strong>Creating charts, comments, Excel tables, pivot tables, rich text, diagonal borders.</strong> The writer and <code>Workbook</code> do not support them. ExcelJS and hucre cover many of them. To keep the ones a template already has, see below. Images are written with <a href="../guide/images/"><code>image()</code></a> but not read back.</li>
+<li><strong>Editing a file beyond cell values while keeping everything you did not touch.</strong> <code>Workbook</code> rebuilds the file from what it models, so anything else is dropped. <a href="../guide/templates/"><code>fillTemplate</code> and <code>patchWorkbook</code></a> keep every other part, including charts, images, pivots and macros, but they only change cell values: they do not insert rows, add styles or edit sheets. hucre&#39;s <code>openXlsx</code> and <code>saveXlsx</code> keep the parts they do not model.</li>
 <li><strong>Reading very large files without loading them whole.</strong> <code>ExcelReader</code> has no streaming mode. hucre has <code>streamXlsxRows</code>.</li>
-<li><strong>CSV, ODS or legacy <code>.xls</code> and <code>.xlsb</code>.</strong> Use hucre or SheetJS.</li>
-<li><strong>Schema-validated imports</strong> that map rows to typed objects with error lists. Use read-excel-file.</li>
+<li><strong>ODS or legacy <code>.xls</code> and <code>.xlsb</code>.</strong> Use hucre or SheetJS. CSV is covered by <a href="../guide/import-export/"><code>sheetToCsv</code> and <code>csvToRows</code></a>.</li>
 </ul>
 <h2 id="where-it-has-been-tested">Where it has been tested<a class="anchor" href="#where-it-has-been-tested" aria-label="Where it has been tested">#</a></h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Where it has been tested"><table><thead><tr><th scope="col">Environment</th><th scope="col">Support</th></tr></thead><tbody>
-<tr><td data-label="Environment">Node.js</td><td data-label="Support"><code>^20.19.0</code>, <code>^22.13.0</code> or <code>&gt;=24</code>, matching <code>engines</code>. The test suite runs on Node 20, 22 and 24.</td></tr>
-<tr><td data-label="Environment">Browsers</td><td data-label="Support">Not run in CI. The code targets ES2022 and needs <code>File</code> and <code>Blob</code>. <code>downloadXlsx</code> is tested against a stubbed <code>document</code>.</td></tr>
+<tr><td data-label="Environment">Node.js</td><td data-label="Support"><code>^20.19.0</code>, <code>^22.13.0</code> or <code>&gt;=24</code>, matching <code>engines</code>. The test suite runs on the lowest supported versions, 20.19.0 and 22.13.0, and on the latest Node 20, 22 and 24.</td></tr>
+<tr><td data-label="Environment">Browsers</td><td data-label="Support">CI runs a smoke test in headless Chromium: it writes with <code>ExcelWriter</code>, reads with <code>parseExcel</code> and <code>ExcelReader.parseFromFile</code>, round trips a <code>Workbook</code> through a <code>Blob</code> and downloads a file with <code>downloadXlsx</code>. Firefox and Safari are not tested. The code targets ES2022 and needs <code>File</code> and <code>Blob</code>.</td></tr>
 <tr><td data-label="Environment">Module formats</td><td data-label="Support">ESM (<code>import</code>) and CommonJS (<code>require</code>).</td></tr>
 <tr><td data-label="Environment">Bun and Deno</td><td data-label="Support">The packed package is smoke-tested on Node 22, Bun 1.x and Deno 2.x in CI.</td></tr>
-<tr><td data-label="Environment">Excel</td><td data-label="Support">Written for Excel 2016 and later, but CI does not open the output in Excel, LibreOffice or Google Sheets. The reader is tested on files written by ExcelJS, SheetJS and hucre.</td></tr>
+<tr><td data-label="Environment">Excel</td><td data-label="Support">Written for Excel 2016 and later, but CI does not open the output in Excel or Google Sheets. The reader is tested on files written by ExcelJS, SheetJS and hucre.</td></tr>
+<tr><td data-label="Environment">LibreOffice</td><td data-label="Support">CI converts a workbook with styles, borders, merges, validation, conditional formats, hyperlinks, freeze panes and formulas to CSV and <code>.xlsx</code> with LibreOffice Calc, checks the CSV values and reads the saved <code>.xlsx</code> back.</td></tr>
 </tbody></table></div>
 <h2 id="writing">Writing<a class="anchor" href="#writing" aria-label="Writing">#</a></h2>
 <ul>
 <li><strong>Formulas recalculate on open.</strong> The workbook asks Excel to recalculate every formula when it loads. A formula without a <code>result</code> carries no stored value, so a reader that does not calculate shows it empty: SheetJS with default options skips the cell, and openpyxl with <code>data_only</code> returns <code>None</code>.</li>
 <li><strong>Dates are local wall-clock values.</strong> <code>new Date(2024, 0, 15)</code> is written as 15 January in every time zone, with the built-in short date format unless the cell&#39;s style has a date <code>numberFormat</code>. A UTC-midnight date falls on the previous day in negative offsets, and a local time inside a daylight-saving gap moves forward.</li>
 <li><strong>Borders cover the four sides</strong>, with 13 line styles and RGB colours. There are no diagonal borders, and no borders in conditional formats.</li>
-<li><strong>Layout defaults.</strong> A row without a height uses Excel&#39;s default. Sheet defaults (default row height and column width, outline levels) are not written or kept.</li>
+<li><strong>Layout defaults.</strong> A row without a height uses Excel&#39;s default. The default row height and column width are not written or kept; outline levels are.</li>
 <li><strong>AutoFilter ranges only.</strong> Filter criteria and sort state are not written or read.</li>
 <li><strong>Hyperlink schemes.</strong> The writer accepts <code>http:</code>, <code>https:</code>, <code>mailto:</code> and locations inside the workbook.</li>
-<li><strong>The streaming writer</strong> does not support <code>autoWidth</code>, <code>validations</code>, <code>conditionalFormats</code>, <code>sharedStrings</code> or a sheet <code>state</code>, and it always writes strings inline.</li>
+<li><strong>The streaming writer</strong> does not support <code>validations</code>, <code>conditionalFormats</code>, <code>sharedStrings</code> or a sheet <code>state</code>, and it always writes strings inline. Its <code>autoWidth</code> measures only the first <code>autoWidthRows</code> rows.</li>
 </ul>
 <h2 id="reading">Reading<a class="anchor" href="#reading" aria-label="Reading">#</a></h2>
 <p>The reader is not hardened for untrusted files beyond its <a href="../guide/errors/">limits</a>. It holds the whole file in memory.</p>
-<p>One case is not read correctly yet: a shared-formula follower is read as its cached value, without a formula.</p>
+<p>A shared-formula follower is read with the master&#39;s formula moved to its own cell, as Excel shows it. Images are not read.</p>
 <h2 id="what-it-does-not-claim">What it does not claim<a class="anchor" href="#what-it-does-not-claim" aria-label="What it does not claim">#</a></h2>
 <ul>
 <li>It is not the smallest on every row of the comparison. See <a href="../performance/">Performance and size</a>.</li>
 <li>It is not the fastest: hucre writes the benchmark workload faster (about 390 ms against 560 ms).</li>
-<li>Nothing here says a file was tested in Excel, LibreOffice or Google Sheets, because CI does not open one.</li>
+<li>Nothing here says a file was tested in Excel or Google Sheets, because CI does not open one there. LibreOffice is the only application CI opens files in.</li>
 </ul>
 
     </article>

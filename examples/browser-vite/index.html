@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>excel-bridge in the browser</title>
+    <style>
+      body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 48rem; padding: 0 1rem; }
+      table { border-collapse: collapse; margin-top: 1rem; }
+      th, td { border: 1px solid #ccc; padding: 0.25rem 0.5rem; text-align: left; }
+      #status { color: #9c0006; }
+    </style>
+  </head>
+  <body>
+    <h1>excel-bridge in the browser</h1>
+
+    <h2>Write</h2>
+    <button id="download" type="button">Download sales.xlsx</button>
+
+    <h2>Read</h2>
+    <label>Pick an .xlsx file <input id="upload" type="file" accept=".xlsx" /></label>
+    <p id="status" role="status"></p>
+    <table id="preview"></table>
+
+    <script type="module" src="/main.ts"></script>
+  </body>
+</html>

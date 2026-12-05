@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Framework recipes | excel-bridge docs</title>
+<meta name="description" content="Copy-ready excel-bridge code for Next.js, Express, Hono on Cloudflare Workers, React, Vue, a Web Worker and a Node.js script." />
+<link rel="canonical" href="https://kevinarce98.github.io/excel-bridge/guide/recipes/" />
+<link rel="alternate" hreflang="en" href="https://kevinarce98.github.io/excel-bridge/guide/recipes/" />
+<link rel="alternate" hreflang="es" href="https://kevinarce98.github.io/excel-bridge/es/guide/recipes/" />
+<link rel="alternate" hreflang="x-default" href="https://kevinarce98.github.io/excel-bridge/guide/recipes/" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Framework recipes | excel-bridge docs" />
+<meta property="og:description" content="Copy-ready excel-bridge code for Next.js, Express, Hono on Cloudflare Workers, React, Vue, a Web Worker and a Node.js script." />
+<meta property="og:url" content="https://kevinarce98.github.io/excel-bridge/guide/recipes/" />
+<meta property="og:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="excel-bridge, the lightweight Excel toolkit for TypeScript" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Framework recipes | excel-bridge docs" />
+<meta name="twitter:description" content="Copy-ready excel-bridge code for Next.js, Express, Hono on Cloudflare Workers, React, Vue, a Web Worker and a Node.js script." />
+<meta name="twitter:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
+<meta name="theme-color" content="#0f172a" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B2336'/%3E%3Crect x='5' y='6' width='22' height='6' rx='2' fill='%2322C55E'/%3E%3Crect x='5' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='5' y='22' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='22' width='9' height='4' rx='1.5' fill='%2322C55E' fill-opacity='0.5'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../../assets/docs.css" />
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="waybill">
+  <div class="waybill-in">
+    <a class="wordmark" href="../../" aria-label="excel-bridge"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1B2336"/><rect x="5" y="6" width="22" height="6" rx="2" fill="#22C55E"/><rect x="5" y="15" width="9" height="4" rx="1.5" fill="#334155"/><rect x="18" y="15" width="9" height="4" rx="1.5" fill="#334155"/><rect x="5" y="22" width="9" height="4" rx="1.5" fill="#334155"/><rect x="18" y="22" width="9" height="4" rx="1.5" fill="#22C55E" fill-opacity="0.5"/></svg><span><span class="w-excel">excel</span><span class="w-dash">-</span><span class="w-bridge">bridge</span></span></a>
+    <span class="field"><span class="field-caption">Docs</span><span class="field-value">2.x</span></span>
+    <nav class="top-links" aria-label="Site">
+      <a href="../../#pack">Try it</a>
+      <a href="https://github.com/KevinArce98/excel-bridge" rel="noopener">GitHub</a>
+      <a href="https://www.npmjs.com/package/excel-bridge" rel="noopener">npm</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language"><span class="lang-current" aria-current="true" lang="en">EN</span><a href="../../es/guide/recipes/" hreflang="es" lang="es" aria-label="Español">ES</a></div>
+  </div>
+</header>
+<div class="shell">
+  <nav class="rail" aria-label="Docs">
+    <details class="rail-fold" open>
+      <summary>Contents</summary>
+      <section><p class="rail-group">Start</p><ul><li><a href="../../getting-started/">Getting started</a></li></ul></section>
+<section><p class="rail-group">Guide</p><ul><li><a href="../../guide/values/">Write values and formulas</a></li><li><a href="../../guide/styling/">Style cells</a></li><li><a href="../../guide/layout/">Lay out sheets</a></li><li><a href="../../guide/rules/">Add rules</a></li><li><a href="../../guide/images/">Add images</a></li><li><a href="../../guide/reading/">Read a workbook</a></li><li><a href="../../guide/objects/">Rows as objects</a></li><li><a href="../../guide/import-export/">Import and export</a></li><li><a href="../../guide/workbook/">Edit a workbook</a></li><li><a href="../../guide/templates/">Fill a template</a></li><li><a href="../../guide/streaming/">Stream big exports</a></li><li><a href="../../guide/errors/">Handle errors and limits</a></li><li><a href="../../guide/recipes/" aria-current="page">Framework recipes</a></li></ul></section>
+<section><p class="rail-group">Reference</p><ul><li><a href="../../api/">API reference</a></li><li><a href="../../performance/">Performance and size</a></li><li><a href="../../limitations/">Limits and alternatives</a></li><li><a href="../../upgrading/">Upgrading</a></li><li><a href="../../security/">Security</a></li><li><a href="../../faq/">FAQ</a></li></ul></section>
+<section><p class="rail-group">Migrate</p><ul><li><a href="../../migrate/exceljs/">Migrate from ExcelJS</a></li><li><a href="../../migrate/sheetjs/">Migrate from SheetJS</a></li><li><a href="../../migrate/write-excel-file/">Migrate from write-excel-file</a></li></ul></section>
+    </details>
+  </nav>
+  <main id="content" class="sheet">
+    <div class="sheet-rule" aria-hidden="true"></div>
+    <article class="prose">
+<h1 id="framework-recipes">Framework recipes</h1>
+<p>Each recipe is the smallest code that works in one framework. The calls are the same everywhere; only the way the bytes reach the user changes. Runnable projects live in <a href="https://github.com/KevinArce98/excel-bridge/tree/main/examples" rel="noopener"><code>examples/</code></a>, each with a StackBlitz link.</p>
+<p>Snippets that import a framework or use JSX are shown as written for that framework and are not type-checked with these docs, because the framework is not installed here.</p>
+<h2 id="nextjs-app-router">Next.js App Router<a class="anchor" href="#nextjs-app-router" aria-label="Next.js App Router">#</a></h2>
+<p>A route handler returns the <code>Response</code> from <code>xlsxResponse</code>. Give it the stream and it waits for the first chunk, so a bad sheet name or style still rejects before the response exists.</p>
+<figure class="code"><figcaption><span class="code-name">app/api/report/route.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> { createExcelWorkbookStream, objectsToStreamingSheet, xlsxResponse } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">interface</span> <span class="tk-t">Order</span> {
+  id: number;
+  customer: string;
+  total: number;
+}
+
+<span class="tk-k">async</span> <span class="tk-k">function</span>* loadOrders(): <span class="tk-t">AsyncGenerator</span>&lt;<span class="tk-t">Order</span>&gt; {
+  <span class="tk-k">for</span> (<span class="tk-k">let</span> id = <span class="tk-n">1</span>; id &lt;= <span class="tk-n">100</span>; id++) <span class="tk-k">yield</span> { id, customer: <span class="tk-s">`Customer ${id}`</span>, total: id * <span class="tk-n">10</span> };
+}
+
+<span class="tk-k">export</span> <span class="tk-k">async</span> <span class="tk-k">function</span> <span class="tk-t">GET</span>() {
+  <span class="tk-k">const</span> sheet = objectsToStreamingSheet(
+    loadOrders(),
+    [
+      { key: <span class="tk-s">'id'</span>, header: <span class="tk-s">'Order'</span>, width: <span class="tk-n">10</span> },
+      { key: <span class="tk-s">'customer'</span>, header: <span class="tk-s">'Customer'</span>, width: <span class="tk-n">24</span> },
+      { key: <span class="tk-s">'total'</span>, header: <span class="tk-s">'Total'</span>, width: <span class="tk-n">12</span> },
+    ],
+    { name: <span class="tk-s">'Orders'</span>, freezePane: { row: <span class="tk-n">1</span> }, headerStyle: { bold: <span class="tk-k">true</span> } }
+  );
+  <span class="tk-k">return</span> xlsxResponse(createExcelWorkbookStream([sheet]), <span class="tk-s">'orders'</span>);
+}</code></pre></figure>
+<p>Example: <a href="https://github.com/KevinArce98/excel-bridge/tree/main/examples/nextjs-route" rel="noopener"><code>examples/nextjs-route</code></a>.</p>
+<h2 id="express">Express<a class="anchor" href="#express" aria-label="Express">#</a></h2>
+<p>The writers return a plain <code>Uint8Array</code>, not a <code>Buffer</code>. Express 4 sends a <code>Uint8Array</code> as JSON, so wrap it with <code>Buffer.from</code> before <code>res.send</code>. For a large export, pipe the stream instead.</p>
+<figure class="code"><figcaption><span class="code-name">server.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> express <span class="tk-k">from</span> <span class="tk-s">'express'</span>;
+<span class="tk-k">import</span> { <span class="tk-t">Readable</span> } <span class="tk-k">from</span> <span class="tk-s">'node:stream'</span>;
+<span class="tk-k">import</span> { <span class="tk-t">ExcelWriter</span>, <span class="tk-t">XLSX_CONTENT_TYPE</span>, createExcelWorkbookStream } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">const</span> app = express();
+
+app.get('/report.xlsx', (req, res) =&gt; {
+  <span class="tk-k">const</span> bytes = <span class="tk-k">new</span> <span class="tk-t">ExcelWriter</span>().createWorkbookBuffer([
+    { data: [['<span class="tk-t">Product</span><span class="tk-s">', '</span><span class="tk-t">Price</span><span class="tk-s">'], ['</span><span class="tk-t">Laptop</span><span class="tk-s">', 999.99]], options: { name: '</span><span class="tk-t">Sales</span>' } },
+  ]);
+  res.<span class="tk-k">type</span>(<span class="tk-t">XLSX_CONTENT_TYPE</span>);
+  res.attachment('report.xlsx');
+  res.send(<span class="tk-t">Buffer</span>.<span class="tk-k">from</span>(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+});
+
+<span class="tk-k">function</span>* generateRows() {
+  <span class="tk-k">yield</span> ['<span class="tk-t">Id</span><span class="tk-s">', '</span><span class="tk-t">Value</span>'];
+  <span class="tk-k">for</span> (<span class="tk-k">let</span> id = <span class="tk-n">1</span>; id &lt;= <span class="tk-n">100_000</span>; id++) <span class="tk-k">yield</span> [id, id * <span class="tk-n">2</span>];
+}
+
+app.get('/big.xlsx', (req, res) =&gt; {
+  res.<span class="tk-k">type</span>(<span class="tk-t">XLSX_CONTENT_TYPE</span>);
+  res.attachment('big.xlsx');
+  <span class="tk-t">Readable</span>.<span class="tk-k">from</span>(createExcelWorkbookStream([{ name: <span class="tk-s">'Data'</span>, rows: generateRows() }])).pipe(res);
+});
+
+app.listen(<span class="tk-n">3000</span>);</code></pre></figure>
+<p>Example: <a href="https://github.com/KevinArce98/excel-bridge/tree/main/examples/express" rel="noopener"><code>examples/express</code></a>.</p>
+<h2 id="hono-on-cloudflare-workers">Hono on Cloudflare Workers<a class="anchor" href="#hono-on-cloudflare-workers" aria-label="Hono on Cloudflare Workers">#</a></h2>
+<p>A Hono handler can return any <code>Response</code>, so <code>xlsxResponse</code> works as it is. <code>ExcelWriter</code> keeps the whole file in memory; for large exports on Workers, return the stream as in the Next.js recipe.</p>
+<figure class="code"><figcaption><span class="code-name">src/index.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> { <span class="tk-t">Hono</span> } <span class="tk-k">from</span> <span class="tk-s">'hono'</span>;
+<span class="tk-k">import</span> { <span class="tk-t">ExcelWriter</span>, xlsxResponse } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">const</span> app = <span class="tk-k">new</span> <span class="tk-t">Hono</span>();
+
+app.get('/report.xlsx', () =&gt; {
+  <span class="tk-k">const</span> bytes = <span class="tk-k">new</span> <span class="tk-t">ExcelWriter</span>().createWorkbookBuffer([
+    { data: [['<span class="tk-t">Region</span><span class="tk-s">', '</span><span class="tk-t">Revenue</span><span class="tk-s">'], ['</span><span class="tk-t">North</span><span class="tk-s">', 1200], ['</span><span class="tk-t">South</span><span class="tk-s">', 480]], options: { name: '</span><span class="tk-t">Revenue</span>' } },
+  ]);
+  <span class="tk-k">return</span> xlsxResponse(bytes, <span class="tk-s">'revenue'</span>);
+});
+
+<span class="tk-k">export</span> <span class="tk-k">default</span> app;</code></pre></figure>
+<p><a href="../streaming/">Stream big exports</a> lists Cloudflare Workers among the fetch-style servers <code>xlsxResponse</code> is written for. CI does not run excel-bridge on Workers; see where it <a href="../../limitations/#where-it-has-been-tested">has been tested</a>.</p>
+<h2 id="react-a-download-button">React: a download button<a class="anchor" href="#react-a-download-button" aria-label="React: a download button">#</a></h2>
+<p><code>createWorkbook</code> returns a <code>Blob</code>, and <code>downloadXlsx</code> starts the download. Build the file in the click handler, so nothing runs while the component renders.</p>
+<figure class="code"><figcaption><span class="code-name">DownloadButton.tsx</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> { <span class="tk-t">ExcelWriter</span>, downloadXlsx } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+<span class="tk-k">import</span> <span class="tk-k">type</span> { <span class="tk-t">ExcelData</span> } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">interface</span> <span class="tk-t">Product</span> {
+  name: string;
+  price: number;
+}
+
+<span class="tk-k">export</span> <span class="tk-k">function</span> <span class="tk-t">DownloadButton</span>({ products }: { products: <span class="tk-t">Product</span>[] }) {
+  <span class="tk-k">const</span> handleClick = () =&gt; {
+    <span class="tk-k">const</span> sheet: <span class="tk-t">ExcelData</span> = {
+      data: [['<span class="tk-t">Product</span><span class="tk-s">', '</span><span class="tk-t">Price</span>'], ...products.map(product =&gt; [product.name, product.price])],
+      styles: { <span class="tk-s">'0-0'</span>: { bold: <span class="tk-k">true</span> }, <span class="tk-s">'0-1'</span>: { bold: <span class="tk-k">true</span> } },
+      options: { name: <span class="tk-s">'Products'</span>, freezePane: { row: <span class="tk-n">1</span> }, autoWidth: <span class="tk-k">true</span> },
+    };
+    downloadXlsx(<span class="tk-k">new</span> <span class="tk-t">ExcelWriter</span>().createWorkbook([sheet]), <span class="tk-s">'products'</span>);
+  };
+
+  <span class="tk-k">return</span> &lt;button onClick={handleClick}&gt;<span class="tk-t">Download</span> .xlsx&lt;/button&gt;;
+}</code></pre></figure>
+<h2 id="vue-read-an-upload">Vue: read an upload<a class="anchor" href="#vue-read-an-upload" aria-label="Vue: read an upload">#</a></h2>
+<p><code>ExcelReader.parseFromFile</code> takes the <code>File</code> from an <code>&lt;input type=&quot;file&quot;&gt;</code>. Set reader limits for files you did not make.</p>
+<figure class="code"><figcaption><span class="code-name">UploadSheet.vue</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code>&lt;script setup lang=&quot;ts&quot;&gt;
+import { ref } from 'vue';
+import { ExcelReader, isExcelBridgeError, sheetToObjects } from 'excel-bridge';
+
+const reader = new ExcelReader({ maxCells: 200_000, maxSheets: 20 });
+const rows = ref&lt;Record&lt;string, unknown&gt;[]&gt;([]);
+const failure = ref('');
+
+async function onChange(event: Event) {
+  const upload = (event.target as HTMLInputElement).files?.[0];
+  if (!upload) return;
+  try {
+    const workbook = await reader.parseFromFile(upload);
+    rows.value = sheetToObjects(workbook.sheets[0]);
+    failure.value = '';
+  } catch (error) {
+    failure.value = isExcelBridgeError(error) ? error.code : 'Could not read the file';
+  }
+}
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;input type=&quot;file&quot; accept=&quot;.xlsx&quot; @change=&quot;onChange&quot; /&gt;
+  &lt;p v-if=&quot;failure&quot;&gt;{{ failure }}&lt;/p&gt;
+  &lt;pre v-else&gt;{{ rows }}&lt;/pre&gt;
+&lt;/template&gt;</code></pre></figure>
+<h2 id="a-web-worker-for-untrusted-uploads">A Web Worker for untrusted uploads<a class="anchor" href="#a-web-worker-for-untrusted-uploads" aria-label="A Web Worker for untrusted uploads">#</a></h2>
+<p>For public uploads, <a href="../../security/">Security</a> recommends capping the upload size, lowering the reader limits and parsing in a worker that can be restarted. The worker parses; the page caps the size, sends the bytes and terminates the worker when it takes too long.</p>
+<figure class="code"><figcaption><span class="code-name">parse-upload.worker.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> { <span class="tk-t">ExcelReader</span>, isExcelBridgeError, sheetToObjects } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">const</span> reader = <span class="tk-k">new</span> <span class="tk-t">ExcelReader</span>({
+  maxCells: <span class="tk-n">200_000</span>,
+  maxPartBytes: <span class="tk-n">16</span> * <span class="tk-n">1024</span> * <span class="tk-n">1024</span>,
+  maxTotalBytes: <span class="tk-n">32</span> * <span class="tk-n">1024</span> * <span class="tk-n">1024</span>,
+  maxSheets: <span class="tk-n">10</span>,
+});
+
+self.onmessage = (event: <span class="tk-t">MessageEvent</span>&lt;<span class="tk-t">ArrayBuffer</span>&gt;) =&gt; {
+  <span class="tk-k">try</span> {
+    <span class="tk-k">const</span> workbook = reader.parseFromBuffer(event.data);
+    self.postMessage({ ok: <span class="tk-k">true</span>, rows: sheetToObjects(workbook.sheets[<span class="tk-n">0</span>]) });
+  } <span class="tk-k">catch</span> (error) {
+    self.postMessage({ ok: <span class="tk-k">false</span>, code: isExcelBridgeError(error) ? error.code : <span class="tk-s">'UNKNOWN'</span> });
+  }
+};</code></pre></figure>
+<figure class="code"><figcaption><span class="code-name">parse-upload.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">const</span> <span class="tk-t">MAX_UPLOAD_BYTES</span> = <span class="tk-n">10</span> * <span class="tk-n">1024</span> * <span class="tk-n">1024</span>;
+<span class="tk-k">const</span> <span class="tk-t">PARSE_TIMEOUT_MS</span> = <span class="tk-n">15_000</span>;
+
+<span class="tk-k">export</span> <span class="tk-k">async</span> <span class="tk-k">function</span> parseUpload(upload: <span class="tk-t">File</span>): <span class="tk-t">Promise</span>&lt;<span class="tk-t">Record</span>&lt;string, unknown&gt;[]&gt; {
+  <span class="tk-k">if</span> (upload.size &gt; <span class="tk-t">MAX_UPLOAD_BYTES</span>) <span class="tk-k">throw</span> <span class="tk-k">new</span> <span class="tk-t">Error</span>('<span class="tk-t">The</span> upload is too large');
+  <span class="tk-k">const</span> bytes = <span class="tk-k">await</span> upload.arrayBuffer();
+  <span class="tk-k">const</span> worker = <span class="tk-k">new</span> <span class="tk-t">Worker</span>(<span class="tk-k">new</span> <span class="tk-t">URL</span>('./parse-upload.worker.ts<span class="tk-s">', import.meta.url), { type: '</span>module' });
+
+  <span class="tk-k">return</span> <span class="tk-k">new</span> <span class="tk-t">Promise</span>((resolve, reject) =&gt; {
+    <span class="tk-k">const</span> timer = setTimeout(() =&gt; {
+      worker.terminate();
+      reject(<span class="tk-k">new</span> <span class="tk-t">Error</span>('<span class="tk-t">Parsing</span> took too long'));
+    }, <span class="tk-t">PARSE_TIMEOUT_MS</span>);
+
+    worker.onmessage = event =&gt; {
+      clearTimeout(timer);
+      worker.terminate();
+      <span class="tk-k">if</span> (event.data.ok) resolve(event.data.rows);
+      <span class="tk-k">else</span> reject(<span class="tk-k">new</span> <span class="tk-t">Error</span>(event.data.code));
+    };
+    worker.onerror = () =&gt; {
+      clearTimeout(timer);
+      worker.terminate();
+      reject(<span class="tk-k">new</span> <span class="tk-t">Error</span>('<span class="tk-t">The</span> worker failed'));
+    };
+
+    worker.postMessage(bytes, [bytes]);
+  });
+}</code></pre></figure>
+<p>Each upload gets a fresh worker, so a file that exhausts memory takes down only that worker. Check <code>url</code> on any hyperlink you read before you render it as a link.</p>
+<h2 id="nodejs-stream-an-export-to-a-file">Node.js: stream an export to a file<a class="anchor" href="#nodejs-stream-an-export-to-a-file" aria-label="Node.js: stream an export to a file">#</a></h2>
+<p><code>createExcelWorkbookStream</code> yields chunks as rows arrive, so a large export never sits in memory whole.</p>
+<figure class="code"><figcaption><span class="code-name">export.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> fs <span class="tk-k">from</span> <span class="tk-s">'node:fs'</span>;
+<span class="tk-k">import</span> { createExcelWorkbookStream, objectsToStreamingSheet } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">async</span> <span class="tk-k">function</span>* loadOrders() {
+  <span class="tk-k">for</span> (<span class="tk-k">let</span> id = <span class="tk-n">1</span>; id &lt;= <span class="tk-n">1_000</span>; id++) <span class="tk-k">yield</span> { id, customer: <span class="tk-s">`Customer ${id}`</span>, total: id * <span class="tk-n">10</span> };
+}
+
+<span class="tk-k">const</span> sheet = objectsToStreamingSheet(
+  loadOrders(),
+  [
+    { key: <span class="tk-s">'id'</span>, header: <span class="tk-s">'Order'</span>, width: <span class="tk-n">10</span> },
+    { key: <span class="tk-s">'customer'</span>, header: <span class="tk-s">'Customer'</span>, width: <span class="tk-n">24</span> },
+    { key: <span class="tk-s">'total'</span>, header: <span class="tk-s">'Total'</span>, width: <span class="tk-n">12</span> },
+  ],
+  { name: <span class="tk-s">'Orders'</span>, freezePane: { row: <span class="tk-n">1</span> }, headerStyle: { bold: <span class="tk-k">true</span> } }
+);
+
+<span class="tk-k">const</span> out = fs.createWriteStream('orders.xlsx');
+<span class="tk-k">for</span> <span class="tk-k">await</span> (<span class="tk-k">const</span> chunk <span class="tk-k">of</span> createExcelWorkbookStream([sheet])) {
+  out.write(chunk);
+}
+out.end();</code></pre></figure>
+<p>The streaming writer does not support <code>autoWidth</code>, <code>validations</code>, <code>conditionalFormats</code>, <code>sharedStrings</code> or a sheet <code>state</code>. See <a href="../streaming/">Stream big exports</a>.</p>
+<p>Example: <a href="https://github.com/KevinArce98/excel-bridge/tree/main/examples/node-export" rel="noopener"><code>examples/node-export</code></a> writes a styled report with <code>ExcelWriter</code>, and <a href="https://github.com/KevinArce98/excel-bridge/tree/main/examples/browser-vite" rel="noopener"><code>examples/browser-vite</code></a> downloads and reads files in the browser.</p>
+
+    </article>
+    <nav class="stubs" aria-label="Previous and next"><a class="stub stub-prev" href="../../guide/errors/"><span class="field-caption">Previous</span><span class="stub-title">Handle errors and limits</span></a><a class="stub stub-next" href="../../api/"><span class="field-caption">Next</span><span class="stub-title">API reference</span></a></nav>
+    <p class="doc-foot"><a href="https://github.com/KevinArce98/excel-bridge/edit/main/docs-src/en/guide/recipes.md" rel="noopener">Edit this page</a> · MIT licence · Microsoft Excel is a trademark of Microsoft; this project is not affiliated with Microsoft.</p>
+  </main>
+  <aside class="toc" aria-label="On this page">
+    <p class="field-caption">On this page</p>
+    <ul><li><a href="#nextjs-app-router">Next.js App Router</a></li><li><a href="#express">Express</a></li><li><a href="#hono-on-cloudflare-workers">Hono on Cloudflare Workers</a></li><li><a href="#react-a-download-button">React: a download button</a></li><li><a href="#vue-read-an-upload">Vue: read an upload</a></li><li><a href="#a-web-worker-for-untrusted-uploads">A Web Worker for untrusted uploads</a></li><li><a href="#nodejs-stream-an-export-to-a-file">Node.js: stream an export to a file</a></li></ul>
+  </aside>
+</div>
+<script src="../../assets/docs.js" defer></script>
+</body>
+</html>

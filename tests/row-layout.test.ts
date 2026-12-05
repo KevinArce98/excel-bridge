@@ -1,15 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import {
-  ExcelBridge,
-  ExcelWriter,
-  Workbook,
-  createExcelWorkbookStream,
-  streamToBuffer,
-} from '../src';
+import { ExcelWriter, Workbook, createExcelWorkbookStream, streamToBuffer } from '../src';
 import { generateColsXml } from '../src/core/column-width';
 import type { ExcelData, SheetOptions } from '../src';
 import { cellAt, part, readFirstSheet } from './helpers/read';
 import { buildXlsx } from './helpers/xlsx';
+import { allowedGrowthMs, fastestRunMs } from './helpers/timing';
 
 const sheetXml = (bytes: Uint8Array) => part(bytes, 'xl/worksheets/sheet1.xml');
 const writeSheet = (data: ExcelData['data'], options: SheetOptions) =>
@@ -120,12 +115,20 @@ describe('row heights and hidden rows or columns in ExcelWriter', () => {
   });
 
   it('does not scan the empty rows of sheets whose rows are far apart', () => {
-    const rows: string[][] = [];
-    rows[0] = ['a'];
-    rows[1_048_575] = ['last'];
-    const started = performance.now();
-    for (let index = 0; index < 50; index++) writeSheet(rows, { rowHeights: { 0: 30 } });
-    expect(performance.now() - started).toBeLessThan(2000);
+    const rowsWithLastAt = (lastRow: number) => {
+      const rows: string[][] = [];
+      rows[0] = ['a'];
+      rows[lastRow] = ['last'];
+      return rows;
+    };
+    const writeFiftyTimes = (rows: string[][]) => () => {
+      for (let index = 0; index < 50; index++) writeSheet(rows, { rowHeights: { 0: 30 } });
+    };
+
+    const nearMs = fastestRunMs(writeFiftyTimes(rowsWithLastAt(1_000)));
+    const farMs = fastestRunMs(writeFiftyTimes(rowsWithLastAt(1_048_575)));
+
+    expect(farMs).toBeLessThan(allowedGrowthMs(nearMs, 3));
   });
 });
 

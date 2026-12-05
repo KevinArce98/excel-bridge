@@ -6,13 +6,14 @@
 
 **Read and write styled `.xlsx` files in the browser and Node.js, without shipping ExcelJS or SheetJS.**
 
-Import a class and your bundler ships only that part: the writer adds 13.4 KB min+gzip.
+Import a class and your bundler ships only that part: the writer adds 14.6 KB min+gzip.
 
 <br />
 
 [![Live demo](https://img.shields.io/badge/demo-live-22c55e?labelColor=1e293b)](https://kevinarce98.github.io/excel-bridge/)
 [![npm version](https://img.shields.io/npm/v/excel-bridge?logo=npm&label=npm&color=22c55e)](https://www.npmjs.com/package/excel-bridge)
-[![ExcelWriter size](https://img.shields.io/badge/ExcelWriter-13.4%20KB%20min%2Bgzip-22c55e?labelColor=1e293b)](https://kevinarce98.github.io/excel-bridge/performance/)
+[![npm downloads](https://img.shields.io/npm/dm/excel-bridge?label=downloads&color=22c55e)](https://www.npmjs.com/package/excel-bridge)
+[![ExcelWriter size](https://img.shields.io/badge/ExcelWriter-14.6%20KB%20min%2Bgzip-22c55e?labelColor=1e293b)](https://kevinarce98.github.io/excel-bridge/performance/)
 [![CI](https://img.shields.io/github/actions/workflow/status/KevinArce98/excel-bridge/ci.yml?branch=main&label=CI&logo=github)](https://github.com/KevinArce98/excel-bridge/actions)
 [![types](https://img.shields.io/npm/types/excel-bridge?color=22c55e)](https://www.npmjs.com/package/excel-bridge)
 [![license](https://img.shields.io/npm/l/excel-bridge?color=22c55e)](./LICENSE)
@@ -25,7 +26,7 @@ Import a class and your bundler ships only that part: the writer adds 13.4 KB mi
 
 ## Why excel-bridge
 
-- **Small and tree-shakeable.** `ExcelWriter` adds 13.4 KB and `ExcelReader` 10.1 KB min+gzip. Import only the class you need. ESM and CJS builds.
+- **Small and tree-shakeable.** `ExcelWriter` adds 14.6 KB and `ExcelReader` 12.0 KB min+gzip. Import only the class you need. ESM and CJS builds.
 - **Read and write.** Cell styles with per-side borders, formulas with stored results, dates, merged cells, freeze panes, row heights, conditional formatting, data validation, autofilters, hyperlinks, hidden sheets and multi-sheet workbooks.
 - **One API for the browser and Node.js.** `Blob` and `File` in the browser, `Uint8Array` in Node.js.
 - **TypeScript-first.** Typed cells, typed styles and typed errors.
@@ -77,6 +78,13 @@ The full documentation, in English and Spanish, is at **[kevinarce98.github.io/e
 - [Read a workbook](https://kevinarce98.github.io/excel-bridge/guide/reading/) · [Rows as objects](https://kevinarce98.github.io/excel-bridge/guide/objects/) · [Edit a workbook](https://kevinarce98.github.io/excel-bridge/guide/workbook/) · [Stream big exports](https://kevinarce98.github.io/excel-bridge/guide/streaming/) · [Handle errors and limits](https://kevinarce98.github.io/excel-bridge/guide/errors/)
 - [API reference](https://kevinarce98.github.io/excel-bridge/api/) · [Performance and size](https://kevinarce98.github.io/excel-bridge/performance/) · [Limits and alternatives](https://kevinarce98.github.io/excel-bridge/limitations/) · [Upgrading](./UPGRADING.md)
 
+## Guides
+
+- **Migrate:** [from ExcelJS](https://kevinarce98.github.io/excel-bridge/migrate/exceljs/) · [from SheetJS](https://kevinarce98.github.io/excel-bridge/migrate/sheetjs/) · [from write-excel-file](https://kevinarce98.github.io/excel-bridge/migrate/write-excel-file/)
+- **[Framework recipes](https://kevinarce98.github.io/excel-bridge/guide/recipes/):** Next.js, Express, Hono on Cloudflare Workers, React, Vue, a Web Worker for untrusted uploads and a Node.js streaming export.
+- **[FAQ](https://kevinarce98.github.io/excel-bridge/faq/):** dates, `res.send`, charts, size, runtimes, untrusted files and CSV.
+- **[Examples](./examples/):** runnable Node.js, Express, Next.js and Vite projects, each with a StackBlitz link.
+
 ## When another library fits better
 
 excel-bridge writes reports and reads them back. It is not the right tool for:
@@ -85,7 +93,7 @@ excel-bridge writes reports and reads them back. It is not the right tool for:
 - **Very large files you must read without loading them whole.** `ExcelReader` has no streaming mode. hucre has `streamXlsxRows`.
 - **CSV, ODS or legacy `.xls`.** Use hucre or SheetJS.
 
-It is not the smallest on every row of the [size comparison](https://kevinarce98.github.io/excel-bridge/performance/), and nothing in CI opens a file in Excel, LibreOffice or Google Sheets. [Limits and alternatives](https://kevinarce98.github.io/excel-bridge/limitations/) has the full list.
+It is not the smallest on every row of the [size comparison](https://kevinarce98.github.io/excel-bridge/performance/), and CI opens its output in LibreOffice but not in Excel or Google Sheets. [Limits and alternatives](https://kevinarce98.github.io/excel-bridge/limitations/) has the full list.
 
 ## Security
 
@@ -93,23 +101,7 @@ Report vulnerabilities privately through [GitHub security advisories](https://gi
 
 ## Contributing
 
-Issues and pull requests are welcome. To work on the library locally:
-
-```bash
-pnpm install
-pnpm run build          # bundle ESM + CJS + types
-pnpm run test:run       # run the test suite once
-pnpm run lint           # ESLint
-pnpm run format:check   # Prettier
-pnpm run check:package  # publint and arethetypeswrong on the built package
-pnpm run size:check     # the documented bundle sizes against the build
-pnpm run smoke:pack     # install the packed tarball and run it on Node, Bun and Deno
-pnpm run docs:build     # regenerate docs/ from docs-src/
-pnpm run docs:check     # fail if docs/ is out of date
-pnpm run docs:examples  # type-check and run every example in docs-src/
-```
-
-Commits follow [Conventional Commits](https://www.conventionalcommits.org/); releases are published automatically by semantic-release. See the [CHANGELOG](./CHANGELOG.md) for release notes.
+Issues and pull requests are welcome. [CONTRIBUTING.md](./CONTRIBUTING.md) explains how to set up the project, which checks to run and how commits are written. Everyone taking part follows the [Code of Conduct](./CODE_OF_CONDUCT.md).
 
 ## License
 

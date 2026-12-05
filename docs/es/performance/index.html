@@ -8,10 +8,19 @@
 <link rel="canonical" href="https://kevinarce98.github.io/excel-bridge/es/performance/" />
 <link rel="alternate" hreflang="en" href="https://kevinarce98.github.io/excel-bridge/performance/" />
 <link rel="alternate" hreflang="es" href="https://kevinarce98.github.io/excel-bridge/es/performance/" />
+<link rel="alternate" hreflang="x-default" href="https://kevinarce98.github.io/excel-bridge/performance/" />
 <meta property="og:type" content="article" />
 <meta property="og:title" content="Rendimiento y tamaño | excel-bridge docs" />
 <meta property="og:description" content="El tamaño del paquete de cada punto de entrada junto a otras bibliotecas, la velocidad de escritura y de lectura, y cómo se midió cada número." />
 <meta property="og:url" content="https://kevinarce98.github.io/excel-bridge/es/performance/" />
+<meta property="og:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="excel-bridge, el kit ligero de Excel para TypeScript" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Rendimiento y tamaño | excel-bridge docs" />
+<meta name="twitter:description" content="El tamaño del paquete de cada punto de entrada junto a otras bibliotecas, la velocidad de escritura y de lectura, y cómo se midió cada número." />
+<meta name="twitter:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
 <meta name="theme-color" content="#0f172a" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B2336'/%3E%3Crect x='5' y='6' width='22' height='6' rx='2' fill='%2322C55E'/%3E%3Crect x='5' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='5' y='22' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='22' width='9' height='4' rx='1.5' fill='%2322C55E' fill-opacity='0.5'/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -38,8 +47,9 @@
     <details class="rail-fold" open>
       <summary>Contenido</summary>
       <section><p class="rail-group">Inicio</p><ul><li><a href="../../es/getting-started/">Primeros pasos</a></li></ul></section>
-<section><p class="rail-group">Guía</p><ul><li><a href="../../es/guide/values/">Escribe valores y fórmulas</a></li><li><a href="../../es/guide/styling/">Da estilo a las celdas</a></li><li><a href="../../es/guide/layout/">Define el diseño de las hojas</a></li><li><a href="../../es/guide/rules/">Agrega reglas</a></li><li><a href="../../es/guide/reading/">Lee un libro</a></li><li><a href="../../es/guide/objects/">Filas como objetos</a></li><li><a href="../../es/guide/workbook/">Edita un libro</a></li><li><a href="../../es/guide/streaming/">Exporta archivos grandes con streaming</a></li><li><a href="../../es/guide/errors/">Maneja errores y límites</a></li></ul></section>
-<section><p class="rail-group">Referencia</p><ul><li><a href="../../es/api/">Referencia de la API</a></li><li><a href="../../es/performance/" aria-current="page">Rendimiento y tamaño</a></li><li><a href="../../es/limitations/">Límites y alternativas</a></li><li><a href="../../es/upgrading/">Actualización</a></li><li><a href="../../es/security/">Seguridad</a></li></ul></section>
+<section><p class="rail-group">Guía</p><ul><li><a href="../../es/guide/values/">Escribe valores y fórmulas</a></li><li><a href="../../es/guide/styling/">Da estilo a las celdas</a></li><li><a href="../../es/guide/layout/">Define el diseño de las hojas</a></li><li><a href="../../es/guide/rules/">Agrega reglas</a></li><li><a href="../../es/guide/images/">Añade imágenes</a></li><li><a href="../../es/guide/reading/">Lee un libro</a></li><li><a href="../../es/guide/objects/">Filas como objetos</a></li><li><a href="../../es/guide/import-export/">Importa y exporta</a></li><li><a href="../../es/guide/workbook/">Edita un libro</a></li><li><a href="../../es/guide/templates/">Rellena una plantilla</a></li><li><a href="../../es/guide/streaming/">Exporta archivos grandes con streaming</a></li><li><a href="../../es/guide/errors/">Maneja errores y límites</a></li><li><a href="../../es/guide/recipes/">Recetas por framework</a></li></ul></section>
+<section><p class="rail-group">Referencia</p><ul><li><a href="../../es/api/">Referencia de la API</a></li><li><a href="../../es/performance/" aria-current="page">Rendimiento y tamaño</a></li><li><a href="../../es/limitations/">Límites y alternativas</a></li><li><a href="../../es/upgrading/">Actualización</a></li><li><a href="../../es/security/">Seguridad</a></li><li><a href="../../es/faq/">Preguntas frecuentes</a></li></ul></section>
+<section><p class="rail-group">Migrar</p><ul><li><a href="../../es/migrate/exceljs/">Migra desde ExcelJS</a></li><li><a href="../../es/migrate/sheetjs/">Migra desde SheetJS</a></li><li><a href="../../es/migrate/write-excel-file/">Migra desde write-excel-file</a></li></ul></section>
     </details>
   </nav>
   <main id="content" class="sheet">
@@ -50,12 +60,18 @@
 <h2 id="tamano-del-paquete">Tamaño del paquete<a class="anchor" href="#tamano-del-paquete" aria-label="Tamaño del paquete">#</a></h2>
 <p>Los empaquetadores conservan las exportaciones que importas y descartan el resto. Esto es lo que suma cada punto de entrada a un paquete para navegador:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Tamaño del paquete"><table><thead><tr><th scope="col">Importar desde <code>excel-bridge</code></th><th scope="col" class="a-right">min+gzip</th></tr></thead><tbody>
-<tr><td data-label="Importar desde `excel-bridge`"><code>createExcelWorkbookStream</code></td><td class="a-right" data-label="min+gzip">12.7 KB</td></tr>
-<tr><td data-label="Importar desde `excel-bridge`"><code>ExcelWriter</code></td><td class="a-right" data-label="min+gzip">13.4 KB</td></tr>
-<tr><td data-label="Importar desde `excel-bridge`"><code>ExcelReader</code></td><td class="a-right" data-label="min+gzip">10.1 KB</td></tr>
-<tr><td data-label="Importar desde `excel-bridge`"><code>Workbook</code> (lector + escritor)</td><td class="a-right" data-label="min+gzip">22.6 KB</td></tr>
-<tr><td data-label="Importar desde `excel-bridge`"><code>ExcelBridge</code> (objeto de conveniencia)</td><td class="a-right" data-label="min+gzip">22.7 KB</td></tr>
-<tr><td data-label="Importar desde `excel-bridge`">Todo</td><td class="a-right" data-label="min+gzip">26.5 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>createExcelWorkbookStream</code></td><td class="a-right" data-label="min+gzip">14.3 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>ExcelWriter</code></td><td class="a-right" data-label="min+gzip">14.6 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>ExcelReader</code></td><td class="a-right" data-label="min+gzip">12.0 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>Workbook</code> (lector + escritor)</td><td class="a-right" data-label="min+gzip">27.3 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>ExcelBridge</code> (objeto de conveniencia)</td><td class="a-right" data-label="min+gzip">27.4 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>readSheetWithSchema</code> (sin el lector)</td><td class="a-right" data-label="min+gzip">2.6 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>tableToSheet</code> (sin el escritor)</td><td class="a-right" data-label="min+gzip">1.0 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>sheetToCsv</code> (sin el lector)</td><td class="a-right" data-label="min+gzip">0.9 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>csvToRows</code></td><td class="a-right" data-label="min+gzip">1.0 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>fillTemplate</code> (sin el lector ni el escritor)</td><td class="a-right" data-label="min+gzip">14.2 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>patchWorkbook</code> (sin el lector ni el escritor)</td><td class="a-right" data-label="min+gzip">13.7 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`">Todo</td><td class="a-right" data-label="min+gzip">40.9 KB</td></tr>
 </tbody></table></div>
 <p>La misma medición para otras bibliotecas (2026-10-07):</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Tamaño del paquete"><table><thead><tr><th scope="col">Biblioteca</th><th scope="col">Importación</th><th scope="col" class="a-right">min+gzip</th></tr></thead><tbody>
@@ -69,8 +85,8 @@
 <tr><td data-label="Biblioteca">SheetJS (<code>xlsx</code> 0.18.5 en npm)</td><td data-label="Importación"><code>utils</code> + <code>write</code></td><td class="a-right" data-label="min+gzip">95.8 KB</td></tr>
 <tr><td data-label="Biblioteca">ExcelJS 4.4.0</td><td data-label="Importación">compilación de navegador predeterminada, no admite tree-shaking</td><td class="a-right" data-label="min+gzip">272.1 KB</td></tr>
 </tbody></table></div>
-<p><strong>excel-bridge no es el más pequeño en cada fila.</strong> <code>ExcelWriter</code> escribe estilos, bordes, formato condicional, validación de datos, autofiltros e hipervínculos en 13.4 KB. Algunas bibliotecas son más pequeñas para una sola tarea, o renuncian a una función para lograrlo: la entrada de <code>excelents</code> no tiene formato condicional en 1.0.1, y lee y escribe en menos espacio que todo excel-bridge. Compara lo que obtienes por los bytes, no solo los bytes.</p>
-<p>El tree-shaking usa la compilación ESM, que los empaquetadores eligen para <code>import</code>. <code>require('excel-bridge')</code> carga la compilación CommonJS completa. <code>ExcelBridge</code> pesa 22.7 KB frente a 13.4 KB de <code>ExcelWriter</code>, porque los empaquetadores conservan un objeto completo: incluso una sola llamada a <code>ExcelBridge.write</code> incluye también el lector.</p>
+<p><strong>excel-bridge no es el más pequeño en cada fila.</strong> <code>ExcelWriter</code> escribe estilos, bordes, formato condicional, validación de datos, autofiltros e hipervínculos en 14.6 KB. Algunas bibliotecas son más pequeñas para una sola tarea, o renuncian a una función para lograrlo: la entrada de <code>excelents</code> no tiene formato condicional en 1.0.1, y lee y escribe en menos espacio que todo excel-bridge. Compara lo que obtienes por los bytes, no solo los bytes.</p>
+<p>El tree-shaking usa la compilación ESM, que los empaquetadores eligen para <code>import</code>. <code>require('excel-bridge')</code> carga la compilación CommonJS completa. <code>ExcelBridge</code> pesa 27.4 KB frente a 14.6 KB de <code>ExcelWriter</code>, porque los empaquetadores conservan un objeto completo: incluso una sola llamada a <code>ExcelBridge.write</code> incluye también el lector.</p>
 <p><strong>Cómo se midieron estos números</strong></p>
 <ul>
 <li><strong>Herramientas:</strong> esbuild 0.28.2 (<code>--bundle --minify --platform=browser --format=esm</code>). Las filas de excel-bridge se midieron el 2026-12-04 y las de las demás bibliotecas el 2026-10-07.</li>
@@ -93,7 +109,7 @@
 <tr><td data-label="">Tipos de TypeScript de primera clase</td><td class="a-center" data-label="**excel-bridge**">✅</td><td class="a-center" data-label="ExcelJS">✅</td><td class="a-center" data-label="SheetJS (`xlsx` de la comunidad)">✅</td></tr>
 <tr><td data-label="">ESM <strong>y</strong> CJS, con tree-shaking</td><td class="a-center" data-label="**excel-bridge**">✅</td><td class="a-center" data-label="ExcelJS">⚠️ orientado a CJS</td><td class="a-center" data-label="SheetJS (`xlsx` de la comunidad)">✅</td></tr>
 <tr><td data-label="">Dependencias directas en tiempo de ejecución ²</td><td class="a-center" data-label="**excel-bridge**">1</td><td class="a-center" data-label="ExcelJS">9</td><td class="a-center" data-label="SheetJS (`xlsx` de la comunidad)">7</td></tr>
-<tr><td data-label="">Tamaño del paquete para escribir un archivo ¹</td><td class="a-center" data-label="**excel-bridge**"><strong>13.4 KB</strong></td><td class="a-center" data-label="ExcelJS">272.1 KB</td><td class="a-center" data-label="SheetJS (`xlsx` de la comunidad)">95.8 KB</td></tr>
+<tr><td data-label="">Tamaño del paquete para escribir un archivo ¹</td><td class="a-center" data-label="**excel-bridge**"><strong>14.6 KB</strong></td><td class="a-center" data-label="ExcelJS">272.1 KB</td><td class="a-center" data-label="SheetJS (`xlsx` de la comunidad)">95.8 KB</td></tr>
 </tbody></table></div>
 <p>¹ Código minificado y comprimido con gzip que un paquete de navegador necesita para escribir un <code>.xlsx</code>: <code>ExcelWriter</code>, la compilación de navegador predeterminada de ExcelJS (no admite tree-shaking) y <code>utils</code> + <code>write</code> de SheetJS, de <code>xlsx@0.18.5</code> en npm, empaquetados con esbuild. Bundlephobia mide cada paquete completo con su propia cadena de herramientas, así que sus números difieren: <a href="https://bundlephobia.com/package/excel-bridge" rel="noopener">excel-bridge</a>, <a href="https://bundlephobia.com/package/exceljs" rel="noopener">exceljs</a> y <a href="https://bundlephobia.com/package/xlsx" rel="noopener">xlsx</a>.</p>
 <p>² Declaradas en el <code>package.json</code> de cada una (<code>exceljs@4.4.0</code>, <code>xlsx@0.18.5</code> en npm), comprobadas el 2026-10-07. <code>xlsx@0.18.5</code> es la última versión publicada en npm y tiene avisos de seguridad conocidos.</p>

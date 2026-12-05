@@ -107,16 +107,23 @@ npm install hucre@1.2.0 xlsx@0.18.5 exceljs@4.4.0 @mitresthen/excelents@1.0.1 \
 cd - && COMPETITORS_DIR=/tmp/competitors pnpm run size
 ```
 
-The script prints a Markdown table, ready to paste into the main README.
+The script prints a Markdown table in the format of the reference results below.
 
-To check the main README against the build without printing the table:
+To check the documented figures against the build without printing the table:
 
 ```bash
 pnpm run build && pnpm run size:check
 ```
 
-It measures only the excel-bridge entries and exits with an error when one differs by more than 100
-bytes from the figure in the README bundle size table. CI runs it on every push and pull request.
+It measures only the excel-bridge entries and exits with an error when:
+
+- a row of the bundle size tables in `docs-src/en/performance.md`, `docs-src/es/performance.md` or
+  this file differs by more than 100 bytes from the build;
+- a size mentioned in prose differs from the build by more than 0.05 KB: the README badge, tagline
+  and highlights, both getting started pages, and the `ExcelWriter` and `ExcelBridge` sentences and
+  the comparison table of both performance pages.
+
+CI runs it on every push and pull request.
 
 ### Reference results
 
@@ -124,12 +131,18 @@ The excel-bridge rows were measured 2026-12-04 and the other rows 2026-10-07, wi
 
 | Package | Import | Min | Min+gzip |
 | --- | --- | ---: | ---: |
-| excel-bridge@2.0.0 (dist) | `{ createExcelWorkbookStream }` | 31.2 KB | 12.7 KB |
-| excel-bridge@2.0.0 (dist) | `{ ExcelWriter }` | 33.1 KB | 13.4 KB |
-| excel-bridge@2.0.0 (dist) | `{ ExcelReader }` | 24.1 KB | 10.1 KB |
-| excel-bridge@2.0.0 (dist) | `{ Workbook }` | 59.0 KB | 22.6 KB |
-| excel-bridge@2.0.0 (dist) | `{ ExcelBridge }` | 59.5 KB | 22.7 KB |
-| excel-bridge@2.0.0 (dist) | `* (everything)` | 69.5 KB | 26.5 KB |
+| excel-bridge@2.0.0 (dist) | `{ createExcelWorkbookStream }` | 35.2 KB | 14.3 KB |
+| excel-bridge@2.0.0 (dist) | `{ ExcelWriter }` | 36.0 KB | 14.6 KB |
+| excel-bridge@2.0.0 (dist) | `{ ExcelReader }` | 29.1 KB | 12.0 KB |
+| excel-bridge@2.0.0 (dist) | `{ Workbook }` | 72.6 KB | 27.3 KB |
+| excel-bridge@2.0.0 (dist) | `{ fillTemplate }` | 31.8 KB | 14.2 KB |
+| excel-bridge@2.0.0 (dist) | `{ patchWorkbook }` | 30.7 KB | 13.7 KB |
+| excel-bridge@2.0.0 (dist) | `{ ExcelBridge }` | 73.0 KB | 27.4 KB |
+| excel-bridge@2.0.0 (dist) | `{ readSheetWithSchema }` | 5.5 KB | 2.6 KB |
+| excel-bridge@2.0.0 (dist) | `{ tableToSheet }` | 1.7 KB | 1.1 KB |
+| excel-bridge@2.0.0 (dist) | `{ sheetToCsv }` | 1.6 KB | 1.0 KB |
+| excel-bridge@2.0.0 (dist) | `{ csvToRows }` | 1.6 KB | 1.0 KB |
+| excel-bridge@2.0.0 (dist) | `* (everything)` | 108.1 KB | 40.9 KB |
 | hucre@1.2.0 | `{ writeXlsx }` | 136.2 KB | 41.6 KB |
 | hucre@1.2.0 | `{ readXlsx }` | 136.6 KB | 41.1 KB |
 | hucre/xlsx@1.2.0 | `{ XlsxStreamWriter }` | 36.8 KB | 12.1 KB |

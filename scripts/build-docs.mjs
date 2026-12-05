@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,6 +10,9 @@ const outputDir = join(root, 'docs');
 const SITE = 'https://kevinarce98.github.io/excel-bridge';
 const REPO = 'https://github.com/KevinArce98/excel-bridge';
 const LANGUAGES = ['en', 'es'];
+const DEFAULT_LANGUAGE = 'en';
+const SOCIAL_IMAGE =
+  'https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png';
 
 const COPY = {
   en: {
@@ -28,8 +32,16 @@ const COPY = {
     langName: 'English',
     notFound: 'Page not found',
     notFoundBody: 'That page does not exist. Start from the contents.',
-    callouts: { NOTE: 'Note', TIP: 'Tip', LIMIT: 'Limit', BREAKING: 'Breaking change', WARNING: 'Warning' },
-    footerLicense: 'MIT licence · Microsoft Excel is a trademark of Microsoft; this project is not affiliated with Microsoft.',
+    callouts: {
+      NOTE: 'Note',
+      TIP: 'Tip',
+      LIMIT: 'Limit',
+      BREAKING: 'Breaking change',
+      WARNING: 'Warning',
+    },
+    socialImageAlt: 'excel-bridge, the lightweight Excel toolkit for TypeScript',
+    footerLicense:
+      'MIT licence · Microsoft Excel is a trademark of Microsoft; this project is not affiliated with Microsoft.',
   },
   es: {
     skip: 'Saltar al contenido',
@@ -48,8 +60,16 @@ const COPY = {
     langName: 'Español',
     notFound: 'Página no encontrada',
     notFoundBody: 'Esa página no existe. Empieza por el contenido.',
-    callouts: { NOTE: 'Nota', TIP: 'Consejo', LIMIT: 'Límite', BREAKING: 'Cambio incompatible', WARNING: 'Aviso' },
-    footerLicense: 'Licencia MIT · Microsoft Excel es una marca de Microsoft; este proyecto no está afiliado a Microsoft.',
+    callouts: {
+      NOTE: 'Nota',
+      TIP: 'Consejo',
+      LIMIT: 'Límite',
+      BREAKING: 'Cambio incompatible',
+      WARNING: 'Aviso',
+    },
+    socialImageAlt: 'excel-bridge, el kit ligero de Excel para TypeScript',
+    footerLicense:
+      'Licencia MIT · Microsoft Excel es una marca de Microsoft; este proyecto no está afiliado a Microsoft.',
   },
 };
 
@@ -161,11 +181,39 @@ const loadPages = () =>
       const { meta, body } = parseFrontMatter(source, relative(root, file));
       const slug = relative(dir, file).split(sep).join('/').replace(/\.md$/, '');
       const included = meta.include ? readFileSync(join(root, meta.include), 'utf8') : body;
-      return { lang, slug, file: relative(root, file).split(sep).join('/'), body: included, ...meta };
+      const sources = [relative(root, file), meta.include].filter(Boolean);
+      return {
+        lang,
+        slug,
+        file: relative(root, file).split(sep).join('/'),
+        body: included,
+        lastModified: lastModified(sources),
+        ...meta,
+      };
     });
   });
 
-const pagePath = (lang, slug) => `${lang === 'en' ? '' : 'es/'}${slug === 'index' ? '' : `${slug}/`}`;
+const today = () => new Date().toISOString().slice(0, 10);
+
+const gitOutput = args => {
+  try {
+    return execFileSync('git', args, {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return '';
+  }
+};
+
+const lastModified = files => {
+  if (gitOutput(['status', '--porcelain', '--', ...files])) return today();
+  return gitOutput(['log', '-1', '--format=%cs', '--', ...files]) || today();
+};
+
+const pagePath = (lang, slug) =>
+  `${lang === 'en' ? '' : 'es/'}${slug === 'index' ? '' : `${slug}/`}`;
 const pageUrl = (lang, slug) => `${SITE}/${pagePath(lang, slug)}`;
 const hrefFrom = (from, to) => {
   const fromDepth = from.split('/').filter(Boolean).length;
@@ -191,7 +239,10 @@ const createRenderer = (lang, headings) => {
         const id = seen === 0 ? base : `${base}-${seen + 1}`;
         lastHeading = raw.replace(/[`*]/g, '');
         if (depth === 2 || depth === 3) headings.push({ depth, id, text: lastHeading });
-        const anchor = depth > 1 ? `<a class="anchor" href="#${id}" aria-label="${escapeHtml(raw.replace(/[`*]/g, ''))}">#</a>` : '';
+        const anchor =
+          depth > 1
+            ? `<a class="anchor" href="#${id}" aria-label="${escapeHtml(raw.replace(/[`*]/g, ''))}">#</a>`
+            : '';
         return `<h${depth} id="${id}">${text}${anchor}</h${depth}>\n`;
       },
       code({ text, lang: info }) {
@@ -210,13 +261,19 @@ const createRenderer = (lang, headings) => {
       table(token) {
         const alignments = token.align.map(align => (align ? ` class="a-${align}"` : ''));
         const head = token.header
-          .map((cell, index) => `<th scope="col"${alignments[index]}>${this.parser.parseInline(cell.tokens)}</th>`)
+          .map(
+            (cell, index) =>
+              `<th scope="col"${alignments[index]}>${this.parser.parseInline(cell.tokens)}</th>`
+          )
           .join('');
         const rows = token.rows
           .map(
             row =>
               `<tr>${row
-                .map((cell, index) => `<td${alignments[index]} data-label="${escapeHtml(token.header[index].text)}">${this.parser.parseInline(cell.tokens)}</td>`)
+                .map(
+                  (cell, index) =>
+                    `<td${alignments[index]} data-label="${escapeHtml(token.header[index].text)}">${this.parser.parseInline(cell.tokens)}</td>`
+                )
                 .join('')}</tr>`
           )
           .join('\n');
@@ -227,7 +284,8 @@ const createRenderer = (lang, headings) => {
         const marker = first?.type === 'paragraph' ? /^\[!([A-Z]+)\]\s*/.exec(first.text) : null;
         if (marker && calloutKinds.includes(marker[1])) {
           const inline = first.tokens[0];
-          if (inline && typeof inline.text === 'string') inline.text = inline.text.replace(/^\[!([A-Z]+)\]\s*/, '');
+          if (inline && typeof inline.text === 'string')
+            inline.text = inline.text.replace(/^\[!([A-Z]+)\]\s*/, '');
           const kind = marker[1].toLowerCase();
           return `<aside class="callout callout-${kind}"><p class="callout-name">${escapeHtml(copy.callouts[marker[1]])}</p>${this.parser.parse(tokens)}</aside>\n`;
         }
@@ -248,7 +306,9 @@ const createRenderer = (lang, headings) => {
 const logoMark = `<svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1B2336"/><rect x="5" y="6" width="22" height="6" rx="2" fill="#22C55E"/><rect x="5" y="15" width="9" height="4" rx="1.5" fill="#334155"/><rect x="18" y="15" width="9" height="4" rx="1.5" fill="#334155"/><rect x="5" y="22" width="9" height="4" rx="1.5" fill="#334155"/><rect x="18" y="22" width="9" height="4" rx="1.5" fill="#22C55E" fill-opacity="0.5"/></svg>`;
 
 const renderNav = (pages, current, lang) => {
-  const groups = [...new Map(pages.map(page => [page.groupOrder, page.group])).entries()].sort((a, b) => a[0] - b[0]);
+  const groups = [...new Map(pages.map(page => [page.groupOrder, page.group])).entries()].sort(
+    (a, b) => a[0] - b[0]
+  );
   return groups
     .map(([groupOrder, group]) => {
       const items = pages
@@ -276,7 +336,10 @@ const renderPage = (page, pages, allPages) => {
   const index = ordered.findIndex(entry => entry.slug === page.slug);
   const previous = ordered[index - 1];
   const next = ordered[index + 1];
-  const alternates = LANGUAGES.map(lang => ({ lang, page: allPages.find(entry => entry.lang === lang && entry.slug === page.slug) })).filter(entry => entry.page);
+  const alternates = LANGUAGES.map(lang => ({
+    lang,
+    page: allPages.find(entry => entry.lang === lang && entry.slug === page.slug),
+  })).filter(entry => entry.page);
   const homeHref = toRoot;
   const tocItems = headings
     .filter(heading => heading.depth === 2)
@@ -295,10 +358,20 @@ const renderPage = (page, pages, allPages) => {
     })
     .join('');
   const canonical = pageUrl(page.lang, page.slug);
-  const hreflangs = alternates
-    .map(({ lang, page: alternate }) => `<link rel="alternate" hreflang="${lang}" href="${pageUrl(lang, alternate.slug)}" />`)
-    .join('\n');
-  const title = page.slug === 'index' ? `${page.title} | excel-bridge` : `${page.title} | excel-bridge docs`;
+  const defaultAlternate = alternates.find(({ lang }) => lang === DEFAULT_LANGUAGE);
+  const hreflangs = [
+    ...alternates.map(
+      ({ lang, page: alternate }) =>
+        `<link rel="alternate" hreflang="${lang}" href="${pageUrl(lang, alternate.slug)}" />`
+    ),
+    ...(defaultAlternate
+      ? [
+          `<link rel="alternate" hreflang="x-default" href="${pageUrl(DEFAULT_LANGUAGE, defaultAlternate.page.slug)}" />`,
+        ]
+      : []),
+  ].join('\n');
+  const title =
+    page.slug === 'index' ? `${page.title} | excel-bridge` : `${page.title} | excel-bridge docs`;
 
   return `<!doctype html>
 <html lang="${page.lang}">
@@ -313,6 +386,14 @@ ${hreflangs}
 <meta property="og:title" content="${escapeHtml(title)}" />
 <meta property="og:description" content="${escapeHtml(page.description)}" />
 <meta property="og:url" content="${canonical}" />
+<meta property="og:image" content="${SOCIAL_IMAGE}" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="${escapeHtml(copy.socialImageAlt)}" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="${escapeHtml(title)}" />
+<meta name="twitter:description" content="${escapeHtml(page.description)}" />
+<meta name="twitter:image" content="${SOCIAL_IMAGE}" />
 <meta name="theme-color" content="#0f172a" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B2336'/%3E%3Crect x='5' y='6' width='22' height='6' rx='2' fill='%2322C55E'/%3E%3Crect x='5' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='5' y='22' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='22' width='9' height='4' rx='1.5' fill='%2322C55E' fill-opacity='0.5'/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -386,21 +467,64 @@ const renderNotFound = lang => {
 const renderSitemap = pages =>
   `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-<url><loc>${SITE}/</loc></url>
+<url><loc>${SITE}/</loc><lastmod>${lastModified(['docs/index.html'])}</lastmod></url>
 ${pages
   .map(page => {
-    const alternates = LANGUAGES.map(lang => pages.find(entry => entry.lang === lang && entry.slug === page.slug))
-      .filter(Boolean)
-      .map(entry => `<xhtml:link rel="alternate" hreflang="${entry.lang}" href="${pageUrl(entry.lang, entry.slug)}"/>`)
-      .join('');
-    return `<url><loc>${pageUrl(page.lang, page.slug)}</loc>${alternates}</url>`;
+    const translations = LANGUAGES.map(lang =>
+      pages.find(entry => entry.lang === lang && entry.slug === page.slug)
+    ).filter(Boolean);
+    const defaultEntry = translations.find(entry => entry.lang === DEFAULT_LANGUAGE);
+    const alternates = [
+      ...translations.map(
+        entry =>
+          `<xhtml:link rel="alternate" hreflang="${entry.lang}" href="${pageUrl(entry.lang, entry.slug)}"/>`
+      ),
+      ...(defaultEntry
+        ? [
+            `<xhtml:link rel="alternate" hreflang="x-default" href="${pageUrl(defaultEntry.lang, defaultEntry.slug)}"/>`,
+          ]
+        : []),
+    ].join('');
+    return `<url><loc>${pageUrl(page.lang, page.slug)}</loc><lastmod>${page.lastModified}</lastmod>${alternates}</url>`;
   })
   .join('\n')}
 </urlset>
 `;
 
-const buildAll = () => {
-  const allPages = loadPages();
+const withoutLastmod = content =>
+  content.replace(/<lastmod>[^<]*<\/lastmod>/g, '<lastmod></lastmod>');
+
+const headingOutline = markdown =>
+  markdown
+    .replace(/^(```|~~~)[\s\S]*?^\1/gm, '')
+    .split('\n')
+    .flatMap(line => {
+      const match = /^(#{1,6})\s/.exec(line);
+      return match ? [match[1].length] : [];
+    });
+
+const headingParityProblems = allPages =>
+  allPages
+    .filter(page => page.lang === DEFAULT_LANGUAGE)
+    .flatMap(source =>
+      LANGUAGES.filter(lang => lang !== DEFAULT_LANGUAGE).flatMap(lang => {
+        const translation = allPages.find(
+          entry => entry.lang === lang && entry.slug === source.slug
+        );
+        if (!translation) return [`${source.file}: no ${lang} translation`];
+        const expected = headingOutline(source.body);
+        const actual = headingOutline(translation.body);
+        if (expected.join(',') === actual.join(',')) return [];
+        const firstDifference = expected.findIndex((depth, index) => depth !== actual[index]);
+        const position =
+          firstDifference === -1 ? Math.min(expected.length, actual.length) : firstDifference;
+        return [
+          `${translation.file}: ${actual.length} headings, ${source.file}: ${expected.length}; they differ from heading ${position + 1} (h${actual[position] ?? '-'} against h${expected[position] ?? '-'})`,
+        ];
+      })
+    );
+
+const buildAll = (allPages = loadPages()) => {
   const files = new Map();
   for (const lang of LANGUAGES) {
     const pages = allPages.filter(page => page.lang === lang);
@@ -415,14 +539,29 @@ const buildAll = () => {
 };
 
 const main = () => {
-  const files = buildAll();
+  const allPages = loadPages();
+  const files = buildAll(allPages);
   if (process.argv.includes('--check')) {
+    const parityProblems = headingParityProblems(allPages);
+    if (parityProblems.length) {
+      console.error(
+        `English and Spanish pages have different headings:\n  ${parityProblems.join('\n  ')}`
+      );
+      process.exit(1);
+    }
+    const comparable = (path, content) =>
+      path === 'sitemap.xml' ? withoutLastmod(content) : content;
     const stale = [...files].filter(([path, content]) => {
       const file = join(outputDir, path);
-      return !existsSync(file) || readFileSync(file, 'utf8') !== content;
+      return (
+        !existsSync(file) ||
+        comparable(path, readFileSync(file, 'utf8')) !== comparable(path, content)
+      );
     });
     if (stale.length) {
-      console.error(`Generated docs are out of date:\n  ${stale.map(([path]) => `docs/${path}`).join('\n  ')}\nRun: pnpm run docs:build`);
+      console.error(
+        `Generated docs are out of date:\n  ${stale.map(([path]) => `docs/${path}`).join('\n  ')}\nRun: pnpm run docs:build`
+      );
       process.exit(1);
     }
     console.log(`docs ok: ${files.size} generated files match docs-src`);

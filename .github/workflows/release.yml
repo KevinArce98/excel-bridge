@@ -1,11 +1,13 @@
 name: Release
 
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [main, next]
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 
 permissions:
@@ -16,20 +18,33 @@ permissions:
 
 jobs:
   release:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          ref: ${{ github.event.workflow_run.head_branch }}
           fetch-depth: 0
           persist-credentials: true
 
+      - name: Check the branch is still at the commit CI tested
+        run: |
+          actual="$(git rev-parse HEAD)"
+          if [ "$actual" != "$TESTED_SHA" ]; then
+            echo "::error::$BRANCH moved to $actual after CI tested $TESTED_SHA. The CI run for the newer commit releases it."
+            exit 1
+          fi
+        env:
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          TESTED_SHA: ${{ github.event.workflow_run.head_sha }}
+
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22.x'
           registry-url: 'https://registry.npmjs.org'
@@ -56,11 +71,10 @@ jobs:
       - name: Check package metadata
         run: pnpm run check:package
 
-      - name: Smoke test the packed tarball
-        run: pnpm run smoke:pack
-
       - name: Release
         run: pnpm exec semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REF: refs/heads/${{ github.event.workflow_run.head_branch }}
+          GITHUB_SHA: ${{ github.event.workflow_run.head_sha }}
           NPM_CONFIG_PROVENANCE: 'true'

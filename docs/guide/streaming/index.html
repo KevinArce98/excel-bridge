@@ -8,10 +8,19 @@
 <link rel="canonical" href="https://kevinarce98.github.io/excel-bridge/guide/streaming/" />
 <link rel="alternate" hreflang="en" href="https://kevinarce98.github.io/excel-bridge/guide/streaming/" />
 <link rel="alternate" hreflang="es" href="https://kevinarce98.github.io/excel-bridge/es/guide/streaming/" />
+<link rel="alternate" hreflang="x-default" href="https://kevinarce98.github.io/excel-bridge/guide/streaming/" />
 <meta property="og:type" content="article" />
 <meta property="og:title" content="Stream big exports | excel-bridge docs" />
 <meta property="og:description" content="Write million-row files without holding them in memory, and send them to a browser, an Express handler or a fetch-style server." />
 <meta property="og:url" content="https://kevinarce98.github.io/excel-bridge/guide/streaming/" />
+<meta property="og:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="excel-bridge, the lightweight Excel toolkit for TypeScript" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Stream big exports | excel-bridge docs" />
+<meta name="twitter:description" content="Write million-row files without holding them in memory, and send them to a browser, an Express handler or a fetch-style server." />
+<meta name="twitter:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
 <meta name="theme-color" content="#0f172a" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B2336'/%3E%3Crect x='5' y='6' width='22' height='6' rx='2' fill='%2322C55E'/%3E%3Crect x='5' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='5' y='22' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='22' width='9' height='4' rx='1.5' fill='%2322C55E' fill-opacity='0.5'/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -38,8 +47,9 @@
     <details class="rail-fold" open>
       <summary>Contents</summary>
       <section><p class="rail-group">Start</p><ul><li><a href="../../getting-started/">Getting started</a></li></ul></section>
-<section><p class="rail-group">Guide</p><ul><li><a href="../../guide/values/">Write values and formulas</a></li><li><a href="../../guide/styling/">Style cells</a></li><li><a href="../../guide/layout/">Lay out sheets</a></li><li><a href="../../guide/rules/">Add rules</a></li><li><a href="../../guide/reading/">Read a workbook</a></li><li><a href="../../guide/objects/">Rows as objects</a></li><li><a href="../../guide/workbook/">Edit a workbook</a></li><li><a href="../../guide/streaming/" aria-current="page">Stream big exports</a></li><li><a href="../../guide/errors/">Handle errors and limits</a></li></ul></section>
-<section><p class="rail-group">Reference</p><ul><li><a href="../../api/">API reference</a></li><li><a href="../../performance/">Performance and size</a></li><li><a href="../../limitations/">Limits and alternatives</a></li><li><a href="../../upgrading/">Upgrading</a></li><li><a href="../../security/">Security</a></li></ul></section>
+<section><p class="rail-group">Guide</p><ul><li><a href="../../guide/values/">Write values and formulas</a></li><li><a href="../../guide/styling/">Style cells</a></li><li><a href="../../guide/layout/">Lay out sheets</a></li><li><a href="../../guide/rules/">Add rules</a></li><li><a href="../../guide/images/">Add images</a></li><li><a href="../../guide/reading/">Read a workbook</a></li><li><a href="../../guide/objects/">Rows as objects</a></li><li><a href="../../guide/import-export/">Import and export</a></li><li><a href="../../guide/workbook/">Edit a workbook</a></li><li><a href="../../guide/templates/">Fill a template</a></li><li><a href="../../guide/streaming/" aria-current="page">Stream big exports</a></li><li><a href="../../guide/errors/">Handle errors and limits</a></li><li><a href="../../guide/recipes/">Framework recipes</a></li></ul></section>
+<section><p class="rail-group">Reference</p><ul><li><a href="../../api/">API reference</a></li><li><a href="../../performance/">Performance and size</a></li><li><a href="../../limitations/">Limits and alternatives</a></li><li><a href="../../upgrading/">Upgrading</a></li><li><a href="../../security/">Security</a></li><li><a href="../../faq/">FAQ</a></li></ul></section>
+<section><p class="rail-group">Migrate</p><ul><li><a href="../../migrate/exceljs/">Migrate from ExcelJS</a></li><li><a href="../../migrate/sheetjs/">Migrate from SheetJS</a></li><li><a href="../../migrate/write-excel-file/">Migrate from write-excel-file</a></li></ul></section>
     </details>
   </nav>
   <main id="content" class="sheet">
@@ -64,8 +74,9 @@ out.end();
 <span class="tk-k">const</span> bytes = <span class="tk-k">await</span> streamToBuffer(createExcelWorkbookStream([{ name: <span class="tk-s">'Data'</span>, rows: generateRows() }]));</code></pre></figure>
 <p>Pipe the chunks straight to disk, or collect them with <code>streamToBuffer</code> when you still need one buffer. The example makes 1,000 rows. Change the loop to <code>1_000_000</code> for a million: the rows are produced one at a time.</p>
 <h2 id="what-a-streaming-sheet-supports">What a streaming sheet supports<a class="anchor" href="#what-a-streaming-sheet-supports" aria-label="What a streaming sheet supports">#</a></h2>
-<p>A <code>StreamingSheetInput</code> takes <code>name</code>, <code>rows</code>, <code>styles</code>, <code>freezePane</code>, <code>columnWidths</code>, <code>rowHeights</code>, <code>hiddenRows</code>, <code>hiddenColumns</code>, <code>mergeCells</code>, <code>autoFilter</code> and <code>hyperlinks</code>. Pass the final filter range and links up front: they are validated, and the range is written to the workbook part, before the first row.</p>
-<p>It does not support <code>autoWidth</code>, <code>validations</code>, <code>conditionalFormats</code>, <code>sharedStrings</code> or a sheet <code>state</code>. Use <code>ExcelWriter</code> or <code>Workbook</code> when you need those.</p>
+<p>A <code>StreamingSheetInput</code> takes <code>name</code>, <code>rows</code>, <code>styles</code>, <code>freezePane</code>, <code>columnWidths</code>, <code>rowHeights</code>, <code>hiddenRows</code>, <code>hiddenColumns</code>, <code>rowOutlineLevels</code>, <code>columnOutlineLevels</code>, <code>view</code>, <code>pageSetup</code>, <code>mergeCells</code>, <code>autoFilter</code>, <code>hyperlinks</code> and <code>images</code>. Pass the final filter range, links and images up front: they are validated, and the range is written to the workbook part, before the first row. Build <code>view</code> with <code>sheetView()</code> and <code>pageSetup</code> with <code>pageSetup()</code>. <code>definedNames([...])</code> goes in the stream&#39;s options, as with <code>ExcelWriter</code>.</p>
+<p><code>autoWidth: true</code> sizes the columns from the first <code>autoWidthRows</code> rows (1,000 by default), which the stream holds in memory before it writes them. Explicit <code>columnWidths</code> win.</p>
+<p>It does not support <code>validations</code>, <code>conditionalFormats</code>, <code>sharedStrings</code> or a sheet <code>state</code>. Use <code>ExcelWriter</code> or <code>Workbook</code> when you need those.</p>
 <p>To stream a list of objects with a header row, see <a href="../objects/">Rows as objects</a>.</p>
 <h2 id="send-a-file-to-the-browser">Send a file to the browser<a class="anchor" href="#send-a-file-to-the-browser" aria-label="Send a file to the browser">#</a></h2>
 <p><code>downloadXlsx(data, filename?)</code> starts a download from a <code>Blob</code> or a <code>Uint8Array</code>. It works only where there is a <code>document</code>, and it throws an <code>UNSUPPORTED</code> error elsewhere. Nothing is touched when you import the package.</p>
@@ -108,7 +119,7 @@ app.get('/report.xlsx', (req, res) =&gt; {
 </aside>
 
     </article>
-    <nav class="stubs" aria-label="Previous and next"><a class="stub stub-prev" href="../../guide/workbook/"><span class="field-caption">Previous</span><span class="stub-title">Edit a workbook</span></a><a class="stub stub-next" href="../../guide/errors/"><span class="field-caption">Next</span><span class="stub-title">Handle errors and limits</span></a></nav>
+    <nav class="stubs" aria-label="Previous and next"><a class="stub stub-prev" href="../../guide/templates/"><span class="field-caption">Previous</span><span class="stub-title">Fill a template</span></a><a class="stub stub-next" href="../../guide/errors/"><span class="field-caption">Next</span><span class="stub-title">Handle errors and limits</span></a></nav>
     <p class="doc-foot"><a href="https://github.com/KevinArce98/excel-bridge/edit/main/docs-src/en/guide/streaming.md" rel="noopener">Edit this page</a> · MIT licence · Microsoft Excel is a trademark of Microsoft; this project is not affiliated with Microsoft.</p>
   </main>
   <aside class="toc" aria-label="On this page">

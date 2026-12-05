@@ -24,6 +24,19 @@ export default defineConfig([
     extends: ["js/recommended"]
   },
 
+  {
+    files: ["**/*.mjs"],
+    languageOptions: {
+      ecmaVersion: 2024,
+      sourceType: "module",
+      globals: globals.node
+    },
+    plugins: {
+      js
+    },
+    extends: ["js/recommended"]
+  },
+
   // TypeScript files
   {
     files: ["**/*.ts"],
@@ -36,7 +49,7 @@ export default defineConfig([
       },
       parser: tsparser,
       parserOptions: {
-        project: "./tsconfig.json",
+        project: "./tsconfig.eslint.json",
         tsconfigRootDir: import.meta.dirname
       }
     },

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Add images | excel-bridge docs</title>
+<meta name="description" content="Place PNG, JPEG and GIF images on a sheet with image(), anchored to one cell or stretched over a range." />
+<link rel="canonical" href="https://kevinarce98.github.io/excel-bridge/guide/images/" />
+<link rel="alternate" hreflang="en" href="https://kevinarce98.github.io/excel-bridge/guide/images/" />
+<link rel="alternate" hreflang="es" href="https://kevinarce98.github.io/excel-bridge/es/guide/images/" />
+<link rel="alternate" hreflang="x-default" href="https://kevinarce98.github.io/excel-bridge/guide/images/" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Add images | excel-bridge docs" />
+<meta property="og:description" content="Place PNG, JPEG and GIF images on a sheet with image(), anchored to one cell or stretched over a range." />
+<meta property="og:url" content="https://kevinarce98.github.io/excel-bridge/guide/images/" />
+<meta property="og:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="excel-bridge, the lightweight Excel toolkit for TypeScript" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Add images | excel-bridge docs" />
+<meta name="twitter:description" content="Place PNG, JPEG and GIF images on a sheet with image(), anchored to one cell or stretched over a range." />
+<meta name="twitter:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
+<meta name="theme-color" content="#0f172a" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B2336'/%3E%3Crect x='5' y='6' width='22' height='6' rx='2' fill='%2322C55E'/%3E%3Crect x='5' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='5' y='22' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='22' width='9' height='4' rx='1.5' fill='%2322C55E' fill-opacity='0.5'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../../assets/docs.css" />
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="waybill">
+  <div class="waybill-in">
+    <a class="wordmark" href="../../" aria-label="excel-bridge"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1B2336"/><rect x="5" y="6" width="22" height="6" rx="2" fill="#22C55E"/><rect x="5" y="15" width="9" height="4" rx="1.5" fill="#334155"/><rect x="18" y="15" width="9" height="4" rx="1.5" fill="#334155"/><rect x="5" y="22" width="9" height="4" rx="1.5" fill="#334155"/><rect x="18" y="22" width="9" height="4" rx="1.5" fill="#22C55E" fill-opacity="0.5"/></svg><span><span class="w-excel">excel</span><span class="w-dash">-</span><span class="w-bridge">bridge</span></span></a>
+    <span class="field"><span class="field-caption">Docs</span><span class="field-value">2.x</span></span>
+    <nav class="top-links" aria-label="Site">
+      <a href="../../#pack">Try it</a>
+      <a href="https://github.com/KevinArce98/excel-bridge" rel="noopener">GitHub</a>
+      <a href="https://www.npmjs.com/package/excel-bridge" rel="noopener">npm</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language"><span class="lang-current" aria-current="true" lang="en">EN</span><a href="../../es/guide/images/" hreflang="es" lang="es" aria-label="Español">ES</a></div>
+  </div>
+</header>
+<div class="shell">
+  <nav class="rail" aria-label="Docs">
+    <details class="rail-fold" open>
+      <summary>Contents</summary>
+      <section><p class="rail-group">Start</p><ul><li><a href="../../getting-started/">Getting started</a></li></ul></section>
+<section><p class="rail-group">Guide</p><ul><li><a href="../../guide/values/">Write values and formulas</a></li><li><a href="../../guide/styling/">Style cells</a></li><li><a href="../../guide/layout/">Lay out sheets</a></li><li><a href="../../guide/rules/">Add rules</a></li><li><a href="../../guide/images/" aria-current="page">Add images</a></li><li><a href="../../guide/reading/">Read a workbook</a></li><li><a href="../../guide/objects/">Rows as objects</a></li><li><a href="../../guide/import-export/">Import and export</a></li><li><a href="../../guide/workbook/">Edit a workbook</a></li><li><a href="../../guide/templates/">Fill a template</a></li><li><a href="../../guide/streaming/">Stream big exports</a></li><li><a href="../../guide/errors/">Handle errors and limits</a></li><li><a href="../../guide/recipes/">Framework recipes</a></li></ul></section>
+<section><p class="rail-group">Reference</p><ul><li><a href="../../api/">API reference</a></li><li><a href="../../performance/">Performance and size</a></li><li><a href="../../limitations/">Limits and alternatives</a></li><li><a href="../../upgrading/">Upgrading</a></li><li><a href="../../security/">Security</a></li><li><a href="../../faq/">FAQ</a></li></ul></section>
+<section><p class="rail-group">Migrate</p><ul><li><a href="../../migrate/exceljs/">Migrate from ExcelJS</a></li><li><a href="../../migrate/sheetjs/">Migrate from SheetJS</a></li><li><a href="../../migrate/write-excel-file/">Migrate from write-excel-file</a></li></ul></section>
+    </details>
+  </nav>
+  <main id="content" class="sheet">
+    <div class="sheet-rule" aria-hidden="true"></div>
+    <article class="prose">
+<h1 id="add-images">Add images</h1>
+<p><code>image(bytes, range, options?)</code> prepares a PNG, JPEG or GIF for a sheet&#39;s <code>images</code> list. It reads the type and the size from the bytes and carries the drawing code with it, about 1.2 KB min+gzip on top of <code>ExcelWriter</code>, so a bundle that does not import it stays smaller.</p>
+<figure class="code"><figcaption><span class="code-name">logo.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> fs <span class="tk-k">from</span> <span class="tk-s">'node:fs'</span>;
+<span class="tk-k">import</span> { <span class="tk-t">ExcelWriter</span>, image } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">const</span> logo = fs.readFileSync('logo.png');
+
+<span class="tk-k">const</span> bytes = <span class="tk-k">new</span> <span class="tk-t">ExcelWriter</span>().createWorkbookBuffer([
+  {
+    data: [[], [], [], ['<span class="tk-t">Quarterly</span> report']],
+    images: [
+      image(logo, <span class="tk-s">'A1'</span>, { width: <span class="tk-n">160</span>, height: <span class="tk-n">48</span>, description: <span class="tk-s">'Company logo'</span> }),
+      image(fs.readFileSync('chart.png<span class="tk-s">'), '</span><span class="tk-t">D2</span>:<span class="tk-t">H14</span>'),
+    ],
+  },
+]);</code></pre></figure>
+<h2 id="where-an-image-goes">Where an image goes<a class="anchor" href="#where-an-image-goes" aria-label="Where an image goes">#</a></h2>
+<ul>
+<li><strong>One cell, such as <code>'A1'</code>:</strong> the image starts at that cell&#39;s top-left corner at its own size in pixels, or at <code>width</code> and <code>height</code> when you pass them.</li>
+<li><strong>A range, such as <code>'D2:H14'</code>:</strong> the image is stretched over the range and moves with its top-left cell.</li>
+</ul>
+<p><code>name</code> and <code>description</code> set the picture name and the alternative text that screen readers announce.</p>
+<h2 id="what-it-does-not-do">What it does not do<a class="anchor" href="#what-it-does-not-do" aria-label="What it does not do">#</a></h2>
+<ul>
+<li><code>image()</code> accepts <code>Uint8Array</code> or <code>ArrayBuffer</code> bytes of PNG, JPEG or GIF; other formats throw.</li>
+<li>The reader does not return images, and a <a href="../workbook/"><code>Workbook</code></a> round trip drops them. To keep the images of an existing file, edit it with a <a href="../templates/">template</a> instead.</li>
+<li>The <a href="../streaming/">streaming writer</a> takes <code>images</code> too. The image bytes are written before the first row, so keep them in memory until the stream ends.</li>
+</ul>
+
+    </article>
+    <nav class="stubs" aria-label="Previous and next"><a class="stub stub-prev" href="../../guide/rules/"><span class="field-caption">Previous</span><span class="stub-title">Add rules</span></a><a class="stub stub-next" href="../../guide/reading/"><span class="field-caption">Next</span><span class="stub-title">Read a workbook</span></a></nav>
+    <p class="doc-foot"><a href="https://github.com/KevinArce98/excel-bridge/edit/main/docs-src/en/guide/images.md" rel="noopener">Edit this page</a> · MIT licence · Microsoft Excel is a trademark of Microsoft; this project is not affiliated with Microsoft.</p>
+  </main>
+  <aside class="toc" aria-label="On this page">
+    <p class="field-caption">On this page</p>
+    <ul><li><a href="#where-an-image-goes">Where an image goes</a></li><li><a href="#what-it-does-not-do">What it does not do</a></li></ul>
+  </aside>
+</div>
+<script src="../../assets/docs.js" defer></script>
+</body>
+</html>

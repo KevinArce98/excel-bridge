@@ -8,6 +8,7 @@ import { EXCEL_LIMITS, validateColIndex, validateRowIndex } from '../core/date-u
 import { validateSheetName } from '../core/sheet-name';
 import { isExcelErrorValue } from '../core/cells';
 import { prepareLayout } from '../core/sheet-layout';
+import { definedNames, pageSetup, sheetView } from '../setup';
 import { HYPERLINK_STYLE, prepareHyperlink } from '../core/hyperlinks';
 import {
   AutoFilter,
@@ -16,8 +17,11 @@ import {
   CellValidation,
   CellStyle,
   ConditionalFormat,
+  DefinedNameInput,
   Hyperlink,
+  PageSetup,
   SheetState,
+  SheetView,
 } from '../core/types';
 import type { ExcelWriterOptions } from '../writer';
 
@@ -36,6 +40,10 @@ interface WorkbookSheet {
   rowHeights?: Record<number, number>;
   hiddenRows: Set<number>;
   hiddenColumns: Set<number>;
+  rowOutlineLevels?: Record<number, number>;
+  columnOutlineLevels?: Record<number, number>;
+  view?: SheetView;
+  pageSetup?: PageSetup;
   autoWidth?: boolean;
 }
 
@@ -109,6 +117,7 @@ export interface WorkbookMetadata {
 export class Workbook {
   private sheets: WorkbookSheet[] = [];
   private metadata: WorkbookMetadata = {};
+  private definedNames: DefinedNameInput[] = [];
 
   private constructor() {}
 
@@ -133,6 +142,7 @@ export class Workbook {
       title: parsed.metadata.title,
       subject: parsed.metadata.subject,
     };
+    workbook.definedNames = (parsed.definedNames ?? []).map(name => ({ ...name }));
     workbook.sheets = parsed.sheets.map(sheet => {
       return {
         name: sheet.name,
@@ -151,6 +161,10 @@ export class Workbook {
         rowHeights: sheet.rowHeights,
         hiddenRows: new Set(sheet.hiddenRows),
         hiddenColumns: new Set(sheet.hiddenColumns),
+        ...(sheet.rowOutlineLevels ? { rowOutlineLevels: sheet.rowOutlineLevels } : {}),
+        ...(sheet.columnOutlineLevels ? { columnOutlineLevels: sheet.columnOutlineLevels } : {}),
+        ...(sheet.view ? { view: sheet.view } : {}),
+        ...(sheet.pageSetup ? { pageSetup: sheet.pageSetup } : {}),
       };
     });
     return workbook;
@@ -200,6 +214,9 @@ export class Workbook {
     if (this.sheets.some(s => s !== sheet && s.name.toLowerCase() === to.toLowerCase())) {
       throw invalidInput(`Sheet "${to}" already exists`);
     }
+    for (const definedName of this.definedNames) {
+      if (definedName.sheet === sheet.name) definedName.sheet = to;
+    }
     sheet.name = to;
   }
 
@@ -209,6 +226,7 @@ export class Workbook {
       throw invalidInput(`Sheet "${name}" not found`);
     }
     this.sheets.splice(index, 1);
+    this.definedNames = this.definedNames.filter(definedName => definedName.sheet !== name);
   }
 
   getSheetData(name: string): CellValue[][] {
@@ -292,6 +310,66 @@ export class Workbook {
 
   isColumnHidden(sheetName: string, col: number): boolean {
     return this.findSheet(sheetName).hiddenColumns.has(col);
+  }
+
+  setRowOutlineLevel(sheetName: string, row: number, level: number): void {
+    prepareLayout({ rowOutlineLevels: { [row]: level } });
+    const sheet = this.findSheet(sheetName);
+    if (level === 0) delete sheet.rowOutlineLevels?.[row];
+    else (sheet.rowOutlineLevels ??= {})[row] = level;
+  }
+
+  getRowOutlineLevel(sheetName: string, row: number): number {
+    return this.findSheet(sheetName).rowOutlineLevels?.[row] ?? 0;
+  }
+
+  setColumnOutlineLevel(sheetName: string, col: number, level: number): void {
+    prepareLayout({ columnOutlineLevels: { [col]: level } });
+    const sheet = this.findSheet(sheetName);
+    if (level === 0) delete sheet.columnOutlineLevels?.[col];
+    else (sheet.columnOutlineLevels ??= {})[col] = level;
+  }
+
+  getColumnOutlineLevel(sheetName: string, col: number): number {
+    return this.findSheet(sheetName).columnOutlineLevels?.[col] ?? 0;
+  }
+
+  getSheetView(sheetName: string): SheetView {
+    return { ...this.findSheet(sheetName).view };
+  }
+
+  setSheetView(sheetName: string, view: SheetView): void {
+    const sheet = this.findSheet(sheetName);
+    sheet.view = sheetView({ ...sheet.view, ...view }).view;
+  }
+
+  getPageSetup(sheetName: string): PageSetup {
+    return { ...this.findSheet(sheetName).pageSetup };
+  }
+
+  setPageSetup(sheetName: string, setup: PageSetup): void {
+    const sheet = this.findSheet(sheetName);
+    sheet.pageSetup = pageSetup({ ...sheet.pageSetup, ...setup }).setup;
+  }
+
+  getDefinedNames(): DefinedNameInput[] {
+    return this.definedNames.map(definedName => ({ ...definedName }));
+  }
+
+  setDefinedName(definedName: DefinedNameInput): void {
+    const sameScope = (other: DefinedNameInput) =>
+      other.name.toLowerCase() === definedName.name.toLowerCase() &&
+      other.sheet === definedName.sheet;
+    const next = [...this.definedNames.filter(other => !sameScope(other)), { ...definedName }];
+    definedNames(next).resolve(this.getSheetNames());
+    this.definedNames = next;
+  }
+
+  removeDefinedName(name: string, sheet?: string): void {
+    this.definedNames = this.definedNames.filter(
+      definedName =>
+        !(definedName.name.toLowerCase() === name.toLowerCase() && definedName.sheet === sheet)
+    );
   }
 
   setAutoWidth(sheetName: string, enabled: boolean): void {
@@ -384,17 +462,29 @@ export class Workbook {
         hiddenColumns: [...sheet.hiddenColumns],
         autoWidth: sheet.autoWidth,
         autoFilter: sheet.autoFilter,
+        rowOutlineLevels: sheet.rowOutlineLevels,
+        columnOutlineLevels: sheet.columnOutlineLevels,
+        view: sheet.view && sheetView(sheet.view),
+        pageSetup: sheet.pageSetup && pageSetup(sheet.pageSetup),
       },
     }));
   }
 
   toBuffer(options?: Partial<ExcelWriterOptions>): Uint8Array {
-    const writer = new ExcelWriter({ ...this.metadata, ...options });
+    const writer = new ExcelWriter({
+      ...this.metadata,
+      definedNames: definedNames(this.definedNames),
+      ...options,
+    });
     return writer.createWorkbookBuffer(this.toExcelData());
   }
 
   toBlob(options?: Partial<ExcelWriterOptions>): Blob {
-    const writer = new ExcelWriter({ ...this.metadata, ...options });
+    const writer = new ExcelWriter({
+      ...this.metadata,
+      definedNames: definedNames(this.definedNames),
+      ...options,
+    });
     return writer.createWorkbook(this.toExcelData());
   }
 }

@@ -39,9 +39,10 @@ Las filas y las columnas empiezan en cero, y las hojas se identifican por nombre
 | --- | --- |
 | Hojas | `addSheet`, `renameSheet`, `removeSheet`, `getSheetNames`, `getSheetData`, `getSheetState`, `setSheetState` |
 | Celdas | `getCellValue`, `setCellValue`, `getCellStyle`, `setCellStyle` |
-| Diseño | `setMergeCells`, `setFreezePane`, `setColumnWidths`, `setAutoWidth`, `setRowHeight`/`getRowHeight`, `setRowHidden`/`isRowHidden`, `setColumnHidden`/`isColumnHidden` |
+| Diseño | `setMergeCells`, `setFreezePane`, `setColumnWidths`, `setAutoWidth`, `setRowHeight`/`getRowHeight`, `setRowHidden`/`isRowHidden`, `setColumnHidden`/`isColumnHidden`, `setRowOutlineLevel`/`getRowOutlineLevel`, `setColumnOutlineLevel`/`getColumnOutlineLevel` |
+| Vista e impresión | `setSheetView`/`getSheetView`, `setPageSetup`/`getPageSetup` |
 | Reglas y vínculos | `addValidation`, `addConditionalFormat`, `setAutoFilter`, `getAutoFilter`, `removeAutoFilter`, `setHyperlink`, `getHyperlinks`, `removeHyperlink` |
-| Documento | `getMetadata`, `setMetadata` |
+| Documento | `getMetadata`, `setMetadata`, `setDefinedName`, `getDefinedNames`, `removeDefinedName` |
 | Salida | `toBuffer`, `toBlob` |
 
 ## Qué obtienes de un archivo cargado
@@ -61,10 +62,11 @@ Las filas y las columnas empiezan en cero, y las hojas se identifican por nombre
 - los bordes por lado, las alturas de fila, las filas ocultas y las columnas ocultas
 - las validaciones de datos, las reglas de formato condicional, los rangos de autofiltro, los hipervínculos y la visibilidad de las hojas
 - las fórmulas con sus resultados guardados y los siete valores de error clásicos
+- los niveles de esquema, la vista de la hoja (color de pestaña, derecha a izquierda, líneas de cuadrícula, zoom), la configuración de página con área y títulos de impresión, y los nombres definidos
 
 ## Qué cambia o descarta
 
-- Imágenes, gráficos, comentarios, tablas de Excel, tablas dinámicas, nombres definidos, configuración de impresión, temas y macros.
+- Imágenes, gráficos, comentarios, tablas de Excel, tablas dinámicas, temas y macros. Usa [plantillas](../templates/) para conservarlos.
 - Los criterios de filtro y el estado de ordenación definidos en Excel. Las filas ocultas por un filtro siguen ocultas, y `removeAutoFilter` muestra las filas bajo el rango eliminado.
 - Los vínculos que el escritor no acepta (todo excepto `http:`, `https:`, `mailto:` o una ubicación dentro del libro) y las validaciones de un tipo que el lector no conoce. `ExcelReader` sigue devolviendo los vínculos.
 - Los mensajes de entrada y de error de la validación, el estilo de error (detener, advertencia, información) y los interruptores de "mostrar mensaje". Toda regla guardada se escribe para mostrar ambos mensajes y para rechazar las entradas incorrectas.
@@ -73,8 +75,9 @@ Las filas y las columnas empiezan en cero, y las hojas se identifican por nombre
 - Los colores de tema e indexados, y los formatos de número integrados como `0%`. Solo se leen los colores RGB, los formatos de número personalizados y los formatos integrados de fecha y hora, y los colores de borde de tema o indexados pasan a ser negros.
 - Los bordes diagonales, el texto enriquecido (se aplana) y los paneles divididos (se descartan).
 - Las reglas de formato condicional distintas de `cellIs`, `expression` y `colorScale`.
-- Los valores predeterminados de la hoja (`<sheetFormatPr>`: altura de fila y ancho de columna predeterminados, niveles de esquema). Un grupo de esquema contraído sigue oculto, pero pierde sus botones.
-- Los seguidores de una fórmula compartida, que se leen sin su fórmula.
+- La altura de fila y el ancho de columna predeterminados.
+- Una fórmula compartida, que se guarda como una fórmula normal por celda.
+- La fórmula de un nombre definido se conserva como texto: renombrar una hoja actualiza el ámbito de sus nombres locales, pero no los nombres de hoja dentro de las fórmulas.
 - Una fórmula almacenada cuyo texto empieza con `=`. Excel no escribe una, pero un archivo hecho por 1.x a partir de una cadena como `=== Summary ===` la tiene. `Workbook` la guarda sin ese primer `=`, y una fórmula que es solo `=` hace que `toBuffer` lance un error.
 
 Una columna guardada con ancho 0 sigue teniendo ancho 0 cuando la muestras con `setColumnHidden`. Define también su ancho.

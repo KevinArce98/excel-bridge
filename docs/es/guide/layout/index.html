@@ -8,10 +8,19 @@
 <link rel="canonical" href="https://kevinarce98.github.io/excel-bridge/es/guide/layout/" />
 <link rel="alternate" hreflang="en" href="https://kevinarce98.github.io/excel-bridge/guide/layout/" />
 <link rel="alternate" hreflang="es" href="https://kevinarce98.github.io/excel-bridge/es/guide/layout/" />
+<link rel="alternate" hreflang="x-default" href="https://kevinarce98.github.io/excel-bridge/guide/layout/" />
 <meta property="og:type" content="article" />
 <meta property="og:title" content="Define el diseño de las hojas | excel-bridge docs" />
 <meta property="og:description" content="Varias hojas, celdas combinadas, paneles inmovilizados, anchos de columna, alturas de fila, filas y columnas ocultas, filtros e hipervínculos." />
 <meta property="og:url" content="https://kevinarce98.github.io/excel-bridge/es/guide/layout/" />
+<meta property="og:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="excel-bridge, el kit ligero de Excel para TypeScript" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Define el diseño de las hojas | excel-bridge docs" />
+<meta name="twitter:description" content="Varias hojas, celdas combinadas, paneles inmovilizados, anchos de columna, alturas de fila, filas y columnas ocultas, filtros e hipervínculos." />
+<meta name="twitter:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
 <meta name="theme-color" content="#0f172a" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B2336'/%3E%3Crect x='5' y='6' width='22' height='6' rx='2' fill='%2322C55E'/%3E%3Crect x='5' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='5' y='22' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='22' width='9' height='4' rx='1.5' fill='%2322C55E' fill-opacity='0.5'/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -38,8 +47,9 @@
     <details class="rail-fold" open>
       <summary>Contenido</summary>
       <section><p class="rail-group">Inicio</p><ul><li><a href="../../../es/getting-started/">Primeros pasos</a></li></ul></section>
-<section><p class="rail-group">Guía</p><ul><li><a href="../../../es/guide/values/">Escribe valores y fórmulas</a></li><li><a href="../../../es/guide/styling/">Da estilo a las celdas</a></li><li><a href="../../../es/guide/layout/" aria-current="page">Define el diseño de las hojas</a></li><li><a href="../../../es/guide/rules/">Agrega reglas</a></li><li><a href="../../../es/guide/reading/">Lee un libro</a></li><li><a href="../../../es/guide/objects/">Filas como objetos</a></li><li><a href="../../../es/guide/workbook/">Edita un libro</a></li><li><a href="../../../es/guide/streaming/">Exporta archivos grandes con streaming</a></li><li><a href="../../../es/guide/errors/">Maneja errores y límites</a></li></ul></section>
-<section><p class="rail-group">Referencia</p><ul><li><a href="../../../es/api/">Referencia de la API</a></li><li><a href="../../../es/performance/">Rendimiento y tamaño</a></li><li><a href="../../../es/limitations/">Límites y alternativas</a></li><li><a href="../../../es/upgrading/">Actualización</a></li><li><a href="../../../es/security/">Seguridad</a></li></ul></section>
+<section><p class="rail-group">Guía</p><ul><li><a href="../../../es/guide/values/">Escribe valores y fórmulas</a></li><li><a href="../../../es/guide/styling/">Da estilo a las celdas</a></li><li><a href="../../../es/guide/layout/" aria-current="page">Define el diseño de las hojas</a></li><li><a href="../../../es/guide/rules/">Agrega reglas</a></li><li><a href="../../../es/guide/images/">Añade imágenes</a></li><li><a href="../../../es/guide/reading/">Lee un libro</a></li><li><a href="../../../es/guide/objects/">Filas como objetos</a></li><li><a href="../../../es/guide/import-export/">Importa y exporta</a></li><li><a href="../../../es/guide/workbook/">Edita un libro</a></li><li><a href="../../../es/guide/templates/">Rellena una plantilla</a></li><li><a href="../../../es/guide/streaming/">Exporta archivos grandes con streaming</a></li><li><a href="../../../es/guide/errors/">Maneja errores y límites</a></li><li><a href="../../../es/guide/recipes/">Recetas por framework</a></li></ul></section>
+<section><p class="rail-group">Referencia</p><ul><li><a href="../../../es/api/">Referencia de la API</a></li><li><a href="../../../es/performance/">Rendimiento y tamaño</a></li><li><a href="../../../es/limitations/">Límites y alternativas</a></li><li><a href="../../../es/upgrading/">Actualización</a></li><li><a href="../../../es/security/">Seguridad</a></li><li><a href="../../../es/faq/">Preguntas frecuentes</a></li></ul></section>
+<section><p class="rail-group">Migrar</p><ul><li><a href="../../../es/migrate/exceljs/">Migra desde ExcelJS</a></li><li><a href="../../../es/migrate/sheetjs/">Migra desde SheetJS</a></li><li><a href="../../../es/migrate/write-excel-file/">Migra desde write-excel-file</a></li></ul></section>
     </details>
   </nav>
   <main id="content" class="sheet">
@@ -117,7 +127,7 @@
 <li><code>hiddenRows</code> y <code>hiddenColumns</code> enumeran índices base cero. Una columna oculta sin ancho se escribe con ancho <code>9.140625</code>.</li>
 <li>Las tres funcionan en el <a href="../streaming/">escritor de streaming</a> y en un <a href="../workbook/"><code>Workbook</code></a> mediante <code>setRowHeight</code>, <code>setRowHidden</code> y <code>setColumnHidden</code>.</li>
 </ul>
-<aside class="callout callout-limit"><p class="callout-name">Límite</p><p>Los valores predeterminados de la hoja, como la altura de fila predeterminada, el ancho de columna predeterminado y los niveles de esquema, no se escriben ni se conservan.</p>
+<aside class="callout callout-limit"><p class="callout-name">Límite</p><p>La altura de fila predeterminada y el ancho de columna predeterminado no se escriben ni se conservan. Los niveles de esquema sí: consulta <a href="#grupos-de-esquema">Grupos de esquema</a>.</p>
 </aside>
 <h2 id="listas-desplegables-de-filtro">Listas desplegables de filtro<a class="anchor" href="#listas-desplegables-de-filtro" aria-label="Listas desplegables de filtro">#</a></h2>
 <p><code>options.autoFilter</code> agrega listas desplegables de filtro a una fila de encabezado. Incluye también las filas de datos, tal como Excel guarda un filtro.</p>
@@ -159,6 +169,74 @@
 <li><strong>URL permitidas:</strong> <code>http:</code>, <code>https:</code> y <code>mailto:</code>, con los espacios y las comillas codificados en porcentaje. Cualquier otra cosa lanza un error, porque las exportaciones suelen llevar datos de usuarios y los vínculos <code>file:</code> o los controladores de protocolo personalizados no son seguros de abrir con un clic.</li>
 <li><strong>Límites:</strong> un vínculo por rango, 65,530 vínculos por hoja y 2,079 caracteres por dirección.</li>
 </ul>
+<h2 id="grupos-de-esquema">Grupos de esquema<a class="anchor" href="#grupos-de-esquema" aria-label="Grupos de esquema">#</a></h2>
+<p><code>rowOutlineLevels</code> y <code>columnOutlineLevels</code> asignan índices desde cero a un nivel de esquema del 1 al 7. Excel muestra los botones del grupo en el margen; combínalos con <code>hiddenRows</code> o <code>hiddenColumns</code> para escribir un grupo contraído.</p>
+<figure class="code"><figcaption><span class="code-name">outline.ts</span><button type="button" class="copy" data-copy="Copiar" data-copied="Copiado">Copiar</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> <span class="tk-k">type</span> { <span class="tk-t">ExcelData</span> } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">const</span> outline: <span class="tk-t">ExcelData</span> = {
+  data: [['<span class="tk-t">Region</span><span class="tk-s">', '</span><span class="tk-t">Sales</span><span class="tk-s">'], ['</span><span class="tk-t">North</span><span class="tk-s">', 10], ['</span><span class="tk-t">South</span><span class="tk-s">', 12], ['</span><span class="tk-t">Total</span>', <span class="tk-n">22</span>]],
+  options: {
+    rowOutlineLevels: { <span class="tk-n">1</span>: <span class="tk-n">1</span>, <span class="tk-n">2</span>: <span class="tk-n">1</span> },
+    columnOutlineLevels: { <span class="tk-n">1</span>: <span class="tk-n">1</span> },
+  },
+};</code></pre></figure>
+<h2 id="vista-de-la-hoja">Vista de la hoja<a class="anchor" href="#vista-de-la-hoja" aria-label="Vista de la hoja">#</a></h2>
+<p><code>view</code> define cómo se abre la hoja. Créalo con <code>sheetView()</code>, que recibe <code>tabColor</code> (un color hexadecimal), <code>rightToLeft</code>, <code>showGridLines: false</code> y <code>zoom</code> (de 10 a 400), los valida y devuelve lo que necesita el escritor.</p>
+<aside class="callout callout-note"><p class="callout-name">Nota</p><p><code>sheetView</code>, <code>pageSetup</code> y <code>definedNames</code> se importan por separado para que un paquete que no los usa siga siendo pequeño: sobre <code>ExcelWriter</code> suman unos 0.2, 1.0 y 0.4 KB min+gzip. Un objeto simple en su lugar lanza un error con un mensaje que nombra el helper.</p>
+</aside>
+<figure class="code"><figcaption><span class="code-name">view.ts</span><button type="button" class="copy" data-copy="Copiar" data-copied="Copiado">Copiar</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> { sheetView } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+<span class="tk-k">import</span> <span class="tk-k">type</span> { <span class="tk-t">ExcelData</span> } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">const</span> report: <span class="tk-t">ExcelData</span> = {
+  data: [['<span class="tk-t">Summary</span>']],
+  options: { view: sheetView({ tabColor: <span class="tk-s">'#1F6FEB'</span>, showGridLines: <span class="tk-k">false</span>, zoom: <span class="tk-n">90</span> }) },
+};</code></pre></figure>
+<h2 id="impresion">Impresión<a class="anchor" href="#impresion" aria-label="Impresión">#</a></h2>
+<p><code>pageSetup</code> guarda la configuración de impresión que Excel conserva por hoja. Créalo con <code>pageSetup()</code>.</p>
+<figure class="code"><figcaption><span class="code-name">print.ts</span><button type="button" class="copy" data-copy="Copiar" data-copied="Copiado">Copiar</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> { pageSetup } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+<span class="tk-k">import</span> <span class="tk-k">type</span> { <span class="tk-t">ExcelData</span> } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">const</span> printable: <span class="tk-t">ExcelData</span> = {
+  data: [['<span class="tk-t">Item</span><span class="tk-s">', '</span><span class="tk-t">Qty</span><span class="tk-s">'], ['</span><span class="tk-t">Pens</span>', <span class="tk-n">4</span>]],
+  options: {
+    pageSetup: pageSetup({
+      orientation: <span class="tk-s">'landscape'</span>,
+      paperSize: <span class="tk-s">'a4'</span>,
+      fitToWidth: <span class="tk-n">1</span>,
+      fitToHeight: <span class="tk-n">0</span>,
+      margins: { left: <span class="tk-n">0.5</span>, right: <span class="tk-n">0.5</span> },
+      header: <span class="tk-s">'&amp;CQuarterly report'</span>,
+      footer: <span class="tk-s">'Page &amp;P of &amp;N'</span>,
+      printArea: <span class="tk-s">'A1:B40'</span>,
+      printTitleRows: <span class="tk-s">'1:1'</span>,
+    }),
+  },
+};</code></pre></figure>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Impresión"><table><thead><tr><th scope="col">Campo</th><th scope="col">Valor</th></tr></thead><tbody>
+<tr><td data-label="Campo"><code>orientation</code></td><td data-label="Valor"><code>'portrait'</code> o <code>'landscape'</code>.</td></tr>
+<tr><td data-label="Campo"><code>paperSize</code></td><td data-label="Valor"><code>'letter'</code>, <code>'tabloid'</code>, <code>'legal'</code>, <code>'a3'</code>, <code>'a4'</code>, <code>'a5'</code> o un código de papel de Excel del 1 al 118.</td></tr>
+<tr><td data-label="Campo"><code>scale</code></td><td data-label="Valor">Del 10 al 400 por ciento.</td></tr>
+<tr><td data-label="Campo"><code>fitToWidth</code>, <code>fitToHeight</code></td><td data-label="Valor">Páginas de ancho y de alto. <code>0</code> significa las que hagan falta. Definir cualquiera de los dos activa el ajuste a la página.</td></tr>
+<tr><td data-label="Campo"><code>margins</code></td><td data-label="Valor"><code>left</code>, <code>right</code>, <code>top</code>, <code>bottom</code>, <code>header</code> y <code>footer</code> en pulgadas. Los lados que faltan usan los valores predeterminados de Excel.</td></tr>
+<tr><td data-label="Campo"><code>horizontalCentered</code>, <code>verticalCentered</code>, <code>printGridLines</code></td><td data-label="Valor"><code>boolean</code>.</td></tr>
+<tr><td data-label="Campo"><code>header</code>, <code>footer</code></td><td data-label="Valor">Códigos de encabezado de Excel como <code>&amp;L</code>, <code>&amp;C</code>, <code>&amp;R</code>, <code>&amp;P</code> y <code>&amp;N</code>, hasta 255 caracteres.</td></tr>
+<tr><td data-label="Campo"><code>printArea</code></td><td data-label="Valor">Un rango, o varios separados por comas.</td></tr>
+<tr><td data-label="Campo"><code>printTitleRows</code>, <code>printTitleColumns</code></td><td data-label="Valor">Filas o columnas que se repiten en cada página, como <code>'1:2'</code> o <code>'A:B'</code>.</td></tr>
+</tbody></table></div>
+<h2 id="nombres-definidos">Nombres definidos<a class="anchor" href="#nombres-definidos" aria-label="Nombres definidos">#</a></h2>
+<p>Pasa <code>definedNames([...])</code> al constructor de <code>ExcelWriter</code>, o a <code>createExcelWorkbookStream</code>, para dar nombre a un rango o a una fórmula. Un nombre con <code>sheet</code> es local a esa hoja, y una hoja que no existe lanza un error al escribir el archivo.</p>
+<figure class="code"><figcaption><span class="code-name">names.ts</span><button type="button" class="copy" data-copy="Copiar" data-copied="Copiado">Copiar</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> { <span class="tk-t">ExcelWriter</span>, definedNames } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">const</span> bytes = <span class="tk-k">new</span> <span class="tk-t">ExcelWriter</span>({
+  definedNames: definedNames([
+    { name: <span class="tk-s">'TaxRate'</span>, refersTo: <span class="tk-s">'Rates!$B$2'</span> },
+    { name: <span class="tk-s">'Lines'</span>, refersTo: <span class="tk-s">'Invoice!$A$2:$D$40'</span>, sheet: <span class="tk-s">'Invoice'</span> },
+  ]),
+}).createWorkbookBuffer([
+  { data: [['<span class="tk-t">Rate</span><span class="tk-s">', 0.21]], options: { name: '</span><span class="tk-t">Rates</span>' } },
+  { data: [['<span class="tk-t">Item</span><span class="tk-s">', '</span><span class="tk-t">Qty</span><span class="tk-s">', '</span><span class="tk-t">Price</span><span class="tk-s">', '</span><span class="tk-t">Total</span><span class="tk-s">']], options: { name: '</span><span class="tk-t">Invoice</span>' } },
+]);</code></pre></figure>
+<p>Un nombre empieza con una letra, <code>_</code> o <code>\</code>, usa letras, dígitos, <code>_</code>, <code>.</code>, <code>\</code> y <code>?</code>, y no debe parecer una referencia de celda como <code>A1</code> o <code>R1C1</code>. Un nombre aparece una vez por ámbito, sin distinguir mayúsculas. <code>ParsedWorkbook.definedNames</code> devuelve los nombres que tiene un archivo; las áreas de impresión y los títulos de impresión vuelven en el <code>pageSetup</code> de cada hoja.</p>
 
     </article>
     <nav class="stubs" aria-label="Anterior y siguiente"><a class="stub stub-prev" href="../../../es/guide/styling/"><span class="field-caption">Anterior</span><span class="stub-title">Da estilo a las celdas</span></a><a class="stub stub-next" href="../../../es/guide/rules/"><span class="field-caption">Siguiente</span><span class="stub-title">Agrega reglas</span></a></nav>
@@ -166,7 +244,7 @@
   </main>
   <aside class="toc" aria-label="En esta página">
     <p class="field-caption">En esta página</p>
-    <ul><li><a href="#varias-hojas">Varias hojas</a></li><li><a href="#combinar-celdas">Combinar celdas</a></li><li><a href="#paneles-inmovilizados-y-anchos">Paneles inmovilizados y anchos</a></li><li><a href="#alturas-de-fila-filas-ocultas-y-columnas-ocultas">Alturas de fila, filas ocultas y columnas ocultas</a></li><li><a href="#listas-desplegables-de-filtro">Listas desplegables de filtro</a></li><li><a href="#hipervinculos">Hipervínculos</a></li></ul>
+    <ul><li><a href="#varias-hojas">Varias hojas</a></li><li><a href="#combinar-celdas">Combinar celdas</a></li><li><a href="#paneles-inmovilizados-y-anchos">Paneles inmovilizados y anchos</a></li><li><a href="#alturas-de-fila-filas-ocultas-y-columnas-ocultas">Alturas de fila, filas ocultas y columnas ocultas</a></li><li><a href="#listas-desplegables-de-filtro">Listas desplegables de filtro</a></li><li><a href="#hipervinculos">Hipervínculos</a></li><li><a href="#grupos-de-esquema">Grupos de esquema</a></li><li><a href="#vista-de-la-hoja">Vista de la hoja</a></li><li><a href="#impresion">Impresión</a></li><li><a href="#nombres-definidos">Nombres definidos</a></li></ul>
   </aside>
 </div>
 <script src="../../../assets/docs.js" defer></script>

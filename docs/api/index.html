@@ -8,10 +8,19 @@
 <link rel="canonical" href="https://kevinarce98.github.io/excel-bridge/api/" />
 <link rel="alternate" hreflang="en" href="https://kevinarce98.github.io/excel-bridge/api/" />
 <link rel="alternate" hreflang="es" href="https://kevinarce98.github.io/excel-bridge/es/api/" />
+<link rel="alternate" hreflang="x-default" href="https://kevinarce98.github.io/excel-bridge/api/" />
 <meta property="og:type" content="article" />
 <meta property="og:title" content="API reference | excel-bridge docs" />
 <meta property="og:description" content="Every export of excel-bridge with its signature, grouped by what you use it for." />
 <meta property="og:url" content="https://kevinarce98.github.io/excel-bridge/api/" />
+<meta property="og:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="excel-bridge, the lightweight Excel toolkit for TypeScript" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="API reference | excel-bridge docs" />
+<meta name="twitter:description" content="Every export of excel-bridge with its signature, grouped by what you use it for." />
+<meta name="twitter:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
 <meta name="theme-color" content="#0f172a" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B2336'/%3E%3Crect x='5' y='6' width='22' height='6' rx='2' fill='%2322C55E'/%3E%3Crect x='5' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='5' y='22' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='22' width='9' height='4' rx='1.5' fill='%2322C55E' fill-opacity='0.5'/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -38,8 +47,9 @@
     <details class="rail-fold" open>
       <summary>Contents</summary>
       <section><p class="rail-group">Start</p><ul><li><a href="../getting-started/">Getting started</a></li></ul></section>
-<section><p class="rail-group">Guide</p><ul><li><a href="../guide/values/">Write values and formulas</a></li><li><a href="../guide/styling/">Style cells</a></li><li><a href="../guide/layout/">Lay out sheets</a></li><li><a href="../guide/rules/">Add rules</a></li><li><a href="../guide/reading/">Read a workbook</a></li><li><a href="../guide/objects/">Rows as objects</a></li><li><a href="../guide/workbook/">Edit a workbook</a></li><li><a href="../guide/streaming/">Stream big exports</a></li><li><a href="../guide/errors/">Handle errors and limits</a></li></ul></section>
-<section><p class="rail-group">Reference</p><ul><li><a href="../api/" aria-current="page">API reference</a></li><li><a href="../performance/">Performance and size</a></li><li><a href="../limitations/">Limits and alternatives</a></li><li><a href="../upgrading/">Upgrading</a></li><li><a href="../security/">Security</a></li></ul></section>
+<section><p class="rail-group">Guide</p><ul><li><a href="../guide/values/">Write values and formulas</a></li><li><a href="../guide/styling/">Style cells</a></li><li><a href="../guide/layout/">Lay out sheets</a></li><li><a href="../guide/rules/">Add rules</a></li><li><a href="../guide/images/">Add images</a></li><li><a href="../guide/reading/">Read a workbook</a></li><li><a href="../guide/objects/">Rows as objects</a></li><li><a href="../guide/import-export/">Import and export</a></li><li><a href="../guide/workbook/">Edit a workbook</a></li><li><a href="../guide/templates/">Fill a template</a></li><li><a href="../guide/streaming/">Stream big exports</a></li><li><a href="../guide/errors/">Handle errors and limits</a></li><li><a href="../guide/recipes/">Framework recipes</a></li></ul></section>
+<section><p class="rail-group">Reference</p><ul><li><a href="../api/" aria-current="page">API reference</a></li><li><a href="../performance/">Performance and size</a></li><li><a href="../limitations/">Limits and alternatives</a></li><li><a href="../upgrading/">Upgrading</a></li><li><a href="../security/">Security</a></li><li><a href="../faq/">FAQ</a></li></ul></section>
+<section><p class="rail-group">Migrate</p><ul><li><a href="../migrate/exceljs/">Migrate from ExcelJS</a></li><li><a href="../migrate/sheetjs/">Migrate from SheetJS</a></li><li><a href="../migrate/write-excel-file/">Migrate from write-excel-file</a></li></ul></section>
     </details>
   </nav>
   <main id="content" class="sheet">
@@ -56,8 +66,12 @@
 <tr><td data-label="Export"><code>streamToBuffer</code></td><td data-label="Signature"><code>(stream) =&gt; Promise&lt;Uint8Array&gt;</code></td><td data-label="Notes">Collect a stream into one buffer.</td></tr>
 <tr><td data-label="Export"><code>dataValidation</code></td><td data-label="Signature"><code>list</code>, <code>wholeNumber</code>, <code>decimal</code>, <code>textLength</code>, <code>dateBetween</code></td><td data-label="Notes">Builders that return a <code>CellValidation</code>.</td></tr>
 <tr><td data-label="Export"><code>hyperlink</code></td><td data-label="Signature"><code>url</code>, <code>email</code>, <code>internal</code></td><td data-label="Notes">Builders that return a hyperlink.</td></tr>
+<tr><td data-label="Export"><code>image</code></td><td data-label="Signature"><code>(bytes, range, options?) =&gt; SheetImage</code></td><td data-label="Notes">A PNG, JPEG or GIF for a sheet&#39;s <code>images</code>. See <a href="../guide/images/">Add images</a>.</td></tr>
+<tr><td data-label="Export"><code>sheetView</code></td><td data-label="Signature"><code>(view) =&gt; SheetViewPart</code></td><td data-label="Notes">Checks a <code>SheetView</code> for <code>options.view</code>. See <a href="../guide/layout/#sheet-view">Lay out sheets</a>.</td></tr>
+<tr><td data-label="Export"><code>pageSetup</code></td><td data-label="Signature"><code>(setup) =&gt; PageSetupPart</code></td><td data-label="Notes">Checks a <code>PageSetup</code> for <code>options.pageSetup</code>. See <a href="../guide/layout/#printing">Printing</a>.</td></tr>
+<tr><td data-label="Export"><code>definedNames</code></td><td data-label="Signature"><code>(names) =&gt; DefinedNamesPart</code></td><td data-label="Notes">Checks names for the writer&#39;s <code>definedNames</code> option. See <a href="../guide/layout/#defined-names">Defined names</a>.</td></tr>
 </tbody></table></div>
-<p><code>ExcelWriterOptions</code> is <code>{ creator?, title?, subject?, sharedStrings? }</code>. Each sheet is an <code>ExcelData</code>: <code>data</code> plus optional <code>styles</code>, <code>validations</code>, <code>mergeCells</code>, <code>conditionalFormats</code>, <code>hyperlinks</code> and <code>options</code>.</p>
+<p><code>ExcelWriterOptions</code> is <code>{ creator?, title?, subject?, sharedStrings?, definedNames? }</code>. Each sheet is an <code>ExcelData</code>: <code>data</code> plus optional <code>styles</code>, <code>validations</code>, <code>mergeCells</code>, <code>conditionalFormats</code>, <code>hyperlinks</code>, <code>images</code> and <code>options</code>.</p>
 <h2 id="read">Read<a class="anchor" href="#read" aria-label="Read">#</a></h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Read"><table><thead><tr><th scope="col">Export</th><th scope="col">Signature</th><th scope="col">Notes</th></tr></thead><tbody>
 <tr><td data-label="Export"><code>ExcelReader</code></td><td data-label="Signature"><code>new ExcelReader(options?)</code></td><td data-label="Notes"><code>parseFromBuffer(bytes): ParsedWorkbook</code>, <code>parseFromFile(file): Promise&lt;ParsedWorkbook&gt;</code>.</td></tr>
@@ -68,10 +82,23 @@
 <p><code>ExcelReaderOptions</code> is <code>{ maxCells?, maxPartBytes?, maxTotalBytes?, maxSheets? }</code>. See <a href="../guide/errors/">Handle errors and limits</a>.</p>
 <h2 id="edit">Edit<a class="anchor" href="#edit" aria-label="Edit">#</a></h2>
 <p><code>Workbook</code> loads, edits and saves. <code>Workbook.create()</code>, <code>Workbook.fromBuffer(bytes, options?)</code> and <code>Workbook.fromFile(file, options?)</code> return a workbook; <code>toBuffer()</code> and <code>toBlob()</code> save it. The methods are listed in <a href="../guide/workbook/">Edit a workbook</a>.</p>
+<p>To change cells in an existing file and keep every other part, such as images, charts and print setup, use the template functions. See <a href="../guide/templates/">Fill a template</a>.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Edit"><table><thead><tr><th scope="col">Export</th><th scope="col">Signature</th><th scope="col">Notes</th></tr></thead><tbody>
+<tr><td data-label="Export"><code>fillTemplate</code></td><td data-label="Signature"><code>(bytes, data: TemplateData, options?) =&gt; Uint8Array</code></td><td data-label="Notes">Replaces <code>{{name}}</code> placeholders. <code>TemplateData</code> maps each name to a <code>TemplateValue</code>: a <code>CellValue</code>, or a <code>CellValue[][]</code> block.</td></tr>
+<tr><td data-label="Export"><code>patchWorkbook</code></td><td data-label="Signature"><code>(bytes, edits: CellEdit[], options?) =&gt; Uint8Array</code></td><td data-label="Notes"><code>CellEdit</code> is <code>{ sheet, cell, value }</code>, with <code>cell</code> as an A1 reference.</td></tr>
+</tbody></table></div>
+<p><code>TemplateOptions</code> is <code>{ maxPartBytes?, maxTotalBytes? }</code>, the same limits as the reader.</p>
 <h2 id="objects">Objects<a class="anchor" href="#objects" aria-label="Objects">#</a></h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Objects"><table><thead><tr><th scope="col">Export</th><th scope="col">Signature</th></tr></thead><tbody>
 <tr><td data-label="Export"><code>objectsToSheet</code></td><td data-label="Signature"><code>(rows, columns, options?) =&gt; ExcelData</code></td></tr>
 <tr><td data-label="Export"><code>objectsToStreamingSheet</code></td><td data-label="Signature"><code>(rows, columns, options?) =&gt; StreamingSheetInput</code></td></tr>
+</tbody></table></div>
+<h2 id="import-and-export">Import and export<a class="anchor" href="#import-and-export" aria-label="Import and export">#</a></h2>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Import and export"><table><thead><tr><th scope="col">Export</th><th scope="col">Signature</th><th scope="col">Notes</th></tr></thead><tbody>
+<tr><td data-label="Export"><code>readSheetWithSchema</code></td><td data-label="Signature"><code>(sheet, schema, options?) =&gt; { rows, errors }</code></td><td data-label="Notes">Typed rows plus a <code>SchemaRowError</code> per failing cell. <code>options</code> is <code>{ headerRow?, rowSchema? }</code>. See <a href="../guide/import-export/">Import and export</a>.</td></tr>
+<tr><td data-label="Export"><code>tableToSheet</code></td><td data-label="Signature"><code>(table, options?) =&gt; ExcelData</code></td><td data-label="Notes">An HTML table as writer input. <code>options</code> is <code>{ name?, raw?, headerStyle?, skipHidden? }</code>.</td></tr>
+<tr><td data-label="Export"><code>sheetToCsv</code></td><td data-label="Signature"><code>(sheet, options?) =&gt; string</code></td><td data-label="Notes">RFC 4180 CSV. <code>options</code> is <code>{ delimiter?, lineEnding?, bom?, escapeFormulas? }</code>.</td></tr>
+<tr><td data-label="Export"><code>csvToRows</code></td><td data-label="Signature"><code>(text, options?) =&gt; CellValue[][]</code></td><td data-label="Notes">Parse CSV. <code>options</code> is <code>{ delimiter?, dynamicTyping? }</code>.</td></tr>
 </tbody></table></div>
 <h2 id="deliver">Deliver<a class="anchor" href="#deliver" aria-label="Deliver">#</a></h2>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Deliver"><table><thead><tr><th scope="col">Export</th><th scope="col">Signature</th><th scope="col">Notes</th></tr></thead><tbody>
@@ -94,6 +121,8 @@
 <tr><td data-label="Export"><code>isDate</code></td><td data-label="Signature"><code>(value) =&gt; value is Date</code>, true only for a valid <code>Date</code>.</td></tr>
 <tr><td data-label="Export"><code>calculateColumnWidths</code></td><td data-label="Signature"><code>(data) =&gt; number[]</code>, the widths <code>autoWidth</code> would use.</td></tr>
 <tr><td data-label="Export"><code>EXCEL_LIMITS</code></td><td data-label="Signature">Excel&#39;s own limits: rows, columns, cell length, hyperlinks.</td></tr>
+<tr><td data-label="Export"><code>NUMBER_FORMATS</code></td><td data-label="Signature">Common <code>numberFormat</code> codes. See <a href="../guide/styling/#number-format-presets">Number format presets</a>.</td></tr>
+<tr><td data-label="Export"><code>currencyFormat</code></td><td data-label="Signature"><code>(symbol, options?) =&gt; string</code>, a currency format code.</td></tr>
 </tbody></table></div>
 <h2 id="excelbridge">ExcelBridge<a class="anchor" href="#excelbridge" aria-label="ExcelBridge">#</a></h2>
 <p><code>ExcelBridge</code> puts <code>read</code>, <code>readFromFile</code>, <code>write</code>, <code>writeBuffer</code>, <code>Reader</code>, <code>Writer</code>, <code>Workbook</code>, <code>coordinateToIndex</code> and <code>indexToCoordinate</code> on one object. It suits scripts and prototypes.</p>
@@ -198,15 +227,15 @@
 }</code></pre></figure>
 <p>The other cell shapes, <code>ParsedStringCell</code>, <code>ParsedBooleanCell</code>, <code>ParsedDateCell</code> and <code>ParsedEmptyCell</code>, follow the table in <a href="../guide/reading/">Read a workbook</a>. <code>ParsedRow</code> is an array of <code>ParsedCell</code>. <code>ParsedBorder</code> is <code>true</code> or <code>BorderLines</code>, an object with a <code>BorderLine</code> entry for each side that has a line.</p>
 <h3 id="all-the-other-types">All the other types<a class="anchor" href="#all-the-other-types" aria-label="All the other types">#</a></h3>
-<p><code>AutoFilter</code>, <code>BorderLines</code>, <code>BorderSideName</code>, <code>CellValidation</code>, <code>CellValueConditionalFormat</code>, <code>ColorScaleConditionalFormat</code>, <code>ConditionalFormat</code>, <code>ConditionalFormatOperator</code>, <code>ConditionalFormatStyle</code>, <code>ConditionalFormatValue</code>, <code>DataValidationOperator</code>, <code>DataValidationType</code>, <code>ExcelBridgeErrorCode</code>, <code>ExcelBridgeErrorOptions</code>, <code>ExcelReaderOptions</code>, <code>ExcelWriterOptions</code>, <code>ExpressionConditionalFormat</code>, <code>ExternalHyperlink</code>, <code>Hyperlink</code>, <code>HyperlinkOptions</code>, <code>InternalHyperlink</code>, <code>ObjectCellValue</code>, <code>ObjectsToSheetOptions</code>, <code>ObjectsToStreamingSheetOptions</code>, <code>ReadColumn</code>, <code>ReaderLimitName</code>, <code>SheetState</code>, <code>SheetToObjectsOptions</code>, <code>StreamingColumn</code>, <code>WorkbookMetadata</code> and <code>WriteColumn</code>.</p>
+<p><code>AutoFilter</code>, <code>BorderLines</code>, <code>BorderSideName</code>, <code>CellValidation</code>, <code>CellValueConditionalFormat</code>, <code>ColorScaleConditionalFormat</code>, <code>ConditionalFormat</code>, <code>ConditionalFormatOperator</code>, <code>ConditionalFormatStyle</code>, <code>ConditionalFormatValue</code>, <code>CsvToRowsOptions</code>, <code>CurrencyFormatOptions</code>, <code>DataValidationOperator</code>, <code>DataValidationType</code>, <code>DefinedNameInput</code>, <code>DefinedNamesPart</code>, <code>ExcelBridgeErrorCode</code>, <code>ExcelBridgeErrorOptions</code>, <code>ExcelReaderOptions</code>, <code>ExcelWriterOptions</code>, <code>ExpressionConditionalFormat</code>, <code>ExternalHyperlink</code>, <code>HtmlTableCellLike</code>, <code>HtmlTableLike</code>, <code>HtmlTableRowLike</code>, <code>Hyperlink</code>, <code>HyperlinkOptions</code>, <code>ImageOptions</code>, <code>ImportSchema</code>, <code>InferSchemaRow</code>, <code>InternalHyperlink</code>, <code>ObjectCellValue</code>, <code>ObjectsToSheetOptions</code>, <code>ObjectsToStreamingSheetOptions</code>, <code>PageMargins</code>, <code>PageSetup</code>, <code>PageSetupPart</code>, <code>PaperSize</code>, <code>ReadColumn</code>, <code>ReaderLimitName</code>, <code>ReadSheetWithSchemaOptions</code>, <code>SchemaField</code>, <code>SchemaFieldType</code>, <code>SchemaReadResult</code>, <code>SchemaRowError</code>, <code>SchemaRowErrorReason</code>, <code>SheetImage</code>, <code>SheetState</code>, <code>SheetToCsvOptions</code>, <code>SheetToObjectsOptions</code>, <code>SheetView</code>, <code>SheetViewPart</code>, <code>StandardSchemaIssue</code>, <code>StandardSchemaResult</code>, <code>StandardSchemaV1</code>, <code>StreamingColumn</code>, <code>TableToSheetOptions</code>, <code>WorkbookMetadata</code> and <code>WriteColumn</code>.</p>
 
     </article>
-    <nav class="stubs" aria-label="Previous and next"><a class="stub stub-prev" href="../guide/errors/"><span class="field-caption">Previous</span><span class="stub-title">Handle errors and limits</span></a><a class="stub stub-next" href="../performance/"><span class="field-caption">Next</span><span class="stub-title">Performance and size</span></a></nav>
+    <nav class="stubs" aria-label="Previous and next"><a class="stub stub-prev" href="../guide/recipes/"><span class="field-caption">Previous</span><span class="stub-title">Framework recipes</span></a><a class="stub stub-next" href="../performance/"><span class="field-caption">Next</span><span class="stub-title">Performance and size</span></a></nav>
     <p class="doc-foot"><a href="https://github.com/KevinArce98/excel-bridge/edit/main/docs-src/en/api.md" rel="noopener">Edit this page</a> · MIT licence · Microsoft Excel is a trademark of Microsoft; this project is not affiliated with Microsoft.</p>
   </main>
   <aside class="toc" aria-label="On this page">
     <p class="field-caption">On this page</p>
-    <ul><li><a href="#write">Write</a></li><li><a href="#read">Read</a></li><li><a href="#edit">Edit</a></li><li><a href="#objects">Objects</a></li><li><a href="#deliver">Deliver</a></li><li><a href="#errors">Errors</a></li><li><a href="#helpers">Helpers</a></li><li><a href="#excelbridge">ExcelBridge</a></li><li><a href="#types">Types</a></li></ul>
+    <ul><li><a href="#write">Write</a></li><li><a href="#read">Read</a></li><li><a href="#edit">Edit</a></li><li><a href="#objects">Objects</a></li><li><a href="#import-and-export">Import and export</a></li><li><a href="#deliver">Deliver</a></li><li><a href="#errors">Errors</a></li><li><a href="#helpers">Helpers</a></li><li><a href="#excelbridge">ExcelBridge</a></li><li><a href="#types">Types</a></li></ul>
   </aside>
 </div>
 <script src="../assets/docs.js" defer></script>

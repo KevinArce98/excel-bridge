@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Import and export | excel-bridge docs</title>
+<meta name="description" content="Validate an imported sheet against a typed schema with a row-by-row error list, turn an HTML table into a sheet, and read and write CSV." />
+<link rel="canonical" href="https://kevinarce98.github.io/excel-bridge/guide/import-export/" />
+<link rel="alternate" hreflang="en" href="https://kevinarce98.github.io/excel-bridge/guide/import-export/" />
+<link rel="alternate" hreflang="es" href="https://kevinarce98.github.io/excel-bridge/es/guide/import-export/" />
+<link rel="alternate" hreflang="x-default" href="https://kevinarce98.github.io/excel-bridge/guide/import-export/" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Import and export | excel-bridge docs" />
+<meta property="og:description" content="Validate an imported sheet against a typed schema with a row-by-row error list, turn an HTML table into a sheet, and read and write CSV." />
+<meta property="og:url" content="https://kevinarce98.github.io/excel-bridge/guide/import-export/" />
+<meta property="og:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="excel-bridge, the lightweight Excel toolkit for TypeScript" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Import and export | excel-bridge docs" />
+<meta name="twitter:description" content="Validate an imported sheet against a typed schema with a row-by-row error list, turn an HTML table into a sheet, and read and write CSV." />
+<meta name="twitter:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
+<meta name="theme-color" content="#0f172a" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B2336'/%3E%3Crect x='5' y='6' width='22' height='6' rx='2' fill='%2322C55E'/%3E%3Crect x='5' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='5' y='22' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='22' width='9' height='4' rx='1.5' fill='%2322C55E' fill-opacity='0.5'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../../assets/docs.css" />
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="waybill">
+  <div class="waybill-in">
+    <a class="wordmark" href="../../" aria-label="excel-bridge"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1B2336"/><rect x="5" y="6" width="22" height="6" rx="2" fill="#22C55E"/><rect x="5" y="15" width="9" height="4" rx="1.5" fill="#334155"/><rect x="18" y="15" width="9" height="4" rx="1.5" fill="#334155"/><rect x="5" y="22" width="9" height="4" rx="1.5" fill="#334155"/><rect x="18" y="22" width="9" height="4" rx="1.5" fill="#22C55E" fill-opacity="0.5"/></svg><span><span class="w-excel">excel</span><span class="w-dash">-</span><span class="w-bridge">bridge</span></span></a>
+    <span class="field"><span class="field-caption">Docs</span><span class="field-value">2.x</span></span>
+    <nav class="top-links" aria-label="Site">
+      <a href="../../#pack">Try it</a>
+      <a href="https://github.com/KevinArce98/excel-bridge" rel="noopener">GitHub</a>
+      <a href="https://www.npmjs.com/package/excel-bridge" rel="noopener">npm</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language"><span class="lang-current" aria-current="true" lang="en">EN</span><a href="../../es/guide/import-export/" hreflang="es" lang="es" aria-label="Español">ES</a></div>
+  </div>
+</header>
+<div class="shell">
+  <nav class="rail" aria-label="Docs">
+    <details class="rail-fold" open>
+      <summary>Contents</summary>
+      <section><p class="rail-group">Start</p><ul><li><a href="../../getting-started/">Getting started</a></li></ul></section>
+<section><p class="rail-group">Guide</p><ul><li><a href="../../guide/values/">Write values and formulas</a></li><li><a href="../../guide/styling/">Style cells</a></li><li><a href="../../guide/layout/">Lay out sheets</a></li><li><a href="../../guide/rules/">Add rules</a></li><li><a href="../../guide/images/">Add images</a></li><li><a href="../../guide/reading/">Read a workbook</a></li><li><a href="../../guide/objects/">Rows as objects</a></li><li><a href="../../guide/import-export/" aria-current="page">Import and export</a></li><li><a href="../../guide/workbook/">Edit a workbook</a></li><li><a href="../../guide/templates/">Fill a template</a></li><li><a href="../../guide/streaming/">Stream big exports</a></li><li><a href="../../guide/errors/">Handle errors and limits</a></li><li><a href="../../guide/recipes/">Framework recipes</a></li></ul></section>
+<section><p class="rail-group">Reference</p><ul><li><a href="../../api/">API reference</a></li><li><a href="../../performance/">Performance and size</a></li><li><a href="../../limitations/">Limits and alternatives</a></li><li><a href="../../upgrading/">Upgrading</a></li><li><a href="../../security/">Security</a></li><li><a href="../../faq/">FAQ</a></li></ul></section>
+<section><p class="rail-group">Migrate</p><ul><li><a href="../../migrate/exceljs/">Migrate from ExcelJS</a></li><li><a href="../../migrate/sheetjs/">Migrate from SheetJS</a></li><li><a href="../../migrate/write-excel-file/">Migrate from write-excel-file</a></li></ul></section>
+    </details>
+  </nav>
+  <main id="content" class="sheet">
+    <div class="sheet-rule" aria-hidden="true"></div>
+    <article class="prose">
+<h1 id="import-and-export">Import and export</h1>
+<p>Three helpers for the data that comes in and goes out around a workbook. Each is its own export, so importing <code>ExcelWriter</code> or <code>ExcelReader</code> alone does not ship them.</p>
+<h2 id="validate-an-import">Validate an import<a class="anchor" href="#validate-an-import" aria-label="Validate an import">#</a></h2>
+<p><code>readSheetWithSchema(sheet, schema, options?)</code> reads a sheet like <a href="../objects/"><code>sheetToObjects</code></a>, then checks and converts every cell against a schema. It returns <code>{ rows, errors }</code>: the rows that passed, and one error for each cell that did not.</p>
+<figure class="code"><figcaption><span class="code-name">read-with-schema.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> fs <span class="tk-k">from</span> <span class="tk-s">'node:fs'</span>;
+<span class="tk-k">import</span> { <span class="tk-t">ExcelReader</span>, readSheetWithSchema } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">const</span> sheet = <span class="tk-k">new</span> <span class="tk-t">ExcelReader</span>().parseFromBuffer(fs.readFileSync('data.xlsx')).sheets[<span class="tk-n">0</span>];
+
+<span class="tk-k">const</span> { rows, errors } = readSheetWithSchema(sheet, {
+  name: { column: <span class="tk-s">'Name'</span>, <span class="tk-k">type</span>: <span class="tk-s">'string'</span>, required: <span class="tk-k">true</span> },
+  qty: { column: <span class="tk-s">'Qty'</span>, <span class="tk-k">type</span>: <span class="tk-s">'integer'</span>, required: <span class="tk-k">true</span>, validate: qty =&gt; (qty &gt; <span class="tk-n">0</span> ? <span class="tk-k">undefined</span> : <span class="tk-s">'must be above 0'</span>) },
+  unit: { column: <span class="tk-s">'Unit'</span>, <span class="tk-k">type</span>: <span class="tk-s">'string'</span>, oneOf: ['kg<span class="tk-s">', '</span>box'] },
+});
+
+<span class="tk-k">for</span> (<span class="tk-k">const</span> row <span class="tk-k">of</span> rows) console.log(row.name, row.qty * <span class="tk-n">2</span>, row.unit ?? <span class="tk-s">'box'</span>);
+<span class="tk-k">for</span> (<span class="tk-k">const</span> error <span class="tk-k">of</span> errors) console.log(error.message);</code></pre></figure>
+<p>The type of <code>rows</code> comes from the schema: <code>{ name: string; qty: number; unit?: 'kg' | 'box' }[]</code>. A field with <code>required: true</code> is always there; any other field is optional. <code>oneOf</code> narrows the type to its options.</p>
+<p>Each schema field takes:</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Validate an import"><table><thead><tr><th scope="col">Field</th><th scope="col">Meaning</th></tr></thead><tbody>
+<tr><td data-label="Field"><code>column</code></td><td data-label="Meaning">The header text to match, after trimming.</td></tr>
+<tr><td data-label="Field"><code>type</code></td><td data-label="Meaning"><code>'string'</code>, <code>'number'</code>, <code>'integer'</code>, <code>'boolean'</code> or <code>'date'</code>.</td></tr>
+<tr><td data-label="Field"><code>required</code></td><td data-label="Meaning">An empty cell is an error. Without it, an empty cell leaves the key out of the row.</td></tr>
+<tr><td data-label="Field"><code>oneOf</code></td><td data-label="Meaning">The allowed values, compared after conversion.</td></tr>
+<tr><td data-label="Field"><code>parse</code></td><td data-label="Meaning"><code>(value) =&gt; unknown</code>, runs first, on the raw cell value. Return <code>null</code> to treat the cell as empty. If it throws, the error message becomes the reason.</td></tr>
+<tr><td data-label="Field"><code>validate</code></td><td data-label="Meaning"><code>(value) =&gt; string | undefined</code>, runs last on the converted value; a string is the error message. Or a <a href="https://standardschema.dev" rel="noopener">Standard Schema</a>, whose output replaces the value.</td></tr>
+</tbody></table></div>
+<p>The order is <code>parse</code>, empty check, type conversion, <code>oneOf</code>, <code>validate</code>. Conversion accepts what a spreadsheet usually holds:</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Validate an import"><table><thead><tr><th scope="col"><code>type</code></th><th scope="col">Accepts</th></tr></thead><tbody>
+<tr><td data-label="`type`"><code>string</code></td><td data-label="Accepts">Text; numbers and booleans become their text.</td></tr>
+<tr><td data-label="`type`"><code>number</code></td><td data-label="Accepts">Numbers, and text such as <code>&quot; 3.5 &quot;</code> or <code>&quot;1e3&quot;</code>.</td></tr>
+<tr><td data-label="`type`"><code>integer</code></td><td data-label="Accepts">The same, when the number is whole.</td></tr>
+<tr><td data-label="`type`"><code>boolean</code></td><td data-label="Accepts"><code>TRUE</code>/<code>FALSE</code> cells, <code>1</code> and <code>0</code>, and the text <code>true</code>, <code>false</code>, <code>1</code>, <code>0</code> in any case.</td></tr>
+<tr><td data-label="`type`"><code>date</code></td><td data-label="Accepts">Date cells, Excel serial numbers, and ISO text such as <code>2024-05-06</code> or <code>2024-05-06T07:08:09</code>, read as local time.</td></tr>
+</tbody></table></div>
+<p>Error cells such as <code>#N/A</code> fail every type.</p>
+<p>Each error is a <code>SchemaRowError</code>:</p>
+<figure class="code"><figcaption><span class="code-name">row-error.d.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">interface</span> <span class="tk-t">SchemaRowError</span> {
+  row: number;
+  column: string;
+  value: unknown;
+  reason: <span class="tk-s">'required'</span> | <span class="tk-s">'type'</span> | <span class="tk-s">'oneOf'</span> | <span class="tk-s">'invalid'</span> | <span class="tk-s">'missingColumn'</span>;
+  message: string;
+}</code></pre></figure>
+<ul>
+<li><code>row</code> is the 1-based row number as Excel shows it, so you can point people at the cell.</li>
+<li>A row with any error is left out of <code>rows</code>. Every failing cell of that row is reported, not only the first.</li>
+<li>Rows that are empty in every schema column are skipped, as in <code>sheetToObjects</code>.</li>
+<li>A schema column that is not in the header gives one <code>missingColumn</code> error, on the header row, and no per-row errors. If that column is <code>required</code>, no row can pass, so <code>rows</code> is empty. If it is optional, the rows are read without it.</li>
+<li><code>headerRow</code> is the zero-based header row and defaults to <code>0</code>.</li>
+</ul>
+<h3 id="standard-schema">Standard Schema<a class="anchor" href="#standard-schema" aria-label="Standard Schema">#</a></h3>
+<p>Any validator that implements <a href="https://standardschema.dev" rel="noopener">Standard Schema</a> v1, such as Zod, Valibot or ArkType, works without an adapter. Use one per column as <code>validate</code>, or for the whole row as <code>options.rowSchema</code>. The row schema runs on the converted object of each row that passed its columns, and its output becomes the row, so <code>rows</code> takes the row schema&#39;s output type.</p>
+<figure class="code"><figcaption><span class="code-name">row-schema.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> fs <span class="tk-k">from</span> <span class="tk-s">'node:fs'</span>;
+<span class="tk-k">import</span> { <span class="tk-t">ExcelReader</span>, readSheetWithSchema } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+<span class="tk-k">import</span> <span class="tk-k">type</span> { <span class="tk-t">StandardSchemaV1</span> } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">const</span> sheet = <span class="tk-k">new</span> <span class="tk-t">ExcelReader</span>().parseFromBuffer(fs.readFileSync('data.xlsx')).sheets[<span class="tk-n">0</span>];
+
+<span class="tk-k">const</span> withTotal: <span class="tk-t">StandardSchemaV1</span>&lt;unknown, { name: string; qty: number; double: number }&gt; = {
+  <span class="tk-s">'~standard'</span>: {
+    version: <span class="tk-n">1</span>,
+    vendor: <span class="tk-s">'example'</span>,
+    validate: value =&gt; {
+      <span class="tk-k">const</span> row = value <span class="tk-k">as</span> { name: string; qty: number };
+      <span class="tk-k">return</span> row.qty &gt; <span class="tk-n">1000</span>
+        ? { issues: [{ message: <span class="tk-s">'too many'</span>, path: ['qty'] }] }
+        : { value: { ...row, double: row.qty * <span class="tk-n">2</span> } };
+    },
+  },
+};
+
+<span class="tk-k">const</span> { rows, errors } = readSheetWithSchema(
+  sheet,
+  {
+    name: { column: <span class="tk-s">'Name'</span>, <span class="tk-k">type</span>: <span class="tk-s">'string'</span>, required: <span class="tk-k">true</span> },
+    qty: { column: <span class="tk-s">'Qty'</span>, <span class="tk-k">type</span>: <span class="tk-s">'number'</span>, required: <span class="tk-k">true</span> },
+  },
+  { rowSchema: withTotal }
+);</code></pre></figure>
+<p>An issue whose <code>path</code> starts with a schema key is reported on that key&#39;s column; any other issue gets <code>column: ''</code> and the whole row object as <code>value</code>. All of them have the reason <code>invalid</code>.</p>
+<aside class="callout callout-limit"><p class="callout-name">Limit</p><p>The function is synchronous. A Standard Schema that validates asynchronously, such as a Zod schema with an async refinement, throws an <code>ExcelBridgeError</code> with the code <code>UNSUPPORTED</code>.</p>
+</aside>
+<h2 id="html-table-to-sheet">HTML table to sheet<a class="anchor" href="#html-table-to-sheet" aria-label="HTML table to sheet">#</a></h2>
+<p><code>tableToSheet(table, options?)</code> turns a <code>&lt;table&gt;</code> into the <code>ExcelData</code> the writer takes. It reads <code>rows</code>, <code>cells</code>, <code>rowSpan</code>, <code>colSpan</code>, <code>textContent</code> and <code>tagName</code>, so any object with those works as well as a real <code>HTMLTableElement</code>.</p>
+<figure class="code"><figcaption><span class="code-name">table-to-sheet.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> { <span class="tk-t">ExcelWriter</span>, downloadXlsx, tableToSheet } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">const</span> table = document.querySelector('table');
+<span class="tk-k">if</span> (table) {
+  <span class="tk-k">const</span> sheet = tableToSheet(table, { name: <span class="tk-s">'Report'</span>, headerStyle: <span class="tk-k">true</span>, skipHidden: <span class="tk-k">true</span> });
+  downloadXlsx(<span class="tk-k">new</span> <span class="tk-t">ExcelWriter</span>().createWorkbookBuffer([sheet]), <span class="tk-s">'report'</span>);
+}</code></pre></figure>
+<div class="table-scroll" role="region" tabindex="0" aria-label="HTML table to sheet"><table><thead><tr><th scope="col">Option</th><th scope="col">Default</th><th scope="col">Effect</th></tr></thead><tbody>
+<tr><td data-label="Option"><code>name</code></td><td data-label="Default">none</td><td data-label="Effect">The sheet name.</td></tr>
+<tr><td data-label="Option"><code>raw</code></td><td data-label="Default"><code>false</code></td><td data-label="Effect">Keep every cell as text. Otherwise text such as <code>42</code>, <code>-7</code>, <code>3.5</code> or <code>1,234.5</code> becomes a number. Text with leading zeros such as <code>00123</code> stays text.</td></tr>
+<tr><td data-label="Option"><code>headerStyle</code></td><td data-label="Default">none</td><td data-label="Effect">A <code>CellStyle</code> for every <code>&lt;th&gt;</code> cell, or <code>true</code> for bold.</td></tr>
+<tr><td data-label="Option"><code>skipHidden</code></td><td data-label="Default"><code>false</code></td><td data-label="Effect">Leave out rows whose computed <code>display</code> is <code>none</code>. Needs <code>getComputedStyle</code>; without it the option does nothing.</td></tr>
+</tbody></table></div>
+<ul>
+<li><code>rowspan</code> and <code>colspan</code> become <code>mergeCells</code>, and later cells move right past the merged area, as in the browser. <code>rowspan=&quot;0&quot;</code> spans to the last row.</li>
+<li>The text has its whitespace collapsed and trimmed. An empty cell is <code>null</code>.</li>
+<li>A span over a hidden row shrinks by that row.</li>
+</ul>
+<h2 id="csv">CSV<a class="anchor" href="#csv" aria-label="CSV">#</a></h2>
+<p><code>sheetToCsv(sheet, options?)</code> writes a parsed sheet as <a href="https://www.rfc-editor.org/rfc/rfc4180" rel="noopener">RFC 4180</a> CSV, and <code>csvToRows(text, options?)</code> reads CSV into rows you can hand to the writer.</p>
+<figure class="code"><figcaption><span class="code-name">csv.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> fs <span class="tk-k">from</span> <span class="tk-s">'node:fs'</span>;
+<span class="tk-k">import</span> { <span class="tk-t">ExcelReader</span>, createExcelFileBuffer, csvToRows, sheetToCsv } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">const</span> sheet = <span class="tk-k">new</span> <span class="tk-t">ExcelReader</span>().parseFromBuffer(fs.readFileSync('data.xlsx')).sheets[<span class="tk-n">0</span>];
+<span class="tk-k">const</span> csv = sheetToCsv(sheet, { escapeFormulas: <span class="tk-k">true</span>, bom: <span class="tk-k">true</span> });
+
+<span class="tk-k">const</span> rows = csvToRows('id,code,active\r\n1,<span class="tk-n">00123</span>,<span class="tk-t">TRUE</span>', { dynamicTyping: <span class="tk-k">true</span> });
+<span class="tk-k">const</span> bytes = createExcelFileBuffer(rows);</code></pre></figure>
+<p><code>sheetToCsv</code> writes:</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="CSV"><table><thead><tr><th scope="col">Cell</th><th scope="col">CSV text</th></tr></thead><tbody>
+<tr><td data-label="Cell">Number</td><td data-label="CSV text"><code>String(value)</code>, such as <code>1.5</code>.</td></tr>
+<tr><td data-label="Cell">Boolean</td><td data-label="CSV text"><code>TRUE</code> or <code>FALSE</code>.</td></tr>
+<tr><td data-label="Cell">Date</td><td data-label="CSV text"><code>YYYY-MM-DD</code>, or <code>YYYY-MM-DDTHH:MM:SS</code> when it has a time, in local time.</td></tr>
+<tr><td data-label="Cell">Error</td><td data-label="CSV text">Its text, such as <code>#N/A</code>.</td></tr>
+<tr><td data-label="Cell">Formula</td><td data-label="CSV text">Its cached result.</td></tr>
+<tr><td data-label="Cell">Empty or missing</td><td data-label="CSV text">An empty field. Every record has as many fields as the widest row.</td></tr>
+</tbody></table></div>
+<div class="table-scroll" role="region" tabindex="0" aria-label="CSV"><table><thead><tr><th scope="col">Option</th><th scope="col">Default</th><th scope="col">Effect</th></tr></thead><tbody>
+<tr><td data-label="Option"><code>delimiter</code></td><td data-label="Default"><code>','</code></td><td data-label="Effect">One character other than a quote or a line break.</td></tr>
+<tr><td data-label="Option"><code>lineEnding</code></td><td data-label="Default"><code>'\r\n'</code></td><td data-label="Effect">Between records. There is none after the last one.</td></tr>
+<tr><td data-label="Option"><code>bom</code></td><td data-label="Default"><code>false</code></td><td data-label="Effect">Start with a UTF-8 byte order mark, so Excel opens accented text correctly.</td></tr>
+<tr><td data-label="Option"><code>escapeFormulas</code></td><td data-label="Default"><code>false</code></td><td data-label="Effect">Put <code>'</code> before text that starts with <code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>, a tab or a carriage return.</td></tr>
+</tbody></table></div>
+<aside class="callout callout-warning"><p class="callout-name">Warning</p><p>Spreadsheet apps run a CSV field that starts with <code>=</code> as a formula. Set <code>escapeFormulas</code> when the sheet holds text that people outside your control typed. It changes text cells only: the number <code>-1</code> stays <code>-1</code>, the text <code>-1</code> becomes <code>'-1</code>.</p>
+</aside>
+<p><code>csvToRows</code> reads quoted fields, doubled quotes, line breaks inside quotes, CRLF, LF and a leading byte order mark. It takes the same <code>delimiter</code>. Without options every field is text. With <code>dynamicTyping: true</code>:</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="CSV"><table><thead><tr><th scope="col">Field</th><th scope="col">Value</th></tr></thead><tbody>
+<tr><td data-label="Field"><code>42</code>, <code>-2.5</code>, <code>1e3</code></td><td data-label="Value">A number.</td></tr>
+<tr><td data-label="Field"><code>TRUE</code>, <code>false</code></td><td data-label="Value">A boolean, in any case.</td></tr>
+<tr><td data-label="Field">Empty</td><td data-label="Value"><code>null</code>.</td></tr>
+<tr><td data-label="Field"><code>00123</code>, <code>+1</code>, <code>1.</code></td><td data-label="Value">Text, so codes keep their zeros.</td></tr>
+<tr><td data-label="Field">An integer beyond <code>Number.MAX_SAFE_INTEGER</code></td><td data-label="Value">Text, so long IDs keep every digit.</td></tr>
+</tbody></table></div>
+<p>A quote that never closes throws an <code>ExcelBridgeError</code> with the code <code>INVALID_FILE</code>. Any other stray quote is kept as text.</p>
+
+    </article>
+    <nav class="stubs" aria-label="Previous and next"><a class="stub stub-prev" href="../../guide/objects/"><span class="field-caption">Previous</span><span class="stub-title">Rows as objects</span></a><a class="stub stub-next" href="../../guide/workbook/"><span class="field-caption">Next</span><span class="stub-title">Edit a workbook</span></a></nav>
+    <p class="doc-foot"><a href="https://github.com/KevinArce98/excel-bridge/edit/main/docs-src/en/guide/import-export.md" rel="noopener">Edit this page</a> · MIT licence · Microsoft Excel is a trademark of Microsoft; this project is not affiliated with Microsoft.</p>
+  </main>
+  <aside class="toc" aria-label="On this page">
+    <p class="field-caption">On this page</p>
+    <ul><li><a href="#validate-an-import">Validate an import</a></li><li><a href="#html-table-to-sheet">HTML table to sheet</a></li><li><a href="#csv">CSV</a></li></ul>
+  </aside>
+</div>
+<script src="../../assets/docs.js" defer></script>
+</body>
+</html>

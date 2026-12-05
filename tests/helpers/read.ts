@@ -10,7 +10,8 @@ export const cellAt = (sheet: ParsedSheet, coordinate: string) =>
   sheet.data.flat().find(cell => cell?.coordinate === coordinate);
 
 export const dateOf = (cell?: ParsedCell): Date => {
-  if (cell?.type !== 'date') throw new Error(`${cell?.coordinate ?? 'the cell'} is not a date cell`);
+  if (cell?.type !== 'date')
+    throw new Error(`${cell?.coordinate ?? 'the cell'} is not a date cell`);
   return cell.value;
 };
 

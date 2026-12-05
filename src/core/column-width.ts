@@ -61,28 +61,41 @@ const checkColumnWidth = (width: unknown, index: number): number => {
 
 export function generateColsXml(
   widths: Array<number | null | undefined>,
-  { hiddenColumns = [] }: { hiddenColumns?: Iterable<number> } = {}
+  {
+    hiddenColumns = [],
+    columnOutlineLevels = new Map(),
+  }: { hiddenColumns?: Iterable<number>; columnOutlineLevels?: Map<number, number> } = {}
 ): string {
   const hidden = new Set(hiddenColumns);
   const columns: number[] = [];
+  const customWidth = new Set<number>();
   widths.forEach((width, index) => {
-    if (width !== undefined && width !== null) columns[index] = checkColumnWidth(width, index);
+    if (width === undefined || width === null) return;
+    columns[index] = checkColumnWidth(width, index);
+    customWidth.add(index);
   });
   hidden.forEach(index => {
+    if (columns[index] === undefined) {
+      columns[index] = DEFAULT_COLUMN_WIDTH;
+      customWidth.add(index);
+    }
+  });
+  columnOutlineLevels.forEach((_, index) => {
     columns[index] ??= DEFAULT_COLUMN_WIDTH;
   });
+
+  const describe = (index: number): string =>
+    `${columns[index]}|${customWidth.has(index)}|${hidden.has(index)}|${columnOutlineLevels.get(index) ?? 0}`;
 
   const lines: string[] = [];
   let runStart = -1;
   columns.forEach((width, index) => {
     if (runStart < 0) runStart = index;
     const next = index + 1;
-    const continues =
-      next in columns && columns[next] === width && hidden.has(next) === hidden.has(index);
-    if (continues) return;
-    const hiddenAttr = hidden.has(index) ? ' hidden="1"' : '';
+    if (next in columns && describe(next) === describe(index)) return;
+    const level = columnOutlineLevels.get(index);
     lines.push(
-      `    <col min="${runStart + 1}" max="${index + 1}" width="${width}" customWidth="1"${hiddenAttr}/>`
+      `    <col min="${runStart + 1}" max="${index + 1}" width="${width}"${customWidth.has(index) ? ' customWidth="1"' : ''}${hidden.has(index) ? ' hidden="1"' : ''}${level ? ` outlineLevel="${level}"` : ''}/>`
     );
     runStart = -1;
   });

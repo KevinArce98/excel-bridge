@@ -21,8 +21,12 @@ Todo viene de la raíz del paquete: `import { ExcelWriter } from 'excel-bridge'`
 | `streamToBuffer` | `(stream) => Promise<Uint8Array>` | Reúne un stream en un solo buffer. |
 | `dataValidation` | `list`, `wholeNumber`, `decimal`, `textLength`, `dateBetween` | Constructores que devuelven un `CellValidation`. |
 | `hyperlink` | `url`, `email`, `internal` | Constructores que devuelven un hipervínculo. |
+| `image` | `(bytes, range, options?) => SheetImage` | Un PNG, JPEG o GIF para las `images` de una hoja. Consulta [Añade imágenes](../guide/images/). |
+| `sheetView` | `(view) => SheetViewPart` | Valida un `SheetView` para `options.view`. Consulta [Define el diseño de las hojas](../guide/layout/#vista-de-la-hoja). |
+| `pageSetup` | `(setup) => PageSetupPart` | Valida un `PageSetup` para `options.pageSetup`. Consulta [Impresión](../guide/layout/#impresion). |
+| `definedNames` | `(names) => DefinedNamesPart` | Valida los nombres para la opción `definedNames` del escritor. Consulta [Nombres definidos](../guide/layout/#nombres-definidos). |
 
-`ExcelWriterOptions` es `{ creator?, title?, subject?, sharedStrings? }`. Cada hoja es un `ExcelData`: `data` más, de forma opcional, `styles`, `validations`, `mergeCells`, `conditionalFormats`, `hyperlinks` y `options`.
+`ExcelWriterOptions` es `{ creator?, title?, subject?, sharedStrings?, definedNames? }`. Cada hoja es un `ExcelData`: `data` más, de forma opcional, `styles`, `validations`, `mergeCells`, `conditionalFormats`, `hyperlinks`, `images` y `options`.
 
 ## Leer
 
@@ -39,12 +43,30 @@ Todo viene de la raíz del paquete: `import { ExcelWriter } from 'excel-bridge'`
 
 `Workbook` carga, edita y guarda. `Workbook.create()`, `Workbook.fromBuffer(bytes, options?)` y `Workbook.fromFile(file, options?)` devuelven un libro; `toBuffer()` y `toBlob()` lo guardan. Los métodos se enumeran en [Edita un libro](../guide/workbook/).
 
+Para cambiar celdas de un archivo existente y conservar todas las demás partes, como imágenes, gráficos y configuración de impresión, usa las funciones de plantilla. Consulta [Rellena una plantilla](../guide/templates/).
+
+| Export | Firma | Notas |
+| --- | --- | --- |
+| `fillTemplate` | `(bytes, data: TemplateData, options?) => Uint8Array` | Sustituye los marcadores `{{nombre}}`. `TemplateData` asigna a cada nombre un `TemplateValue`: un `CellValue`, o un bloque `CellValue[][]`. |
+| `patchWorkbook` | `(bytes, edits: CellEdit[], options?) => Uint8Array` | `CellEdit` es `{ sheet, cell, value }`, con `cell` como referencia A1. |
+
+`TemplateOptions` es `{ maxPartBytes?, maxTotalBytes? }`, los mismos límites que el lector.
+
 ## Objetos
 
 | Export | Firma |
 | --- | --- |
 | `objectsToSheet` | `(rows, columns, options?) => ExcelData` |
 | `objectsToStreamingSheet` | `(rows, columns, options?) => StreamingSheetInput` |
+
+## Importar y exportar
+
+| Export | Firma | Notas |
+| --- | --- | --- |
+| `readSheetWithSchema` | `(sheet, schema, options?) => { rows, errors }` | Filas con tipo más un `SchemaRowError` por cada celda que falla. `options` es `{ headerRow?, rowSchema? }`. Consulta [Importa y exporta](../guide/import-export/). |
+| `tableToSheet` | `(table, options?) => ExcelData` | Una tabla HTML como entrada del escritor. `options` es `{ name?, raw?, headerStyle?, skipHidden? }`. |
+| `sheetToCsv` | `(sheet, options?) => string` | CSV RFC 4180. `options` es `{ delimiter?, lineEnding?, bom?, escapeFormulas? }`. |
+| `csvToRows` | `(text, options?) => CellValue[][]` | Lee CSV. `options` es `{ delimiter?, dynamicTyping? }`. |
 
 ## Entregar
 
@@ -73,6 +95,8 @@ Todo viene de la raíz del paquete: `import { ExcelWriter } from 'excel-bridge'`
 | `isDate` | `(value) => value is Date`, verdadero solo para un `Date` válido. |
 | `calculateColumnWidths` | `(data) => number[]`, los anchos que usaría `autoWidth`. |
 | `EXCEL_LIMITS` | Los límites propios de Excel: filas, columnas, longitud de celda, hipervínculos. |
+| `NUMBER_FORMATS` | Códigos de `numberFormat` comunes. Consulta [Formatos numéricos predefinidos](../guide/styling/#formatos-numericos-predefinidos). |
+| `currencyFormat` | `(symbol, options?) => string`, un código de formato de moneda. |
 
 ## ExcelBridge
 
@@ -196,4 +220,4 @@ Las otras formas de celda, `ParsedStringCell`, `ParsedBooleanCell`, `ParsedDateC
 
 ### Todos los demás tipos
 
-`AutoFilter`, `BorderLines`, `BorderSideName`, `CellValidation`, `CellValueConditionalFormat`, `ColorScaleConditionalFormat`, `ConditionalFormat`, `ConditionalFormatOperator`, `ConditionalFormatStyle`, `ConditionalFormatValue`, `DataValidationOperator`, `DataValidationType`, `ExcelBridgeErrorCode`, `ExcelBridgeErrorOptions`, `ExcelReaderOptions`, `ExcelWriterOptions`, `ExpressionConditionalFormat`, `ExternalHyperlink`, `Hyperlink`, `HyperlinkOptions`, `InternalHyperlink`, `ObjectCellValue`, `ObjectsToSheetOptions`, `ObjectsToStreamingSheetOptions`, `ReadColumn`, `ReaderLimitName`, `SheetState`, `SheetToObjectsOptions`, `StreamingColumn`, `WorkbookMetadata` y `WriteColumn`.
+`AutoFilter`, `BorderLines`, `BorderSideName`, `CellValidation`, `CellValueConditionalFormat`, `ColorScaleConditionalFormat`, `ConditionalFormat`, `ConditionalFormatOperator`, `ConditionalFormatStyle`, `ConditionalFormatValue`, `CsvToRowsOptions`, `CurrencyFormatOptions`, `DataValidationOperator`, `DataValidationType`, `DefinedNameInput`, `DefinedNamesPart`, `ExcelBridgeErrorCode`, `ExcelBridgeErrorOptions`, `ExcelReaderOptions`, `ExcelWriterOptions`, `ExpressionConditionalFormat`, `ExternalHyperlink`, `HtmlTableCellLike`, `HtmlTableLike`, `HtmlTableRowLike`, `Hyperlink`, `HyperlinkOptions`, `ImageOptions`, `ImportSchema`, `InferSchemaRow`, `InternalHyperlink`, `ObjectCellValue`, `ObjectsToSheetOptions`, `ObjectsToStreamingSheetOptions`, `PageMargins`, `PageSetup`, `PageSetupPart`, `PaperSize`, `ReadColumn`, `ReaderLimitName`, `ReadSheetWithSchemaOptions`, `SchemaField`, `SchemaFieldType`, `SchemaReadResult`, `SchemaRowError`, `SchemaRowErrorReason`, `SheetImage`, `SheetState`, `SheetToCsvOptions`, `SheetToObjectsOptions`, `SheetView`, `SheetViewPart`, `StandardSchemaIssue`, `StandardSchemaResult`, `StandardSchemaV1`, `StreamingColumn`, `TableToSheetOptions`, `WorkbookMetadata` y `WriteColumn`.
