@@ -3,6 +3,65 @@
 Notes for changes that can affect code written against an earlier version. The release notes list
 what changed; this file says what to do about it.
 
+## From 2.0 to 2.1
+
+Version 2.1 adds features and reads one more case correctly. Most code needs no change. The 2.0.1 fix release, published before it, rejects input that used to produce files Excel had to repair, so check its list first if you upgrade straight from 2.0.0.
+
+### Calls that now throw (since 2.0.1)
+
+Each of these throws `ExcelBridgeError` with code `INVALID_INPUT`, where 2.0.0 wrote XML that Excel repaired or refused:
+
+- A row or column index that is not a whole number, including `NaN`, in sheet data, `Workbook.setCellValue` and `Workbook.setCellStyle`. A non-numeric key on the data array, such as `data['total'] = [...]`, now throws `Row index NaN ...` instead of writing `<row r="NaN">`.
+- A column width that is `NaN`, negative or over 255. A missing entry (`undefined` or `null`) is skipped, as before for holes.
+- A `freezePane` with a negative or fractional `row` or `col`.
+- A merge range that is not a valid range, lies outside the sheet, or overlaps another merge range.
+- A validation or conditional format whose range is not a valid range or list of ranges, a validation `type` the writer does not know, or an operator outside the eight listed in [Add rules](https://kevinarce98.github.io/excel-bridge/guide/rules/).
+- `dataValidation.list` with an option that contains a comma, or with options longer than 255 characters together. Put such options in cells and pass a range formula such as `formula1: '$Z$1:$Z$80'`.
+
+### Values the reader returns
+
+- **Date-times are exact** (since 2.0.1). 2.0.0 truncated the serial, so about one in nine times of day came back one millisecond early, such as `00:00:06.999` for `00:00:07`.
+- **Dates before 1 March 1900 match Excel** (since 2.0.1), in the reader and in `dateToExcelSerial` and `excelSerialToDate`. They used to be one day off, because Excel counts a 29 February 1900 that never existed.
+- **Font toggles that are switched off read as off** (since 2.0.1): `<b val="0"/>`, `<i val="false"/>` and `<u val="none"/>` used to read as bold, italic and underline.
+- **A number cell holding text such as `12abc` reads as the error `#NUM!`** (since 2.0.1). 2.0.0 read it as `12`.
+- **A `cellValue` rule can come back as `{ formula }`** (since 2.0.1). A rule that compares with a cell, such as `<formula>$B$1</formula>`, reads as `value: { formula: '$B$1' }`, and a text operand reads with its doubled quotes undone. `value` and `value2` are typed `ConditionalFormatValue`, so TypeScript code that narrowed them to `string | number` needs a branch for the object.
+- **A shared-formula follower has its formula** (2.1). It reads with the master's formula moved to its own cell, such as `A2*2` under a master `A1*2`, where 2.0 returned no `formula`. `Workbook` saves each follower as an ordinary formula.
+- **`ParsedSheet` and `ParsedWorkbook` have more fields** (2.1): `rowOutlineLevels`, `columnOutlineLevels`, `view` and `pageSetup` on a sheet, and `definedNames` on the workbook. They appear only when the file sets them, but snapshots of whole parsed files change.
+
+### Output
+
+- **Carriage returns survive a round trip** (since 2.0.1). The writer stores `\r` as `_x000D_`, as Excel does, so `'a\r\nb'` no longer reads back as `'a\nb'`.
+- **Equal adjacent column widths are written as one `<col>` run** (since 2.0.1), and a hole in `columnWidths` writes nothing. Files with such widths change bytes but open the same.
+- **Merge, validation and conditional format ranges are written in their canonical form** (since 2.0.1), such as `a1:b2` as `A1:B2`.
+- **A `Workbook` round trip keeps more** (2.1): outline levels, the sheet view, page setup with print area and print titles, and defined names, which 2.0 dropped.
+
+### Size and speed
+
+Bundle size, min+gzip, measured with the same esbuild call on each version:
+
+| Entry | 2.0.0 | 2.0.1 | 2.1 |
+| --- | ---: | ---: | ---: |
+| `createExcelWorkbookStream` | 12.4 KB | 12.7 KB | 15.7 KB |
+| `ExcelWriter` | 12.9 KB | 13.4 KB | 16.0 KB |
+| `ExcelReader` | 9.9 KB | 10.1 KB | 11.9 KB |
+| `Workbook` | 22.0 KB | 22.6 KB | 27.0 KB |
+| `ExcelBridge` | 22.1 KB | 22.7 KB | 27.2 KB |
+| Everything | 25.8 KB | 26.5 KB | 40.2 KB |
+
+The writer grows because it now writes sheet views, page setup, outline levels, defined names and images; the reader because it reads them back and follows shared formulas. The new exports, such as `fillTemplate` or `readSheetWithSchema`, add nothing unless you import them. The streaming writer's `autoWidth` keeps the first `autoWidthRows` rows (1,000 by default) in memory before it writes them.
+
+Writing 100,000 × 10 cells that all carry a style with borders takes about 2.1 to 2.6 s instead of 3.3 to 3.6 s, and about 2.0 s instead of 4.2 to 4.5 s when the sheet also has one hyperlink. Reading that file takes about 2.0 s instead of 3.3 s. These were measured on one machine with Node 22, before and after the change.
+
+### New
+
+- `view`, `pageSetup`, `rowOutlineLevels` and `columnOutlineLevels` on a sheet, and `definedNames` in the writer options. See [Lay out sheets](https://kevinarce98.github.io/excel-bridge/guide/layout/).
+- `image()` for PNG, JPEG and GIF images.
+- `NUMBER_FORMATS` and `currencyFormat`.
+- `autoWidth` and `images` in the streaming writer.
+- `fillTemplate` and `patchWorkbook`, which change cell values and keep every other part of a file.
+- `readSheetWithSchema`, `sheetToCsv`, `csvToRows` and `tableToSheet`.
+- `parseExcel`, `ExcelReader.parseFromBuffer` and `Workbook.fromBuffer` accept an `ArrayBuffer` (since 2.0.1).
+
 ## From 1.x to 2.0
 
 Version 2.0 changes what a plain string means, what the reader and `Workbook` return, and what the package exports. Most code needs a search and a few edits. Do the first step on 1.6, before you upgrade.

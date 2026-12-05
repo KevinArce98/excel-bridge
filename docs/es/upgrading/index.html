@@ -57,6 +57,57 @@
     <article class="prose">
 <h1 id="actualizacion">Actualización</h1>
 <p>Notas sobre los cambios que pueden afectar al código escrito para una versión anterior. Las notas de la versión enumeran qué cambió; esta página dice qué hacer al respecto.</p>
+<h2 id="de-20-a-21">De 2.0 a 2.1<a class="anchor" href="#de-20-a-21" aria-label="De 2.0 a 2.1">#</a></h2>
+<p>La versión 2.1 añade funciones y lee un caso más correctamente. La mayoría del código no necesita cambios. La versión de correcciones 2.0.1, publicada antes, rechaza entradas que antes producían archivos que Excel tenía que reparar, así que revisa primero su lista si actualizas directamente desde 2.0.0.</p>
+<h3 id="llamadas-que-ahora-lanzan-un-error-desde-201">Llamadas que ahora lanzan un error (desde 2.0.1)<a class="anchor" href="#llamadas-que-ahora-lanzan-un-error-desde-201" aria-label="Llamadas que ahora lanzan un error (desde 2.0.1)">#</a></h3>
+<p>Cada una de estas lanza un <code>ExcelBridgeError</code> con el código <code>INVALID_INPUT</code>, donde 2.0.0 escribía XML que Excel reparaba o rechazaba:</p>
+<ul>
+<li>Un índice de fila o de columna que no es un número entero, incluido <code>NaN</code>, en los datos de una hoja, en <code>Workbook.setCellValue</code> y en <code>Workbook.setCellStyle</code>. Una clave no numérica en el arreglo de datos, como <code>data['total'] = [...]</code>, ahora lanza <code>Row index NaN ...</code> en lugar de escribir <code>&lt;row r=&quot;NaN&quot;&gt;</code>.</li>
+<li>Un ancho de columna que es <code>NaN</code>, negativo o mayor que 255. Una entrada que falta (<code>undefined</code> o <code>null</code>) se omite, como antes los huecos.</li>
+<li>Un <code>freezePane</code> con un <code>row</code> o un <code>col</code> negativo o fraccionario.</li>
+<li>Un rango combinado que no es un rango válido, queda fuera de la hoja o se superpone con otro rango combinado.</li>
+<li>Una validación o un formato condicional cuyo rango no es un rango válido o una lista de rangos, un <code>type</code> de validación que el escritor no conoce, o un operador fuera de los ocho que enumera <a href="https://kevinarce98.github.io/excel-bridge/es/guide/rules/" rel="noopener">Agrega reglas</a>.</li>
+<li><code>dataValidation.list</code> con una opción que contiene una coma, o con opciones que suman más de 255 caracteres. Pon esas opciones en celdas y pasa una fórmula de rango como <code>formula1: '$Z$1:$Z$80'</code>.</li>
+</ul>
+<h3 id="valores-que-devuelve-el-lector">Valores que devuelve el lector<a class="anchor" href="#valores-que-devuelve-el-lector" aria-label="Valores que devuelve el lector">#</a></h3>
+<ul>
+<li><strong>Las fechas con hora son exactas</strong> (desde 2.0.1). 2.0.0 truncaba el número de serie, así que alrededor de una de cada nueve horas del día volvía un milisegundo antes, como <code>00:00:06.999</code> para <code>00:00:07</code>.</li>
+<li><strong>Las fechas anteriores al 1 de marzo de 1900 coinciden con Excel</strong> (desde 2.0.1), en el lector y en <code>dateToExcelSerial</code> y <code>excelSerialToDate</code>. Antes estaban desfasadas un día, porque Excel cuenta un 29 de febrero de 1900 que nunca existió.</li>
+<li><strong>Los atributos de fuente desactivados se leen como desactivados</strong> (desde 2.0.1): <code>&lt;b val=&quot;0&quot;/&gt;</code>, <code>&lt;i val=&quot;false&quot;/&gt;</code> y <code>&lt;u val=&quot;none&quot;/&gt;</code> se leían como negrita, cursiva y subrayado.</li>
+<li><strong>Una celda numérica con texto como <code>12abc</code> se lee como el error <code>#NUM!</code></strong> (desde 2.0.1). 2.0.0 la leía como <code>12</code>.</li>
+<li><strong>Una regla <code>cellValue</code> puede volver como <code>{ formula }</code></strong> (desde 2.0.1). Una regla que compara con una celda, como <code>&lt;formula&gt;$B$1&lt;/formula&gt;</code>, se lee como <code>value: { formula: '$B$1' }</code>, y un operando de texto se lee con sus comillas dobladas deshechas. <code>value</code> y <code>value2</code> tienen el tipo <code>ConditionalFormatValue</code>, así que el código TypeScript que los reducía a <code>string | number</code> necesita una rama para el objeto.</li>
+<li><strong>Un seguidor de fórmula compartida tiene su fórmula</strong> (2.1). Se lee con la fórmula de la maestra trasladada a su propia celda, como <code>A2*2</code> bajo una maestra <code>A1*2</code>, donde 2.0 no devolvía <code>formula</code>. <code>Workbook</code> guarda cada seguidor como una fórmula normal.</li>
+<li><strong><code>ParsedSheet</code> y <code>ParsedWorkbook</code> tienen más campos</strong> (2.1): <code>rowOutlineLevels</code>, <code>columnOutlineLevels</code>, <code>view</code> y <code>pageSetup</code> en una hoja, y <code>definedNames</code> en el libro. Solo aparecen cuando el archivo los define, pero las instantáneas de archivos leídos completos cambian.</li>
+</ul>
+<h3 id="salida">Salida<a class="anchor" href="#salida" aria-label="Salida">#</a></h3>
+<ul>
+<li><strong>Los retornos de carro sobreviven un viaje de ida y vuelta</strong> (desde 2.0.1). El escritor guarda <code>\r</code> como <code>_x000D_</code>, como hace Excel, así que <code>'a\r\nb'</code> ya no vuelve como <code>'a\nb'</code>.</li>
+<li><strong>Los anchos de columna iguales y contiguos se escriben como un solo tramo <code>&lt;col&gt;</code></strong> (desde 2.0.1), y un hueco en <code>columnWidths</code> no escribe nada. Los archivos con esos anchos cambian de bytes, pero se abren igual.</li>
+<li><strong>Los rangos de combinación, validación y formato condicional se escriben en su forma canónica</strong> (desde 2.0.1), como <code>a1:b2</code> como <code>A1:B2</code>.</li>
+<li><strong>Un viaje de ida y vuelta con <code>Workbook</code> conserva más</strong> (2.1): niveles de esquema, la vista de la hoja, la configuración de página con área y títulos de impresión, y los nombres definidos, que 2.0 descartaba.</li>
+</ul>
+<h3 id="tamano-y-velocidad">Tamaño y velocidad<a class="anchor" href="#tamano-y-velocidad" aria-label="Tamaño y velocidad">#</a></h3>
+<p>Tamaño del paquete, min+gzip, medido con la misma llamada de esbuild en cada versión:</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Tamaño y velocidad"><table><thead><tr><th scope="col">Entrada</th><th scope="col" class="a-right">2.0.0</th><th scope="col" class="a-right">2.0.1</th><th scope="col" class="a-right">2.1</th></tr></thead><tbody>
+<tr><td data-label="Entrada"><code>createExcelWorkbookStream</code></td><td class="a-right" data-label="2.0.0">12.4 KB</td><td class="a-right" data-label="2.0.1">12.7 KB</td><td class="a-right" data-label="2.1">15.7 KB</td></tr>
+<tr><td data-label="Entrada"><code>ExcelWriter</code></td><td class="a-right" data-label="2.0.0">12.9 KB</td><td class="a-right" data-label="2.0.1">13.4 KB</td><td class="a-right" data-label="2.1">16.0 KB</td></tr>
+<tr><td data-label="Entrada"><code>ExcelReader</code></td><td class="a-right" data-label="2.0.0">9.9 KB</td><td class="a-right" data-label="2.0.1">10.1 KB</td><td class="a-right" data-label="2.1">11.9 KB</td></tr>
+<tr><td data-label="Entrada"><code>Workbook</code></td><td class="a-right" data-label="2.0.0">22.0 KB</td><td class="a-right" data-label="2.0.1">22.6 KB</td><td class="a-right" data-label="2.1">27.0 KB</td></tr>
+<tr><td data-label="Entrada"><code>ExcelBridge</code></td><td class="a-right" data-label="2.0.0">22.1 KB</td><td class="a-right" data-label="2.0.1">22.7 KB</td><td class="a-right" data-label="2.1">27.2 KB</td></tr>
+<tr><td data-label="Entrada">Todo</td><td class="a-right" data-label="2.0.0">25.8 KB</td><td class="a-right" data-label="2.0.1">26.5 KB</td><td class="a-right" data-label="2.1">40.2 KB</td></tr>
+</tbody></table></div>
+<p>El escritor crece porque ahora escribe vistas de hoja, configuración de página, niveles de esquema, nombres definidos e imágenes; el lector, porque los vuelve a leer y sigue las fórmulas compartidas. Las exportaciones nuevas, como <code>fillTemplate</code> o <code>readSheetWithSchema</code>, no añaden nada si no las importas. El <code>autoWidth</code> del escritor de streaming guarda en memoria las primeras <code>autoWidthRows</code> filas (1,000 por defecto) antes de escribirlas.</p>
+<p>Escribir 100,000 × 10 celdas que llevan todas un estilo con bordes tarda unos 2.1 a 2.6 s en lugar de 3.3 a 3.6 s, y unos 2.0 s en lugar de 4.2 a 4.5 s cuando la hoja también tiene un hipervínculo. Leer ese archivo tarda unos 2.0 s en lugar de 3.3 s. Se midió en una sola máquina con Node 22, antes y después del cambio.</p>
+<h3 id="novedades">Novedades<a class="anchor" href="#novedades" aria-label="Novedades">#</a></h3>
+<ul>
+<li><code>view</code>, <code>pageSetup</code>, <code>rowOutlineLevels</code> y <code>columnOutlineLevels</code> en una hoja, y <code>definedNames</code> en las opciones del escritor. Consulta <a href="https://kevinarce98.github.io/excel-bridge/es/guide/layout/" rel="noopener">Define el diseño de las hojas</a>.</li>
+<li><code>image()</code> para imágenes PNG, JPEG y GIF.</li>
+<li><code>NUMBER_FORMATS</code> y <code>currencyFormat</code>.</li>
+<li><code>autoWidth</code> e <code>images</code> en el escritor de streaming.</li>
+<li><code>fillTemplate</code> y <code>patchWorkbook</code>, que cambian valores de celda y conservan todas las demás partes de un archivo.</li>
+<li><code>readSheetWithSchema</code>, <code>sheetToCsv</code>, <code>csvToRows</code> y <code>tableToSheet</code>.</li>
+<li><code>parseExcel</code>, <code>ExcelReader.parseFromBuffer</code> y <code>Workbook.fromBuffer</code> aceptan un <code>ArrayBuffer</code> (desde 2.0.1).</li>
+</ul>
 <h2 id="de-1x-a-20">De 1.x a 2.0<a class="anchor" href="#de-1x-a-20" aria-label="De 1.x a 2.0">#</a></h2>
 <p>La versión 2.0 cambia lo que significa una cadena simple, lo que devuelven el lector y <code>Workbook</code>, y lo que exporta el paquete. La mayoría del código necesita una búsqueda y unas pocas ediciones. Haz el primer paso en 1.6, antes de actualizar.</p>
 <h3 id="antes-de-actualizar-escribe-las-formulas-como-objetos">Antes de actualizar: escribe las fórmulas como objetos<a class="anchor" href="#antes-de-actualizar-escribe-las-formulas-como-objetos" aria-label="Antes de actualizar: escribe las fórmulas como objetos">#</a></h3>
@@ -136,14 +187,14 @@
 <tr><td data-label="Eliminado">Tipos <code>ParsedCellStyle</code>, <code>Font</code>, <code>Fill</code>, <code>Border</code>, <code>ExcelStyle</code>, <code>CellAlignment</code>, <code>ExcelFiles</code>, <code>SheetGenerationOptions</code>, <code>DefinedName</code></td><td data-label="Usa en su lugar"><code>CellStyle</code> para los estilos. Los demás no tienen reemplazo.</td></tr>
 </tbody></table></div>
 <p><code>parseExcel</code>, <code>createExcelFile</code>, <code>createExcelFileBuffer</code> y <code>ExcelBridge</code> se mantienen. <code>isExcelErrorValue</code> es nuevo.</p>
-<h3 id="novedades">Novedades<a class="anchor" href="#novedades" aria-label="Novedades">#</a></h3>
+<h3 id="novedades-2">Novedades<a class="anchor" href="#novedades-2" aria-label="Novedades">#</a></h3>
 <ul>
 <li><code>sheetToObjects</code>, <code>objectsToSheet</code> y <code>objectsToStreamingSheet</code>: filas como objetos con tipo.</li>
 <li><code>downloadXlsx</code>, <code>toReadableStream</code>, <code>xlsxResponse</code> y <code>XLSX_CONTENT_TYPE</code>: enviar un archivo a un navegador o desde un servidor.</li>
 <li><code>ExcelBridgeError</code>, <code>isExcelBridgeError</code> y <code>isExcelErrorValue</code>.</li>
 <li>Opciones del lector en <code>ExcelReader</code>, <code>parseExcel</code>, <code>ExcelBridge.read</code>, <code>ExcelBridge.readFromFile</code>, <code>Workbook.fromBuffer</code> y <code>Workbook.fromFile</code>.</li>
 </ul>
-<h3 id="tamano-y-velocidad">Tamaño y velocidad<a class="anchor" href="#tamano-y-velocidad" aria-label="Tamaño y velocidad">#</a></h3>
+<h3 id="tamano-y-velocidad-2">Tamaño y velocidad<a class="anchor" href="#tamano-y-velocidad-2" aria-label="Tamaño y velocidad">#</a></h3>
 <p>Tamaño del paquete, min+gzip, medido con la misma llamada de esbuild en ambas versiones:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Tamaño y velocidad"><table><thead><tr><th scope="col">Entrada</th><th scope="col" class="a-right">1.6.0</th><th scope="col" class="a-right">2.0</th></tr></thead><tbody>
 <tr><td data-label="Entrada"><code>createExcelWorkbookStream</code></td><td class="a-right" data-label="1.6.0">12.3 KB</td><td class="a-right" data-label="2.0">12.4 KB</td></tr>
@@ -174,7 +225,7 @@
 <tr><td data-label="Entrada">Un objeto de borde que mezcla <code>color</code> con claves de lado (<code>{ left: 'thin', color: '#000000' }</code>)</td><td data-label="Qué hacer">Pon el color dentro de cada lado. TypeScript también rechaza <code>{ left: 'thin', style: 'thin' }</code>; en tiempo de ejecución se ignoran sus claves de lado.</td></tr>
 </tbody></table></div>
 <p>Un objeto con claves <code>formula</code>, <code>text</code> o <code>error</code> se escribía como el texto <code>[object Object]</code>, y <code>{ formula: 1 }</code> o <code>{ text: 1 }</code> ahora lanzan <code>Cell A1 needs a string formula or text</code>. <code>{}</code> y <code>[]</code> como <code>border</code> (sin tipo, solo JavaScript) dibujaban un recuadro y ahora significan que no hay borde.</p>
-<h3 id="salida">Salida<a class="anchor" href="#salida" aria-label="Salida">#</a></h3>
+<h3 id="salida-2">Salida<a class="anchor" href="#salida-2" aria-label="Salida">#</a></h3>
 <ul>
 <li><strong>Los estilos iguales comparten una entrada.</strong> Los estilos redundantes (indicadores <code>false</code> explícitos, <code>#f00</code> junto a <code>#FF0000</code>, <code>fontName: 'Calibri'</code> escrito de forma explícita, estilos de formato condicional iguales) ahora se reducen a uno, así que los conteos de <code>styles.xml</code> y los índices <code>s=</code> pueden cambiar. <code>ExcelReader</code> devuelve los mismos valores y estilos. <code>border: false</code> (o <code>null</code>, <code>0</code>, <code>''</code>) ya no agrega un segundo borde vacío.</li>
 <li><strong><code>generateStylesXml()</code> sin argumento</strong> devuelve lo mismo que <code>generateStylesXml(new StyleManager())</code>, que es el <code>styles.xml</code> de un archivo de <code>ExcelWriter</code> sin estilos.</li>
@@ -182,7 +233,7 @@
 <li><strong>Una columna oculta sin ancho</strong> se escribe con ancho <code>9.140625</code>, el ancho de columna predeterminado en los archivos de Excel.</li>
 <li><strong>Tamaño:</strong> <code>ExcelWriter</code> pasa de 12.5 a 12.9 KB min+gzip, el escritor de streaming de 11.9 a 12.3 KB, <code>ExcelReader</code> de 28.2 a 28.7 KB y <code>Workbook</code> de 39.9 a 41.0 KB.</li>
 </ul>
-<h3 id="valores-que-devuelve-el-lector">Valores que devuelve el lector<a class="anchor" href="#valores-que-devuelve-el-lector" aria-label="Valores que devuelve el lector">#</a></h3>
+<h3 id="valores-que-devuelve-el-lector-2">Valores que devuelve el lector<a class="anchor" href="#valores-que-devuelve-el-lector-2" aria-label="Valores que devuelve el lector">#</a></h3>
 <ul>
 <li><strong>Las celdas con un formato de número de fecha informan su estilo</strong> cuando además tiene un formato de número personalizado, fuente, relleno, borde o alineación, sea cual sea el tipo de celda (una cadena o una celda vacía pueden llevar uno), y <code>numberFormat</code> lleva el código de los ids integrados del 15 al 22 y del 45 al 47. Una celda de fecha corta simple sigue sin informar ninguno, y <code>Workbook.getCellStyle</code> cambia de la misma manera.</li>
 <li><strong><code>border</code> en un estilo leído</strong> era <code>true</code> para cualquier borde. Ahora es <code>true</code> solo para una línea negra delgada en los cuatro lados y, en cualquier otro caso, un objeto con una entrada <code>{ style, color? }</code> por cada lado que tiene una línea, por ejemplo <code>{ left: { style: 'thin' } }</code>. Reemplaza <code>style.border === true</code> por una comprobación de valor verdadero.</li>
@@ -211,7 +262,7 @@
 <p>Esto se aplica a <code>ExcelWriter</code>, <code>createExcelWorkbookStream</code>, <code>Workbook.toBuffer</code>/<code>toBlob</code> y a <code>Workbook.addSheet</code>, que ahora también compara los nombres sin distinguir mayúsculas de minúsculas.</p>
 <p>Un libro cargado con <code>Workbook.fromBuffer</code> conserva los nombres que tenía. Si alguno tiene más de 31 caracteres, la carga funciona y guardar lanza un error; llama primero a <code>workbook.renameSheet(from, to)</code>. Las fórmulas que mencionan el nombre anterior no se reescriben.</p>
 <p>El lector lanza un error para una celda o fila fuera de la cuadrícula de Excel (más allá de la columna <code>XFD</code> o de la fila 1,048,576) y para un libro que necesita más de 5,000,000 celdas vacías de relleno para mantener rectangulares las filas. Ambos casos corrían el riesgo de agotar la memoria.</p>
-<h3 id="valores-que-devuelve-el-lector-2">Valores que devuelve el lector<a class="anchor" href="#valores-que-devuelve-el-lector-2" aria-label="Valores que devuelve el lector">#</a></h3>
+<h3 id="valores-que-devuelve-el-lector-3">Valores que devuelve el lector<a class="anchor" href="#valores-que-devuelve-el-lector-3" aria-label="Valores que devuelve el lector">#</a></h3>
 <ul>
 <li><strong>Las celdas de error</strong> (<code>#DIV/0!</code>) se leían como el número <code>NaN</code>. Ahora se leen como <code>type: 'error'</code> con el texto como valor, así que un <code>switch</code> sobre <code>ParsedCell['type']</code> necesita un caso para <code>'error'</code>. Un número que no es finito (<code>1e999</code>) se lee como el error <code>#NUM!</code>.</li>
 <li><strong>Sin conversión numérica.</strong> Los valores de atributos y de texto se devuelven tal como están escritos. Un formato de número <code>0.00</code> se leía como <code>0</code>, y un nombre de hoja o un título <code>007</code> como <code>7</code>. Si dependías de un número ahí, conviértelo tú mismo.</li>
@@ -244,7 +295,7 @@
   </main>
   <aside class="toc" aria-label="En esta página">
     <p class="field-caption">En esta página</p>
-    <ul><li><a href="#de-1x-a-20">De 1.x a 2.0</a></li><li><a href="#de-15-a-16">De 1.5 a 1.6</a></li><li><a href="#de-14-a-15">De 1.4 a 1.5</a></li></ul>
+    <ul><li><a href="#de-20-a-21">De 2.0 a 2.1</a></li><li><a href="#de-1x-a-20">De 1.x a 2.0</a></li><li><a href="#de-15-a-16">De 1.5 a 1.6</a></li><li><a href="#de-14-a-15">De 1.4 a 1.5</a></li></ul>
   </aside>
 </div>
 <script src="../../assets/docs.js" defer></script>

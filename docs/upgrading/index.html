@@ -58,6 +58,57 @@
 <h1 id="upgrading">Upgrading</h1>
 <p>Notes for changes that can affect code written against an earlier version. The release notes list
 what changed; this file says what to do about it.</p>
+<h2 id="from-20-to-21">From 2.0 to 2.1<a class="anchor" href="#from-20-to-21" aria-label="From 2.0 to 2.1">#</a></h2>
+<p>Version 2.1 adds features and reads one more case correctly. Most code needs no change. The 2.0.1 fix release, published before it, rejects input that used to produce files Excel had to repair, so check its list first if you upgrade straight from 2.0.0.</p>
+<h3 id="calls-that-now-throw-since-201">Calls that now throw (since 2.0.1)<a class="anchor" href="#calls-that-now-throw-since-201" aria-label="Calls that now throw (since 2.0.1)">#</a></h3>
+<p>Each of these throws <code>ExcelBridgeError</code> with code <code>INVALID_INPUT</code>, where 2.0.0 wrote XML that Excel repaired or refused:</p>
+<ul>
+<li>A row or column index that is not a whole number, including <code>NaN</code>, in sheet data, <code>Workbook.setCellValue</code> and <code>Workbook.setCellStyle</code>. A non-numeric key on the data array, such as <code>data['total'] = [...]</code>, now throws <code>Row index NaN ...</code> instead of writing <code>&lt;row r=&quot;NaN&quot;&gt;</code>.</li>
+<li>A column width that is <code>NaN</code>, negative or over 255. A missing entry (<code>undefined</code> or <code>null</code>) is skipped, as before for holes.</li>
+<li>A <code>freezePane</code> with a negative or fractional <code>row</code> or <code>col</code>.</li>
+<li>A merge range that is not a valid range, lies outside the sheet, or overlaps another merge range.</li>
+<li>A validation or conditional format whose range is not a valid range or list of ranges, a validation <code>type</code> the writer does not know, or an operator outside the eight listed in <a href="https://kevinarce98.github.io/excel-bridge/guide/rules/" rel="noopener">Add rules</a>.</li>
+<li><code>dataValidation.list</code> with an option that contains a comma, or with options longer than 255 characters together. Put such options in cells and pass a range formula such as <code>formula1: '$Z$1:$Z$80'</code>.</li>
+</ul>
+<h3 id="values-the-reader-returns">Values the reader returns<a class="anchor" href="#values-the-reader-returns" aria-label="Values the reader returns">#</a></h3>
+<ul>
+<li><strong>Date-times are exact</strong> (since 2.0.1). 2.0.0 truncated the serial, so about one in nine times of day came back one millisecond early, such as <code>00:00:06.999</code> for <code>00:00:07</code>.</li>
+<li><strong>Dates before 1 March 1900 match Excel</strong> (since 2.0.1), in the reader and in <code>dateToExcelSerial</code> and <code>excelSerialToDate</code>. They used to be one day off, because Excel counts a 29 February 1900 that never existed.</li>
+<li><strong>Font toggles that are switched off read as off</strong> (since 2.0.1): <code>&lt;b val=&quot;0&quot;/&gt;</code>, <code>&lt;i val=&quot;false&quot;/&gt;</code> and <code>&lt;u val=&quot;none&quot;/&gt;</code> used to read as bold, italic and underline.</li>
+<li><strong>A number cell holding text such as <code>12abc</code> reads as the error <code>#NUM!</code></strong> (since 2.0.1). 2.0.0 read it as <code>12</code>.</li>
+<li><strong>A <code>cellValue</code> rule can come back as <code>{ formula }</code></strong> (since 2.0.1). A rule that compares with a cell, such as <code>&lt;formula&gt;$B$1&lt;/formula&gt;</code>, reads as <code>value: { formula: '$B$1' }</code>, and a text operand reads with its doubled quotes undone. <code>value</code> and <code>value2</code> are typed <code>ConditionalFormatValue</code>, so TypeScript code that narrowed them to <code>string | number</code> needs a branch for the object.</li>
+<li><strong>A shared-formula follower has its formula</strong> (2.1). It reads with the master&#39;s formula moved to its own cell, such as <code>A2*2</code> under a master <code>A1*2</code>, where 2.0 returned no <code>formula</code>. <code>Workbook</code> saves each follower as an ordinary formula.</li>
+<li><strong><code>ParsedSheet</code> and <code>ParsedWorkbook</code> have more fields</strong> (2.1): <code>rowOutlineLevels</code>, <code>columnOutlineLevels</code>, <code>view</code> and <code>pageSetup</code> on a sheet, and <code>definedNames</code> on the workbook. They appear only when the file sets them, but snapshots of whole parsed files change.</li>
+</ul>
+<h3 id="output">Output<a class="anchor" href="#output" aria-label="Output">#</a></h3>
+<ul>
+<li><strong>Carriage returns survive a round trip</strong> (since 2.0.1). The writer stores <code>\r</code> as <code>_x000D_</code>, as Excel does, so <code>'a\r\nb'</code> no longer reads back as <code>'a\nb'</code>.</li>
+<li><strong>Equal adjacent column widths are written as one <code>&lt;col&gt;</code> run</strong> (since 2.0.1), and a hole in <code>columnWidths</code> writes nothing. Files with such widths change bytes but open the same.</li>
+<li><strong>Merge, validation and conditional format ranges are written in their canonical form</strong> (since 2.0.1), such as <code>a1:b2</code> as <code>A1:B2</code>.</li>
+<li><strong>A <code>Workbook</code> round trip keeps more</strong> (2.1): outline levels, the sheet view, page setup with print area and print titles, and defined names, which 2.0 dropped.</li>
+</ul>
+<h3 id="size-and-speed">Size and speed<a class="anchor" href="#size-and-speed" aria-label="Size and speed">#</a></h3>
+<p>Bundle size, min+gzip, measured with the same esbuild call on each version:</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Size and speed"><table><thead><tr><th scope="col">Entry</th><th scope="col" class="a-right">2.0.0</th><th scope="col" class="a-right">2.0.1</th><th scope="col" class="a-right">2.1</th></tr></thead><tbody>
+<tr><td data-label="Entry"><code>createExcelWorkbookStream</code></td><td class="a-right" data-label="2.0.0">12.4 KB</td><td class="a-right" data-label="2.0.1">12.7 KB</td><td class="a-right" data-label="2.1">15.7 KB</td></tr>
+<tr><td data-label="Entry"><code>ExcelWriter</code></td><td class="a-right" data-label="2.0.0">12.9 KB</td><td class="a-right" data-label="2.0.1">13.4 KB</td><td class="a-right" data-label="2.1">16.0 KB</td></tr>
+<tr><td data-label="Entry"><code>ExcelReader</code></td><td class="a-right" data-label="2.0.0">9.9 KB</td><td class="a-right" data-label="2.0.1">10.1 KB</td><td class="a-right" data-label="2.1">11.9 KB</td></tr>
+<tr><td data-label="Entry"><code>Workbook</code></td><td class="a-right" data-label="2.0.0">22.0 KB</td><td class="a-right" data-label="2.0.1">22.6 KB</td><td class="a-right" data-label="2.1">27.0 KB</td></tr>
+<tr><td data-label="Entry"><code>ExcelBridge</code></td><td class="a-right" data-label="2.0.0">22.1 KB</td><td class="a-right" data-label="2.0.1">22.7 KB</td><td class="a-right" data-label="2.1">27.2 KB</td></tr>
+<tr><td data-label="Entry">Everything</td><td class="a-right" data-label="2.0.0">25.8 KB</td><td class="a-right" data-label="2.0.1">26.5 KB</td><td class="a-right" data-label="2.1">40.2 KB</td></tr>
+</tbody></table></div>
+<p>The writer grows because it now writes sheet views, page setup, outline levels, defined names and images; the reader because it reads them back and follows shared formulas. The new exports, such as <code>fillTemplate</code> or <code>readSheetWithSchema</code>, add nothing unless you import them. The streaming writer&#39;s <code>autoWidth</code> keeps the first <code>autoWidthRows</code> rows (1,000 by default) in memory before it writes them.</p>
+<p>Writing 100,000 × 10 cells that all carry a style with borders takes about 2.1 to 2.6 s instead of 3.3 to 3.6 s, and about 2.0 s instead of 4.2 to 4.5 s when the sheet also has one hyperlink. Reading that file takes about 2.0 s instead of 3.3 s. These were measured on one machine with Node 22, before and after the change.</p>
+<h3 id="new">New<a class="anchor" href="#new" aria-label="New">#</a></h3>
+<ul>
+<li><code>view</code>, <code>pageSetup</code>, <code>rowOutlineLevels</code> and <code>columnOutlineLevels</code> on a sheet, and <code>definedNames</code> in the writer options. See <a href="https://kevinarce98.github.io/excel-bridge/guide/layout/" rel="noopener">Lay out sheets</a>.</li>
+<li><code>image()</code> for PNG, JPEG and GIF images.</li>
+<li><code>NUMBER_FORMATS</code> and <code>currencyFormat</code>.</li>
+<li><code>autoWidth</code> and <code>images</code> in the streaming writer.</li>
+<li><code>fillTemplate</code> and <code>patchWorkbook</code>, which change cell values and keep every other part of a file.</li>
+<li><code>readSheetWithSchema</code>, <code>sheetToCsv</code>, <code>csvToRows</code> and <code>tableToSheet</code>.</li>
+<li><code>parseExcel</code>, <code>ExcelReader.parseFromBuffer</code> and <code>Workbook.fromBuffer</code> accept an <code>ArrayBuffer</code> (since 2.0.1).</li>
+</ul>
 <h2 id="from-1x-to-20">From 1.x to 2.0<a class="anchor" href="#from-1x-to-20" aria-label="From 1.x to 2.0">#</a></h2>
 <p>Version 2.0 changes what a plain string means, what the reader and <code>Workbook</code> return, and what the package exports. Most code needs a search and a few edits. Do the first step on 1.6, before you upgrade.</p>
 <h3 id="before-you-upgrade-write-formulas-as-objects">Before you upgrade: write formulas as objects<a class="anchor" href="#before-you-upgrade-write-formulas-as-objects" aria-label="Before you upgrade: write formulas as objects">#</a></h3>
@@ -137,14 +188,14 @@ what changed; this file says what to do about it.</p>
 <tr><td data-label="Removed">Types <code>ParsedCellStyle</code>, <code>Font</code>, <code>Fill</code>, <code>Border</code>, <code>ExcelStyle</code>, <code>CellAlignment</code>, <code>ExcelFiles</code>, <code>SheetGenerationOptions</code>, <code>DefinedName</code></td><td data-label="Use instead"><code>CellStyle</code> for styles. The others have no replacement.</td></tr>
 </tbody></table></div>
 <p><code>parseExcel</code>, <code>createExcelFile</code>, <code>createExcelFileBuffer</code> and <code>ExcelBridge</code> stay. <code>isExcelErrorValue</code> is new.</p>
-<h3 id="new">New<a class="anchor" href="#new" aria-label="New">#</a></h3>
+<h3 id="new-2">New<a class="anchor" href="#new-2" aria-label="New">#</a></h3>
 <ul>
 <li><code>sheetToObjects</code>, <code>objectsToSheet</code> and <code>objectsToStreamingSheet</code>: rows as typed objects.</li>
 <li><code>downloadXlsx</code>, <code>toReadableStream</code>, <code>xlsxResponse</code> and <code>XLSX_CONTENT_TYPE</code>: send a file to a browser or from a server.</li>
 <li><code>ExcelBridgeError</code>, <code>isExcelBridgeError</code> and <code>isExcelErrorValue</code>.</li>
 <li>Reader options on <code>ExcelReader</code>, <code>parseExcel</code>, <code>ExcelBridge.read</code>, <code>ExcelBridge.readFromFile</code>, <code>Workbook.fromBuffer</code> and <code>Workbook.fromFile</code>.</li>
 </ul>
-<h3 id="size-and-speed">Size and speed<a class="anchor" href="#size-and-speed" aria-label="Size and speed">#</a></h3>
+<h3 id="size-and-speed-2">Size and speed<a class="anchor" href="#size-and-speed-2" aria-label="Size and speed">#</a></h3>
 <p>Bundle size, min+gzip, measured with the same esbuild call on both versions:</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Size and speed"><table><thead><tr><th scope="col">Entry</th><th scope="col" class="a-right">1.6.0</th><th scope="col" class="a-right">2.0</th></tr></thead><tbody>
 <tr><td data-label="Entry"><code>createExcelWorkbookStream</code></td><td class="a-right" data-label="1.6.0">12.3 KB</td><td class="a-right" data-label="2.0">12.4 KB</td></tr>
@@ -190,7 +241,7 @@ A subclass of <code>StyleManager</code> that declares its own private <code>regi
 <p>An object with <code>formula</code>, <code>text</code> or <code>error</code> keys used to be written as the text <code>[object Object]</code>, and
 <code>{ formula: 1 }</code> or <code>{ text: 1 }</code> now throw <code>Cell A1 needs a string formula or text</code>.
 <code>{}</code> and <code>[]</code> as a <code>border</code> (not typed, JavaScript only) used to draw a box and now mean no border.</p>
-<h3 id="output">Output<a class="anchor" href="#output" aria-label="Output">#</a></h3>
+<h3 id="output-2">Output<a class="anchor" href="#output-2" aria-label="Output">#</a></h3>
 <ul>
 <li><strong>Equal styles share one entry.</strong> Redundant styles (explicit <code>false</code> flags, <code>#f00</code> next to
 <code>#FF0000</code>, <code>fontName: 'Calibri'</code> spelled out, equal conditional-format styles) now collapse, so the
@@ -205,7 +256,7 @@ and a hyperlink over a <code>Date</code> cell now gives it the hyperlink font.</
 <li><strong>Size:</strong> <code>ExcelWriter</code> goes from 12.5 to 12.9 KB min+gzip, the streaming writer from 11.9 to
 12.3 KB, <code>ExcelReader</code> from 28.2 to 28.7 KB and <code>Workbook</code> from 39.9 to 41.0 KB.</li>
 </ul>
-<h3 id="values-the-reader-returns">Values the reader returns<a class="anchor" href="#values-the-reader-returns" aria-label="Values the reader returns">#</a></h3>
+<h3 id="values-the-reader-returns-2">Values the reader returns<a class="anchor" href="#values-the-reader-returns-2" aria-label="Values the reader returns">#</a></h3>
 <ul>
 <li><strong>Cells with a date number format report their style</strong> when it also has a custom number format,
 font, fill, border or alignment, whatever the cell type (a string or an empty cell can carry one),
@@ -263,7 +314,7 @@ that mention the old name are not rewritten.</p>
 <p>The reader throws for a cell or row outside Excel&#39;s grid (past column <code>XFD</code> or row 1,048,576) and
 for a workbook that needs more than 5,000,000 empty cells of padding to keep rows rectangular. Both
 used to risk exhausting memory.</p>
-<h3 id="values-the-reader-returns-2">Values the reader returns<a class="anchor" href="#values-the-reader-returns-2" aria-label="Values the reader returns">#</a></h3>
+<h3 id="values-the-reader-returns-3">Values the reader returns<a class="anchor" href="#values-the-reader-returns-3" aria-label="Values the reader returns">#</a></h3>
 <ul>
 <li><strong>Error cells</strong> (<code>#DIV/0!</code>) used to read as the number <code>NaN</code>. They now read as <code>type: 'error'</code>
 with the text as the value, so a <code>switch</code> over <code>ParsedCell['type']</code> needs a case for <code>'error'</code>.
@@ -311,7 +362,7 @@ read its output.</li>
   </main>
   <aside class="toc" aria-label="On this page">
     <p class="field-caption">On this page</p>
-    <ul><li><a href="#from-1x-to-20">From 1.x to 2.0</a></li><li><a href="#from-15-to-16">From 1.5 to 1.6</a></li><li><a href="#from-14-to-15">From 1.4 to 1.5</a></li></ul>
+    <ul><li><a href="#from-20-to-21">From 2.0 to 2.1</a></li><li><a href="#from-1x-to-20">From 1.x to 2.0</a></li><li><a href="#from-15-to-16">From 1.5 to 1.6</a></li><li><a href="#from-14-to-15">From 1.4 to 1.5</a></li></ul>
   </aside>
 </div>
 <script src="../assets/docs.js" defer></script>
