@@ -8,13 +8,7 @@ import { EXCEL_LIMITS, validateColIndex, validateRowIndex } from '../core/date-u
 import { validateSheetName } from '../core/sheet-name';
 import { isExcelErrorValue } from '../core/cells';
 import { prepareLayout } from '../core/sheet-layout';
-import {
-  generatePageXml,
-  generateSheetPrXml,
-  printDefinedNames,
-  sheetViewAttributes,
-} from '../core/sheet-setup';
-import { userDefinedNames } from '../core/defined-names';
+import { definedNames, pageSetup, sheetView } from '../setup';
 import { HYPERLINK_STYLE, prepareHyperlink } from '../core/hyperlinks';
 import {
   AutoFilter,
@@ -346,22 +340,16 @@ export class Workbook {
 
   setSheetView(sheetName: string, view: SheetView): void {
     const sheet = this.findSheet(sheetName);
-    const merged = { ...sheet.view, ...view };
-    sheetViewAttributes(merged);
-    generateSheetPrXml(merged);
-    sheet.view = merged;
+    sheet.view = sheetView({ ...sheet.view, ...view }).view;
   }
 
   getPageSetup(sheetName: string): PageSetup {
     return { ...this.findSheet(sheetName).pageSetup };
   }
 
-  setPageSetup(sheetName: string, pageSetup: PageSetup): void {
+  setPageSetup(sheetName: string, setup: PageSetup): void {
     const sheet = this.findSheet(sheetName);
-    const merged = { ...sheet.pageSetup, ...pageSetup };
-    generatePageXml(merged);
-    printDefinedNames([sheet.name], [merged]);
-    sheet.pageSetup = merged;
+    sheet.pageSetup = pageSetup({ ...sheet.pageSetup, ...setup }).setup;
   }
 
   getDefinedNames(): DefinedNameInput[] {
@@ -373,7 +361,7 @@ export class Workbook {
       other.name.toLowerCase() === definedName.name.toLowerCase() &&
       other.sheet === definedName.sheet;
     const next = [...this.definedNames.filter(other => !sameScope(other)), { ...definedName }];
-    userDefinedNames(next, this.getSheetNames());
+    definedNames(next).resolve(this.getSheetNames());
     this.definedNames = next;
   }
 
@@ -476,8 +464,8 @@ export class Workbook {
         autoFilter: sheet.autoFilter,
         rowOutlineLevels: sheet.rowOutlineLevels,
         columnOutlineLevels: sheet.columnOutlineLevels,
-        view: sheet.view,
-        pageSetup: sheet.pageSetup,
+        view: sheet.view && sheetView(sheet.view),
+        pageSetup: sheet.pageSetup && pageSetup(sheet.pageSetup),
       },
     }));
   }
@@ -485,7 +473,7 @@ export class Workbook {
   toBuffer(options?: Partial<ExcelWriterOptions>): Uint8Array {
     const writer = new ExcelWriter({
       ...this.metadata,
-      definedNames: this.definedNames,
+      definedNames: definedNames(this.definedNames),
       ...options,
     });
     return writer.createWorkbookBuffer(this.toExcelData());
@@ -494,7 +482,7 @@ export class Workbook {
   toBlob(options?: Partial<ExcelWriterOptions>): Blob {
     const writer = new ExcelWriter({
       ...this.metadata,
-      definedNames: this.definedNames,
+      definedNames: definedNames(this.definedNames),
       ...options,
     });
     return writer.createWorkbook(this.toExcelData());

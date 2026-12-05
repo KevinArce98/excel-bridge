@@ -8,7 +8,7 @@ order: 1
 
 # Getting started
 
-Write a styled spreadsheet and read it back, in the browser or Node.js, from one small package. Import a class and your bundler ships only that part: the writer adds 16.0 KB min+gzip.
+Write a styled spreadsheet and read it back, in the browser or Node.js, from one small package. Import a class and your bundler ships only that part: the writer adds 14.5 KB min+gzip.
 
 ## Install
 

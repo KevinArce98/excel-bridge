@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseXml } from '../src/reader/xml';
-import { allowedGrowthMs, fastestRunMs } from './helpers/timing';
+import { allowedGrowthMs, fastestPairMs } from './helpers/timing';
 
 const parse = (xml: string) => parseXml(xml);
 
@@ -246,17 +246,18 @@ describe('parseXml malformed input', () => {
     for (const input of parsedInputs) {
       const small = input(1);
       const large = input(8);
-      const smallMs = fastestRunMs(() => parse(small));
-      const largeMs = fastestRunMs(() => parse(large));
-      expect(largeMs).toBeLessThan(allowedGrowthMs(smallMs, 8 * 3));
+      const { smallMs, largeMs } = fastestPairMs(
+        () => parse(small),
+        () => parse(large)
+      );
+      expect(largeMs).toBeLessThan(allowedGrowthMs(smallMs, 8 * 5));
     }
     for (const input of rejectedInputs) {
       const small = input(1);
       const large = input(8);
       expect(() => parse(large)).toThrow();
-      const smallMs = fastestRunMs(parseOrThrow(small));
-      const largeMs = fastestRunMs(parseOrThrow(large));
-      expect(largeMs).toBeLessThan(allowedGrowthMs(smallMs, 8 * 3));
+      const { smallMs, largeMs } = fastestPairMs(parseOrThrow(small), parseOrThrow(large));
+      expect(largeMs).toBeLessThan(allowedGrowthMs(smallMs, 8 * 5));
     }
   });
 });

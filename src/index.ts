@@ -71,6 +71,8 @@ export type {
 
 export { NUMBER_FORMATS, currencyFormat } from './core/number-formats';
 export type { CurrencyFormatOptions } from './core/number-formats';
+export { definedNames, pageSetup, sheetView } from './setup';
+export type { DefinedNamesPart, PageSetupPart, SheetViewPart } from './setup';
 export { image } from './images';
 export type { ImageOptions, SheetImage } from './images';
 

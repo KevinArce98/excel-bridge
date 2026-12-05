@@ -168,28 +168,33 @@ const outline: ExcelData = {
 
 ## Sheet view
 
-`view` sets how the sheet opens: `tabColor` (a hex colour), `rightToLeft`, `showGridLines: false` and `zoom` (10 to 400).
+`view` sets how the sheet opens. Build it with `sheetView()`, which takes `tabColor` (a hex colour), `rightToLeft`, `showGridLines: false` and `zoom` (10 to 400), checks them and returns what the writer needs.
+
+> [!NOTE]
+> `sheetView`, `pageSetup` and `definedNames` are separate imports so that a bundle that does not use them stays small: on top of `ExcelWriter` they add about 0.2, 1.0 and 0.4 KB min+gzip. A plain object in their place throws, with a message that names the helper.
 
 ```ts title="view.ts"
+import { sheetView } from 'excel-bridge';
 import type { ExcelData } from 'excel-bridge';
 
 const report: ExcelData = {
   data: [['Summary']],
-  options: { view: { tabColor: '#1F6FEB', showGridLines: false, zoom: 90 } },
+  options: { view: sheetView({ tabColor: '#1F6FEB', showGridLines: false, zoom: 90 }) },
 };
 ```
 
 ## Printing
 
-`pageSetup` holds the print settings Excel keeps per sheet.
+`pageSetup` holds the print settings Excel keeps per sheet. Build it with `pageSetup()`.
 
 ```ts title="print.ts"
+import { pageSetup } from 'excel-bridge';
 import type { ExcelData } from 'excel-bridge';
 
 const printable: ExcelData = {
   data: [['Item', 'Qty'], ['Pens', 4]],
   options: {
-    pageSetup: {
+    pageSetup: pageSetup({
       orientation: 'landscape',
       paperSize: 'a4',
       fitToWidth: 1,
@@ -199,7 +204,7 @@ const printable: ExcelData = {
       footer: 'Page &P of &N',
       printArea: 'A1:B40',
       printTitleRows: '1:1',
-    },
+    }),
   },
 };
 ```
@@ -218,16 +223,16 @@ const printable: ExcelData = {
 
 ## Defined names
 
-Pass `definedNames` to the `ExcelWriter` constructor, or to `createExcelWorkbookStream`, to name a range or a formula. A name with `sheet` is local to that sheet.
+Pass `definedNames([...])` to the `ExcelWriter` constructor, or to `createExcelWorkbookStream`, to name a range or a formula. A name with `sheet` is local to that sheet, and a sheet that does not exist throws when the file is written.
 
 ```ts title="names.ts"
-import { ExcelWriter } from 'excel-bridge';
+import { ExcelWriter, definedNames } from 'excel-bridge';
 
 const bytes = new ExcelWriter({
-  definedNames: [
+  definedNames: definedNames([
     { name: 'TaxRate', refersTo: 'Rates!$B$2' },
     { name: 'Lines', refersTo: 'Invoice!$A$2:$D$40', sheet: 'Invoice' },
-  ],
+  ]),
 }).createWorkbookBuffer([
   { data: [['Rate', 0.21]], options: { name: 'Rates' } },
   { data: [['Item', 'Qty', 'Price', 'Total']], options: { name: 'Invoice' } },

@@ -48,20 +48,20 @@ Tamaño del paquete, min+gzip, medido con la misma llamada de esbuild en cada ve
 
 | Entrada | 2.0.0 | 2.0.1 | 2.1 |
 | --- | ---: | ---: | ---: |
-| `createExcelWorkbookStream` | 12.4 KB | 12.7 KB | 15.7 KB |
-| `ExcelWriter` | 12.9 KB | 13.4 KB | 16.0 KB |
+| `createExcelWorkbookStream` | 12.4 KB | 12.7 KB | 14.2 KB |
+| `ExcelWriter` | 12.9 KB | 13.4 KB | 14.5 KB |
 | `ExcelReader` | 9.9 KB | 10.1 KB | 11.9 KB |
-| `Workbook` | 22.0 KB | 22.6 KB | 27.0 KB |
-| `ExcelBridge` | 22.1 KB | 22.7 KB | 27.2 KB |
-| Todo | 25.8 KB | 26.5 KB | 40.2 KB |
+| `Workbook` | 22.0 KB | 22.6 KB | 27.1 KB |
+| `ExcelBridge` | 22.1 KB | 22.7 KB | 27.3 KB |
+| Todo | 25.8 KB | 26.5 KB | 40.7 KB |
 
-El escritor crece porque ahora escribe vistas de hoja, configuración de página, niveles de esquema, nombres definidos e imágenes; el lector, porque los vuelve a leer y sigue las fórmulas compartidas. Las exportaciones nuevas, como `fillTemplate` o `readSheetWithSchema`, no añaden nada si no las importas. El `autoWidth` del escritor de streaming guarda en memoria las primeras `autoWidthRows` filas (1,000 por defecto) antes de escribirlas.
+El escritor crece sobre todo por los niveles de esquema y los puntos de enganche de las opciones nuevas; el lector, porque vuelve a leer vistas de hoja, configuración de página, niveles de esquema y nombres definidos, y sigue las fórmulas compartidas. `sheetView`, `pageSetup`, `definedNames` e `image` se importan por separado y suman unos 0.2, 1.0, 0.4 y 1.2 KB sobre `ExcelWriter`, y las demás exportaciones nuevas, como `fillTemplate` o `readSheetWithSchema`, no añaden nada si no las importas. El `autoWidth` del escritor de streaming guarda en memoria las primeras `autoWidthRows` filas (1,000 por defecto) antes de escribirlas.
 
 Escribir 100,000 × 10 celdas que llevan todas un estilo con bordes tarda unos 2.1 a 2.6 s en lugar de 3.3 a 3.6 s, y unos 2.0 s en lugar de 4.2 a 4.5 s cuando la hoja también tiene un hipervínculo. Leer ese archivo tarda unos 2.0 s en lugar de 3.3 s. Se midió en una sola máquina con Node 22, antes y después del cambio.
 
 ### Novedades
 
-- `view`, `pageSetup`, `rowOutlineLevels` y `columnOutlineLevels` en una hoja, y `definedNames` en las opciones del escritor. Consulta [Define el diseño de las hojas](https://kevinarce98.github.io/excel-bridge/es/guide/layout/).
+- `view: sheetView({...})`, `pageSetup: pageSetup({...})`, `rowOutlineLevels` y `columnOutlineLevels` en una hoja, y `definedNames: definedNames([...])` en las opciones del escritor. Consulta [Define el diseño de las hojas](https://kevinarce98.github.io/excel-bridge/es/guide/layout/).
 - `image()` para imágenes PNG, JPEG y GIF.
 - `NUMBER_FORMATS` y `currencyFormat`.
 - `autoWidth` e `images` en el escritor de streaming.

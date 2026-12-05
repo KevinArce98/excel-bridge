@@ -16,7 +16,6 @@ import { isExcelErrorValue, splitCell } from './cells';
 import { indexToColumnLetter, parseRange, formatRange, quoteSheetName } from './cell-ref';
 import type { CellRange } from './cell-ref';
 import { normalizeSqref } from './sqref';
-import { DRAWING_RELATIONSHIP } from './drawings';
 import { RULE_OPERATORS, VALIDATION_TYPES, checkName } from './rule-names';
 import { PreparedHyperlink, withHyperlinkStyles } from './hyperlinks';
 import {
@@ -30,14 +29,10 @@ import {
   Hyperlink,
   SheetLayout,
   SheetState,
-  SheetView,
 } from './types';
-import {
-  generatePageXml,
-  generateSheetFormatPrXml,
-  generateSheetPrXml,
-  sheetViewAttributes,
-} from './sheet-setup';
+import { generateSheetFormatPrXml } from './sheet-setup';
+import { checkPart, sheetPrXml } from './parts';
+import type { PageSetupPart, SheetViewPart } from './parts';
 
 export type { CellValidation, CellStyle } from './types';
 
@@ -48,6 +43,8 @@ export interface SheetGenerationOptions extends SheetLayout {
   sharedStrings?: Map<string, number>;
   autoFilter?: AutoFilter;
   hyperlinks?: Hyperlink[];
+  view?: SheetViewPart;
+  pageSetup?: PageSetupPart;
   drawingRelationshipId?: string;
 }
 
@@ -208,9 +205,8 @@ export const generateRowXml = (
 
 export const generateSheetViewsXml = (
   freezePane?: { row?: number; col?: number },
-  view?: SheetView
+  viewAttributes = ''
 ): string => {
-  const viewAttributes = sheetViewAttributes(view);
   if (!freezePane && !viewAttributes) return '';
 
   const { row = 0, col = 0 } = freezePane ?? {};
@@ -290,7 +286,7 @@ export const drawingRelationshipIdFor = (links: PreparedHyperlink[]): string =>
 
 export const generateHyperlinkRelsXml = (
   links: PreparedHyperlink[],
-  drawingTarget?: string
+  drawing?: { target: string; type: string }
 ): string => {
   const relationships =
     links
@@ -300,8 +296,8 @@ export const generateHyperlinkRelsXml = (
           : ''
       )
       .join('') +
-    (drawingTarget
-      ? `\n  <Relationship Id="${drawingRelationshipIdFor(links)}" Type="${DRAWING_RELATIONSHIP}" Target="${drawingTarget}"/>`
+    (drawing
+      ? `\n  <Relationship Id="${drawingRelationshipIdFor(links)}" Type="${drawing.type}" Target="${drawing.target}"/>`
       : '');
 
   if (!relationships) return '';
@@ -383,14 +379,16 @@ export const generatePreparedSheetXml = (
     options.columnWidths ?? (options.autoWidth ? calculateColumnWidths(data) : []),
     layout
   );
+  const view = checkPart<SheetViewPart>(options.view, 'sheetView');
+  const page = checkPart<PageSetupPart>(options.pageSetup, 'pageSetup');
 
   return (
     generateWorksheetStart(
-      generateSheetViewsXml(options.freezePane, options.view),
+      generateSheetViewsXml(options.freezePane, view?.viewAttributes),
       colsXml,
       links,
       {
-        sheetPr: generateSheetPrXml(options.view, options.pageSetup),
+        sheetPr: sheetPrXml(view, page),
         sheetFormatPr: generateSheetFormatPrXml(
           options.rowOutlineLevels,
           options.columnOutlineLevels
@@ -405,7 +403,7 @@ export const generatePreparedSheetXml = (
       generateConditionalFormattingXml(options.conditionalFormats, styleManager),
       generateDataValidationsXml(validations),
       generateHyperlinksXml(links),
-      generatePageXml(options.pageSetup),
+      page?.pageXml,
       generateDrawingXml(options.drawingRelationshipId)
     )
   );

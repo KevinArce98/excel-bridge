@@ -22,23 +22,11 @@ import {
   filterDatabaseNames,
 } from '../core/xml-templates';
 import { calculateColumnWidths, generateColsXml } from '../core/column-width';
-import {
-  drawingPath,
-  drawingRelsPath,
-  drawingTargetFor,
-  generateDrawingPartXml,
-  generateDrawingRelsXml,
-  imageContentTypes,
-  prepareDrawings,
-} from '../core/drawings';
+import { imageContentTypes, prepareDrawings } from '../core/drawings';
 import type { SheetImage } from '../core/drawings';
-import {
-  generatePageXml,
-  generateSheetFormatPrXml,
-  generateSheetPrXml,
-  printDefinedNames,
-} from '../core/sheet-setup';
-import { userDefinedNames } from '../core/defined-names';
+import { generateSheetFormatPrXml } from '../core/sheet-setup';
+import { checkPart, printDefinedNames, sheetPrXml } from '../core/parts';
+import type { DefinedNamesPart, PageSetupPart, SheetViewPart } from '../core/parts';
 import { validateSheetNames } from '../core/sheet-name';
 import { prepareLayout } from '../core/sheet-layout';
 import { prepareHyperlinks, withHyperlinkStyles } from '../core/hyperlinks';
@@ -56,6 +44,8 @@ export interface StreamingSheetInput extends SheetLayout {
   autoFilter?: AutoFilter;
   hyperlinks?: Hyperlink[];
   images?: SheetImage[];
+  view?: SheetViewPart;
+  pageSetup?: PageSetupPart;
   autoWidth?: boolean;
   autoWidthRows?: number;
 }
@@ -123,16 +113,16 @@ export async function* createExcelWorkbookStream(
   validateStyles(sheets);
   const sheetLinks = sheets.map(sheet => prepareHyperlinks(sheet.hyperlinks));
   const layouts = sheets.map(prepareLayout);
+  const views = sheets.map(sheet => checkPart<SheetViewPart>(sheet.view, 'sheetView'));
+  const pages = sheets.map(sheet => checkPart<PageSetupPart>(sheet.pageSetup, 'pageSetup'));
   const definedNames = [
     ...filterDatabaseNames(
       sheetNames,
       sheets.map(sheet => sheet.autoFilter)
     ),
-    ...printDefinedNames(
-      sheetNames,
-      sheets.map(sheet => sheet.pageSetup)
-    ),
-    ...userDefinedNames(options.definedNames, sheetNames),
+    ...printDefinedNames(sheetNames, pages),
+    ...(checkPart<DefinedNamesPart>(options.definedNames, 'definedNames')?.resolve(sheetNames) ??
+      []),
   ];
   const styleManager = new StyleManager();
   const pending: Uint8Array[] = [];
@@ -160,14 +150,15 @@ export async function* createExcelWorkbookStream(
     generateContentTypesXml(sheets.length, false, imageContentTypes(drawings))
   );
   for (const drawing of drawings) {
-    if (!drawing) continue;
-    addStaticEntry(drawingPath(drawing), generateDrawingPartXml(drawing));
-    addStaticEntry(drawingRelsPath(drawing), generateDrawingRelsXml(drawing));
-    drawing.images.forEach((entry, index) => {
-      const media = new ZipPassThrough(drawing.mediaPaths[index]);
-      zip.add(media);
-      media.push(entry.data, true);
-    });
+    for (const [path, content] of drawing?.parts ?? []) {
+      if (typeof content === 'string') {
+        addStaticEntry(path, content);
+      } else {
+        const media = new ZipPassThrough(path);
+        zip.add(media);
+        media.push(content, true);
+      }
+    }
   }
   addStaticEntry('_rels/.rels', generateRootRelsXml());
   addStaticEntry('xl/_rels/workbook.xml.rels', generateWorkbookRelsXml(sheets.length, false));
@@ -190,17 +181,17 @@ export async function* createExcelWorkbookStream(
     const worksheetStart = generateWorksheetStart(
       generateSheetViewsXml(
         hasFrozenSplit(sheet.freezePane) ? sheet.freezePane : undefined,
-        sheet.view
+        views[sheetIndex]?.viewAttributes
       ),
       generateColsXml(columnWidths, layout),
       links,
       {
-        sheetPr: generateSheetPrXml(sheet.view, sheet.pageSetup),
+        sheetPr: sheetPrXml(views[sheetIndex], pages[sheetIndex]),
         usesRelationships: drawings[sheetIndex] !== undefined,
         sheetFormatPr: generateSheetFormatPrXml(sheet.rowOutlineLevels, sheet.columnOutlineLevels),
       }
     );
-    const pageXml = generatePageXml(sheet.pageSetup);
+    const pageXml = pages[sheetIndex]?.pageXml;
     entry.push(strToU8(worksheetStart), false);
     yield* drain();
 
@@ -250,7 +241,7 @@ export async function* createExcelWorkbookStream(
     entry.push(strToU8(worksheetEnd), true);
 
     const drawing = drawings[sheetIndex];
-    const rels = generateHyperlinkRelsXml(links, drawingTargetFor(drawing));
+    const rels = generateHyperlinkRelsXml(links, drawing?.relationship);
     if (rels) {
       addStaticEntry(sheetRelsPath(sheetIndex + 1), rels);
     }

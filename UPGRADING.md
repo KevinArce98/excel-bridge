@@ -41,20 +41,20 @@ Bundle size, min+gzip, measured with the same esbuild call on each version:
 
 | Entry | 2.0.0 | 2.0.1 | 2.1 |
 | --- | ---: | ---: | ---: |
-| `createExcelWorkbookStream` | 12.4 KB | 12.7 KB | 15.7 KB |
-| `ExcelWriter` | 12.9 KB | 13.4 KB | 16.0 KB |
+| `createExcelWorkbookStream` | 12.4 KB | 12.7 KB | 14.2 KB |
+| `ExcelWriter` | 12.9 KB | 13.4 KB | 14.5 KB |
 | `ExcelReader` | 9.9 KB | 10.1 KB | 11.9 KB |
-| `Workbook` | 22.0 KB | 22.6 KB | 27.0 KB |
-| `ExcelBridge` | 22.1 KB | 22.7 KB | 27.2 KB |
-| Everything | 25.8 KB | 26.5 KB | 40.2 KB |
+| `Workbook` | 22.0 KB | 22.6 KB | 27.1 KB |
+| `ExcelBridge` | 22.1 KB | 22.7 KB | 27.3 KB |
+| Everything | 25.8 KB | 26.5 KB | 40.7 KB |
 
-The writer grows because it now writes sheet views, page setup, outline levels, defined names and images; the reader because it reads them back and follows shared formulas. The new exports, such as `fillTemplate` or `readSheetWithSchema`, add nothing unless you import them. The streaming writer's `autoWidth` keeps the first `autoWidthRows` rows (1,000 by default) in memory before it writes them.
+The writer grows mainly with outline levels and the hooks for the new options; the reader because it reads sheet views, page setup, outline levels and defined names back and follows shared formulas. `sheetView`, `pageSetup`, `definedNames` and `image` are separate imports that add about 0.2, 1.0, 0.4 and 1.2 KB on top of `ExcelWriter`, and the other new exports, such as `fillTemplate` or `readSheetWithSchema`, add nothing unless you import them. The streaming writer's `autoWidth` keeps the first `autoWidthRows` rows (1,000 by default) in memory before it writes them.
 
 Writing 100,000 × 10 cells that all carry a style with borders takes about 2.1 to 2.6 s instead of 3.3 to 3.6 s, and about 2.0 s instead of 4.2 to 4.5 s when the sheet also has one hyperlink. Reading that file takes about 2.0 s instead of 3.3 s. These were measured on one machine with Node 22, before and after the change.
 
 ### New
 
-- `view`, `pageSetup`, `rowOutlineLevels` and `columnOutlineLevels` on a sheet, and `definedNames` in the writer options. See [Lay out sheets](https://kevinarce98.github.io/excel-bridge/guide/layout/).
+- `view: sheetView({...})`, `pageSetup: pageSetup({...})`, `rowOutlineLevels` and `columnOutlineLevels` on a sheet, and `definedNames: definedNames([...])` in the writer options. See [Lay out sheets](https://kevinarce98.github.io/excel-bridge/guide/layout/).
 - `image()` for PNG, JPEG and GIF images.
 - `NUMBER_FORMATS` and `currencyFormat`.
 - `autoWidth` and `images` in the streaming writer.

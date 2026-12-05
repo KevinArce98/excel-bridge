@@ -178,8 +178,6 @@ export interface SheetLayout {
   hiddenColumns?: number[];
   rowOutlineLevels?: Record<number, number>;
   columnOutlineLevels?: Record<number, number>;
-  view?: SheetView;
-  pageSetup?: PageSetup;
 }
 
 export interface CellStyle<Border extends CellBorder = CellBorder> {

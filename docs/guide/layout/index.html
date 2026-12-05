@@ -181,21 +181,25 @@
   },
 };</code></pre></figure>
 <h2 id="sheet-view">Sheet view<a class="anchor" href="#sheet-view" aria-label="Sheet view">#</a></h2>
-<p><code>view</code> sets how the sheet opens: <code>tabColor</code> (a hex colour), <code>rightToLeft</code>, <code>showGridLines: false</code> and <code>zoom</code> (10 to 400).</p>
-<figure class="code"><figcaption><span class="code-name">view.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> <span class="tk-k">type</span> { <span class="tk-t">ExcelData</span> } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+<p><code>view</code> sets how the sheet opens. Build it with <code>sheetView()</code>, which takes <code>tabColor</code> (a hex colour), <code>rightToLeft</code>, <code>showGridLines: false</code> and <code>zoom</code> (10 to 400), checks them and returns what the writer needs.</p>
+<aside class="callout callout-note"><p class="callout-name">Note</p><p><code>sheetView</code>, <code>pageSetup</code> and <code>definedNames</code> are separate imports so that a bundle that does not use them stays small: on top of <code>ExcelWriter</code> they add about 0.2, 1.0 and 0.4 KB min+gzip. A plain object in their place throws, with a message that names the helper.</p>
+</aside>
+<figure class="code"><figcaption><span class="code-name">view.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> { sheetView } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+<span class="tk-k">import</span> <span class="tk-k">type</span> { <span class="tk-t">ExcelData</span> } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
 
 <span class="tk-k">const</span> report: <span class="tk-t">ExcelData</span> = {
   data: [['<span class="tk-t">Summary</span>']],
-  options: { view: { tabColor: <span class="tk-s">'#1F6FEB'</span>, showGridLines: <span class="tk-k">false</span>, zoom: <span class="tk-n">90</span> } },
+  options: { view: sheetView({ tabColor: <span class="tk-s">'#1F6FEB'</span>, showGridLines: <span class="tk-k">false</span>, zoom: <span class="tk-n">90</span> }) },
 };</code></pre></figure>
 <h2 id="printing">Printing<a class="anchor" href="#printing" aria-label="Printing">#</a></h2>
-<p><code>pageSetup</code> holds the print settings Excel keeps per sheet.</p>
-<figure class="code"><figcaption><span class="code-name">print.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> <span class="tk-k">type</span> { <span class="tk-t">ExcelData</span> } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+<p><code>pageSetup</code> holds the print settings Excel keeps per sheet. Build it with <code>pageSetup()</code>.</p>
+<figure class="code"><figcaption><span class="code-name">print.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> { pageSetup } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+<span class="tk-k">import</span> <span class="tk-k">type</span> { <span class="tk-t">ExcelData</span> } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
 
 <span class="tk-k">const</span> printable: <span class="tk-t">ExcelData</span> = {
   data: [['<span class="tk-t">Item</span><span class="tk-s">', '</span><span class="tk-t">Qty</span><span class="tk-s">'], ['</span><span class="tk-t">Pens</span>', <span class="tk-n">4</span>]],
   options: {
-    pageSetup: {
+    pageSetup: pageSetup({
       orientation: <span class="tk-s">'landscape'</span>,
       paperSize: <span class="tk-s">'a4'</span>,
       fitToWidth: <span class="tk-n">1</span>,
@@ -205,7 +209,7 @@
       footer: <span class="tk-s">'Page &amp;P of &amp;N'</span>,
       printArea: <span class="tk-s">'A1:B40'</span>,
       printTitleRows: <span class="tk-s">'1:1'</span>,
-    },
+    }),
   },
 };</code></pre></figure>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Printing"><table><thead><tr><th scope="col">Field</th><th scope="col">Value</th></tr></thead><tbody>
@@ -220,14 +224,14 @@
 <tr><td data-label="Field"><code>printTitleRows</code>, <code>printTitleColumns</code></td><td data-label="Value">Rows or columns to repeat on every page, such as <code>'1:2'</code> or <code>'A:B'</code>.</td></tr>
 </tbody></table></div>
 <h2 id="defined-names">Defined names<a class="anchor" href="#defined-names" aria-label="Defined names">#</a></h2>
-<p>Pass <code>definedNames</code> to the <code>ExcelWriter</code> constructor, or to <code>createExcelWorkbookStream</code>, to name a range or a formula. A name with <code>sheet</code> is local to that sheet.</p>
-<figure class="code"><figcaption><span class="code-name">names.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> { <span class="tk-t">ExcelWriter</span> } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+<p>Pass <code>definedNames([...])</code> to the <code>ExcelWriter</code> constructor, or to <code>createExcelWorkbookStream</code>, to name a range or a formula. A name with <code>sheet</code> is local to that sheet, and a sheet that does not exist throws when the file is written.</p>
+<figure class="code"><figcaption><span class="code-name">names.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> { <span class="tk-t">ExcelWriter</span>, definedNames } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
 
 <span class="tk-k">const</span> bytes = <span class="tk-k">new</span> <span class="tk-t">ExcelWriter</span>({
-  definedNames: [
+  definedNames: definedNames([
     { name: <span class="tk-s">'TaxRate'</span>, refersTo: <span class="tk-s">'Rates!$B$2'</span> },
     { name: <span class="tk-s">'Lines'</span>, refersTo: <span class="tk-s">'Invoice!$A$2:$D$40'</span>, sheet: <span class="tk-s">'Invoice'</span> },
-  ],
+  ]),
 }).createWorkbookBuffer([
   { data: [['<span class="tk-t">Rate</span><span class="tk-s">', 0.21]], options: { name: '</span><span class="tk-t">Rates</span>' } },
   { data: [['<span class="tk-t">Item</span><span class="tk-s">', '</span><span class="tk-t">Qty</span><span class="tk-s">', '</span><span class="tk-t">Price</span><span class="tk-s">', '</span><span class="tk-t">Total</span><span class="tk-s">']], options: { name: '</span><span class="tk-t">Invoice</span>' } },

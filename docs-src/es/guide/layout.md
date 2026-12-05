@@ -168,28 +168,33 @@ const outline: ExcelData = {
 
 ## Vista de la hoja
 
-`view` define cómo se abre la hoja: `tabColor` (un color hexadecimal), `rightToLeft`, `showGridLines: false` y `zoom` (de 10 a 400).
+`view` define cómo se abre la hoja. Créalo con `sheetView()`, que recibe `tabColor` (un color hexadecimal), `rightToLeft`, `showGridLines: false` y `zoom` (de 10 a 400), los valida y devuelve lo que necesita el escritor.
+
+> [!NOTE]
+> `sheetView`, `pageSetup` y `definedNames` se importan por separado para que un paquete que no los usa siga siendo pequeño: sobre `ExcelWriter` suman unos 0.2, 1.0 y 0.4 KB min+gzip. Un objeto simple en su lugar lanza un error con un mensaje que nombra el helper.
 
 ```ts title="view.ts"
+import { sheetView } from 'excel-bridge';
 import type { ExcelData } from 'excel-bridge';
 
 const report: ExcelData = {
   data: [['Summary']],
-  options: { view: { tabColor: '#1F6FEB', showGridLines: false, zoom: 90 } },
+  options: { view: sheetView({ tabColor: '#1F6FEB', showGridLines: false, zoom: 90 }) },
 };
 ```
 
 ## Impresión
 
-`pageSetup` guarda la configuración de impresión que Excel conserva por hoja.
+`pageSetup` guarda la configuración de impresión que Excel conserva por hoja. Créalo con `pageSetup()`.
 
 ```ts title="print.ts"
+import { pageSetup } from 'excel-bridge';
 import type { ExcelData } from 'excel-bridge';
 
 const printable: ExcelData = {
   data: [['Item', 'Qty'], ['Pens', 4]],
   options: {
-    pageSetup: {
+    pageSetup: pageSetup({
       orientation: 'landscape',
       paperSize: 'a4',
       fitToWidth: 1,
@@ -199,7 +204,7 @@ const printable: ExcelData = {
       footer: 'Page &P of &N',
       printArea: 'A1:B40',
       printTitleRows: '1:1',
-    },
+    }),
   },
 };
 ```
@@ -218,16 +223,16 @@ const printable: ExcelData = {
 
 ## Nombres definidos
 
-Pasa `definedNames` al constructor de `ExcelWriter`, o a `createExcelWorkbookStream`, para dar nombre a un rango o a una fórmula. Un nombre con `sheet` es local a esa hoja.
+Pasa `definedNames([...])` al constructor de `ExcelWriter`, o a `createExcelWorkbookStream`, para dar nombre a un rango o a una fórmula. Un nombre con `sheet` es local a esa hoja, y una hoja que no existe lanza un error al escribir el archivo.
 
 ```ts title="names.ts"
-import { ExcelWriter } from 'excel-bridge';
+import { ExcelWriter, definedNames } from 'excel-bridge';
 
 const bytes = new ExcelWriter({
-  definedNames: [
+  definedNames: definedNames([
     { name: 'TaxRate', refersTo: 'Rates!$B$2' },
     { name: 'Lines', refersTo: 'Invoice!$A$2:$D$40', sheet: 'Invoice' },
-  ],
+  ]),
 }).createWorkbookBuffer([
   { data: [['Rate', 0.21]], options: { name: 'Rates' } },
   { data: [['Item', 'Qty', 'Price', 'Total']], options: { name: 'Invoice' } },

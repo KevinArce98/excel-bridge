@@ -1,6 +1,12 @@
 {
   "extends": "../../tsconfig.json",
-  "compilerOptions": { "noEmit": true, "rootDir": "../..", "declaration": false, "declarationMap": false, "sourceMap": false },
+  "compilerOptions": {
+    "noEmit": true,
+    "rootDir": "../..",
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false
+  },
   "include": ["./**/*.ts", "../../src/**/*"],
   "exclude": []
 }

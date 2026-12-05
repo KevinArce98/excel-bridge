@@ -1,14 +1,6 @@
 import { invalidInput } from '../core/errors';
 import { createExcelBlob, createExcelBuffer, PackageParts } from '../core/zip-manager';
-import {
-  drawingPath,
-  drawingRelsPath,
-  drawingTargetFor,
-  generateDrawingPartXml,
-  generateDrawingRelsXml,
-  imageContentTypes,
-  prepareDrawings,
-} from '../core/drawings';
+import { imageContentTypes, prepareDrawings } from '../core/drawings';
 import type { SheetImage } from '../core/drawings';
 import {
   generatePreparedSheetXml,
@@ -31,12 +23,11 @@ import { validateSheetNames } from '../core/sheet-name';
 import { rowIndexes } from '../core/rows';
 import { splitCell } from '../core/cells';
 import { prepareHyperlinks, withHyperlinkStyles } from '../core/hyperlinks';
-import { printDefinedNames } from '../core/sheet-setup';
-import { userDefinedNames } from '../core/defined-names';
+import { checkPart, printDefinedNames } from '../core/parts';
+import type { DefinedNamesPart, PageSetupPart, SheetViewPart } from '../core/parts';
 import {
   AutoFilter,
   CellValue,
-  DefinedNameInput,
   CellValidation,
   CellStyle,
   ConditionalFormat,
@@ -68,6 +59,8 @@ export type { HyperlinkOptions } from './hyperlink';
 
 export interface SheetOptions extends SheetLayout {
   name?: string;
+  view?: SheetViewPart;
+  pageSetup?: PageSetupPart;
   state?: SheetState;
   autoWidth?: boolean;
   autoFilter?: AutoFilter;
@@ -78,7 +71,7 @@ export interface ExcelWriterOptions {
   title?: string;
   subject?: string;
   sharedStrings?: boolean;
-  definedNames?: DefinedNameInput[];
+  definedNames?: DefinedNamesPart;
 }
 
 export interface ExcelData {
@@ -165,7 +158,7 @@ export class ExcelWriter {
         path: `xl/worksheets/sheet${sheetIndex}.xml`,
         xml: sheetXml,
         relsPath: sheetRelsPath(sheetIndex),
-        rels: generateHyperlinkRelsXml(sheetLinks[index], drawingTargetFor(drawings[index])),
+        rels: generateHyperlinkRelsXml(sheetLinks[index], drawings[index]?.relationship),
       });
     });
 
@@ -178,12 +171,7 @@ export class ExcelWriter {
     );
 
     for (const drawing of drawings) {
-      if (!drawing) continue;
-      files[drawingPath(drawing)] = generateDrawingPartXml(drawing);
-      files[drawingRelsPath(drawing)] = generateDrawingRelsXml(drawing);
-      drawing.images.forEach((entry, index) => {
-        files[drawing.mediaPaths[index]] = entry.data;
-      });
+      for (const [path, content] of drawing?.parts ?? []) files[path] = content;
     }
 
     files['_rels/.rels'] = generateRootRelsXml();
@@ -199,9 +187,11 @@ export class ExcelWriter {
         ),
         ...printDefinedNames(
           sheetNames,
-          data.map(sheetData => sheetData.options?.pageSetup)
+          data.map(sheetData => checkPart<PageSetupPart>(sheetData.options?.pageSetup, 'pageSetup'))
         ),
-        ...userDefinedNames(this._options.definedNames, sheetNames),
+        ...(checkPart<DefinedNamesPart>(this._options.definedNames, 'definedNames')?.resolve(
+          sheetNames
+        ) ?? []),
       ],
       sheetStates
     );

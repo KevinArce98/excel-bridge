@@ -38,6 +38,15 @@ describe('Tree-shaking', () => {
     }
   );
 
+  it.each(['ExcelWriter', 'createExcelWorkbookStream'])(
+    '%s leaves sheetView, pageSetup, definedNames and image out of the bundle',
+    async name => {
+      const inputs = await bundledInputs(name);
+
+      expect(inputs.filter(path => /src\/(setup|images)\//.test(path))).toEqual([]);
+    }
+  );
+
   it('ExcelReader leaves the writer side out of the bundle', async () => {
     const inputs = await bundledInputs('ExcelReader');
 

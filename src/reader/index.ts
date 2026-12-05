@@ -89,6 +89,8 @@ export type ParsedRow = ParsedCell[];
 
 export interface ParsedSheet extends SheetLayout {
   name: string;
+  view?: SheetView;
+  pageSetup?: PageSetup;
   data: ParsedRow[];
   validations: CellValidation[];
   state?: Exclude<SheetState, 'visible'>;

@@ -1,7 +1,8 @@
 import { invalidInput } from '../core/errors';
 import { parseRange } from '../core/cell-ref';
 import { escapeXmlAttr } from '../core/xml-escape';
-import type { SheetImage } from '../core/drawings';
+import { XML_NS } from '../core/constants';
+import type { DrawingPackage, SheetImage } from '../core/drawings';
 
 export type { SheetImage } from '../core/drawings';
 
@@ -18,6 +19,52 @@ interface ImageFormat {
   width: number;
   height: number;
 }
+
+const DRAWING_NS = 'http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing';
+const DRAWINGML_NS = 'http://schemas.openxmlformats.org/drawingml/2006/main';
+const IMAGE_RELATIONSHIP =
+  'http://schemas.openxmlformats.org/officeDocument/2006/relationships/image';
+const DRAWING_RELATIONSHIP =
+  'http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing';
+const DRAWING_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.drawing+xml';
+
+const drawingPackage: DrawingPackage = {
+  prepare: (drawingNumber, images, firstMediaNumber) => {
+    const mediaFiles = images.map((entry, index) => {
+      if (!(entry.data instanceof Uint8Array) || typeof entry.anchorXml !== 'function') {
+        throw invalidInput('Create each entry of images with image()');
+      }
+      return `image${firstMediaNumber + index}.${entry.extension}`;
+    });
+    const drawingPath = `xl/drawings/drawing${drawingNumber}.xml`;
+    const drawingXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<xdr:wsDr xmlns:xdr="${DRAWING_NS}" xmlns:a="${DRAWINGML_NS}" xmlns:r="${XML_NS.relationships}">${images
+      .map((entry, index) => entry.anchorXml(index + 1, `rId${index + 1}`))
+      .join('')}
+</xdr:wsDr>`;
+    const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="${XML_NS.main_rel}">${mediaFiles
+      .map(
+        (file, index) =>
+          `\n  <Relationship Id="rId${index + 1}" Type="${IMAGE_RELATIONSHIP}" Target="../media/${file}"/>`
+      )
+      .join('')}
+</Relationships>`;
+    return {
+      parts: [
+        [drawingPath, drawingXml],
+        [`xl/drawings/_rels/drawing${drawingNumber}.xml.rels`, relsXml],
+        ...images.map((entry, index) => [`xl/media/${mediaFiles[index]}`, entry.data] as const),
+      ],
+      contentTypes: images.map(entry => [entry.extension, entry.contentType] as const),
+      override: [drawingPath, DRAWING_CONTENT_TYPE],
+      relationship: {
+        target: `../drawings/drawing${drawingNumber}.xml`,
+        type: DRAWING_RELATIONSHIP,
+      },
+    };
+  },
+};
 
 const EMU_PER_PIXEL = 9525;
 const MAX_PIXELS = 32767;
@@ -102,6 +149,7 @@ export const image = (
     extension: format.extension,
     contentType: format.contentType,
     data: bytes,
+    drawingPackage,
     anchorXml: (pictureId, relationshipId) => {
       const name = escapeXmlAttr(options.name ?? `Picture ${pictureId}`);
       const description = options.description

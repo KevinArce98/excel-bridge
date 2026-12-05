@@ -5,14 +5,22 @@ import {
   ExcelWriter,
   Workbook,
   createExcelWorkbookStream,
+  definedNames as nameList,
+  pageSetup,
   parseExcel,
+  sheetView,
   streamToBuffer,
 } from '../src';
-import type { ExcelData } from '../src';
+import type { DefinedNameInput, ExcelData, PageSetup, SheetView } from '../src';
 import { part } from './helpers/read';
 
-const write = (sheet: Partial<ExcelData>, options = {}) =>
-  new ExcelWriter(options).createWorkbookBuffer([
+const write = (
+  sheet: Partial<ExcelData>,
+  { definedNames }: { definedNames?: DefinedNameInput[] } = {}
+) =>
+  new ExcelWriter(
+    definedNames ? { definedNames: nameList(definedNames) } : {}
+  ).createWorkbookBuffer([
     {
       data: [
         ['a', 'b'],
@@ -53,9 +61,19 @@ const fullSetup = {
   columnOutlineLevels: { 1: 2 },
 };
 
+const wrap = <T extends { view?: SheetView; pageSetup?: PageSetup }>({
+  view,
+  pageSetup: setup,
+  ...rest
+}: T) => ({
+  ...rest,
+  ...(view ? { view: sheetView(view) } : {}),
+  ...(setup ? { pageSetup: pageSetup(setup) } : {}),
+});
+
 describe('sheet view and page setup', () => {
   it('writes the parts in schema order and keeps the file well formed', () => {
-    const bytes = write({ options: fullSetup });
+    const bytes = write({ options: wrap(fullSetup) });
     const xml = sheetXml(bytes);
 
     const order = [
@@ -91,7 +109,7 @@ describe('sheet view and page setup', () => {
   });
 
   it('reads everything back and keeps it through a Workbook round trip', () => {
-    const bytes = write({ options: fullSetup });
+    const bytes = write({ options: wrap(fullSetup) });
     const expected = {
       view: fullSetup.view,
       rowOutlineLevels: { 1: 1 },
@@ -136,7 +154,7 @@ describe('sheet view and page setup', () => {
     ['an outline level over 7', { rowOutlineLevels: { 0: 8 } }],
     ['a fractional outline level', { columnOutlineLevels: { 0: 1.5 } }],
   ])('rejects %s', (_, options) => {
-    expect(() => write({ options: options as never })).toThrow(
+    expect(() => write({ options: wrap(options as never) })).toThrow(
       expect.objectContaining({ code: 'INVALID_INPUT' })
     );
   });
@@ -149,7 +167,7 @@ describe('sheet view and page setup', () => {
             ['a', 'b'],
             [1, 2],
           ],
-          ...fullSetup,
+          ...wrap(fullSetup),
         },
       ])
     );
@@ -210,6 +228,26 @@ describe('defined names', () => {
     expect(() => write({}, { definedNames })).toThrow(
       expect.objectContaining({ code: 'INVALID_INPUT' })
     );
+  });
+
+  it('asks for the helpers when given plain objects', () => {
+    expect(() => write({ options: { view: { zoom: 90 } } as never })).toThrow(
+      'Create sheetView with sheetView() from excel-bridge'
+    );
+    expect(() => write({ options: { pageSetup: { scale: 90 } } as never })).toThrow(
+      'Create pageSetup with pageSetup() from excel-bridge'
+    );
+    expect(() =>
+      new ExcelWriter({
+        definedNames: [{ name: 'A', refersTo: '1' }] as never,
+      }).createWorkbookBuffer([{ data: [] }])
+    ).toThrow('Create definedNames with definedNames() from excel-bridge');
+  });
+
+  it('validates when the helper is called', () => {
+    expect(() => sheetView({ zoom: 5 })).toThrow(/Zoom/);
+    expect(() => pageSetup({ printTitleRows: 'A:B' })).toThrow(/row span/);
+    expect(() => nameList([{ name: 'A1', refersTo: '1' }])).toThrow(/Invalid defined name/);
   });
 
   it('allows one name in two scopes', () => {

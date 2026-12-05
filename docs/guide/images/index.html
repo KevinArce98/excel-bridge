@@ -56,7 +56,7 @@
     <div class="sheet-rule" aria-hidden="true"></div>
     <article class="prose">
 <h1 id="add-images">Add images</h1>
-<p><code>image(bytes, range, options?)</code> prepares a PNG, JPEG or GIF for a sheet&#39;s <code>images</code> list. It reads the type and the size from the bytes, so a bundle that never calls it does not carry it.</p>
+<p><code>image(bytes, range, options?)</code> prepares a PNG, JPEG or GIF for a sheet&#39;s <code>images</code> list. It reads the type and the size from the bytes and carries the drawing code with it, about 1.2 KB min+gzip on top of <code>ExcelWriter</code>, so a bundle that does not import it stays smaller.</p>
 <figure class="code"><figcaption><span class="code-name">logo.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> fs <span class="tk-k">from</span> <span class="tk-s">'node:fs'</span>;
 <span class="tk-k">import</span> { <span class="tk-t">ExcelWriter</span>, image } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
 

@@ -8,7 +8,7 @@ order: 4.5
 
 # Add images
 
-`image(bytes, range, options?)` prepares a PNG, JPEG or GIF for a sheet's `images` list. It reads the type and the size from the bytes, so a bundle that never calls it does not carry it.
+`image(bytes, range, options?)` prepares a PNG, JPEG or GIF for a sheet's `images` list. It reads the type and the size from the bytes and carries the drawing code with it, about 1.2 KB min+gzip on top of `ExcelWriter`, so a bundle that does not import it stays smaller.
 
 ```ts title="logo.ts" run=false
 import fs from 'node:fs';

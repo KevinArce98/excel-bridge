@@ -8,7 +8,7 @@ order: 4.5
 
 # Añade imágenes
 
-`image(bytes, range, options?)` prepara un PNG, JPEG o GIF para la lista `images` de una hoja. Lee el tipo y el tamaño de los bytes, así que un paquete que nunca la llama no la incluye.
+`image(bytes, range, options?)` prepara un PNG, JPEG o GIF para la lista `images` de una hoja. Lee el tipo y el tamaño de los bytes y lleva consigo el código de dibujo, unos 1.2 KB min+gzip sobre `ExcelWriter`, así que un paquete que no la importa queda más pequeño.
 
 ```ts title="logo.ts" run=false
 import fs from 'node:fs';

@@ -12,3 +12,17 @@ export const timingNoiseMs = 50;
 
 export const allowedGrowthMs = (baselineMs: number, growthFactor: number): number =>
   baselineMs * growthFactor + timingNoiseMs;
+
+export const fastestPairMs = (
+  small: () => void,
+  large: () => void,
+  attempts = 5
+): { smallMs: number; largeMs: number } => {
+  let smallMs = Infinity;
+  let largeMs = Infinity;
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    smallMs = Math.min(smallMs, fastestRunMs(small, 1));
+    largeMs = Math.min(largeMs, fastestRunMs(large, 1));
+  }
+  return { smallMs, largeMs };
+};
