@@ -97,7 +97,7 @@ const layout: ExcelData = {
 - Las tres funcionan en el [escritor de streaming](../streaming/) y en un [`Workbook`](../workbook/) mediante `setRowHeight`, `setRowHidden` y `setColumnHidden`.
 
 > [!LIMIT]
-> Los valores predeterminados de la hoja, como la altura de fila predeterminada, el ancho de columna predeterminado y los niveles de esquema, no se escriben ni se conservan.
+> La altura de fila predeterminada y el ancho de columna predeterminado no se escriben ni se conservan. Los niveles de esquema sí: consulta [Grupos de esquema](#grupos-de-esquema).
 
 ## Listas desplegables de filtro
 
@@ -149,3 +149,89 @@ Un vínculo también puede ser un objeto simple: `{ range: 'A2', url: 'https://�
 - **Aspecto:** la primera celda de cada vínculo recibe el color de hipervínculo de Excel (`#0563C1`) y un subrayado. Un `color` o un `underline` en el estilo propio de esa celda prevalece, cada uno por separado.
 - **URL permitidas:** `http:`, `https:` y `mailto:`, con los espacios y las comillas codificados en porcentaje. Cualquier otra cosa lanza un error, porque las exportaciones suelen llevar datos de usuarios y los vínculos `file:` o los controladores de protocolo personalizados no son seguros de abrir con un clic.
 - **Límites:** un vínculo por rango, 65,530 vínculos por hoja y 2,079 caracteres por dirección.
+
+## Grupos de esquema
+
+`rowOutlineLevels` y `columnOutlineLevels` asignan índices desde cero a un nivel de esquema del 1 al 7. Excel muestra los botones del grupo en el margen; combínalos con `hiddenRows` o `hiddenColumns` para escribir un grupo contraído.
+
+```ts title="outline.ts"
+import type { ExcelData } from 'excel-bridge';
+
+const outline: ExcelData = {
+  data: [['Region', 'Sales'], ['North', 10], ['South', 12], ['Total', 22]],
+  options: {
+    rowOutlineLevels: { 1: 1, 2: 1 },
+    columnOutlineLevels: { 1: 1 },
+  },
+};
+```
+
+## Vista de la hoja
+
+`view` define cómo se abre la hoja: `tabColor` (un color hexadecimal), `rightToLeft`, `showGridLines: false` y `zoom` (de 10 a 400).
+
+```ts title="view.ts"
+import type { ExcelData } from 'excel-bridge';
+
+const report: ExcelData = {
+  data: [['Summary']],
+  options: { view: { tabColor: '#1F6FEB', showGridLines: false, zoom: 90 } },
+};
+```
+
+## Impresión
+
+`pageSetup` guarda la configuración de impresión que Excel conserva por hoja.
+
+```ts title="print.ts"
+import type { ExcelData } from 'excel-bridge';
+
+const printable: ExcelData = {
+  data: [['Item', 'Qty'], ['Pens', 4]],
+  options: {
+    pageSetup: {
+      orientation: 'landscape',
+      paperSize: 'a4',
+      fitToWidth: 1,
+      fitToHeight: 0,
+      margins: { left: 0.5, right: 0.5 },
+      header: '&CQuarterly report',
+      footer: 'Page &P of &N',
+      printArea: 'A1:B40',
+      printTitleRows: '1:1',
+    },
+  },
+};
+```
+
+| Campo | Valor |
+| --- | --- |
+| `orientation` | `'portrait'` o `'landscape'`. |
+| `paperSize` | `'letter'`, `'tabloid'`, `'legal'`, `'a3'`, `'a4'`, `'a5'` o un código de papel de Excel del 1 al 118. |
+| `scale` | Del 10 al 400 por ciento. |
+| `fitToWidth`, `fitToHeight` | Páginas de ancho y de alto. `0` significa las que hagan falta. Definir cualquiera de los dos activa el ajuste a la página. |
+| `margins` | `left`, `right`, `top`, `bottom`, `header` y `footer` en pulgadas. Los lados que faltan usan los valores predeterminados de Excel. |
+| `horizontalCentered`, `verticalCentered`, `printGridLines` | `boolean`. |
+| `header`, `footer` | Códigos de encabezado de Excel como `&L`, `&C`, `&R`, `&P` y `&N`, hasta 255 caracteres. |
+| `printArea` | Un rango, o varios separados por comas. |
+| `printTitleRows`, `printTitleColumns` | Filas o columnas que se repiten en cada página, como `'1:2'` o `'A:B'`. |
+
+## Nombres definidos
+
+Pasa `definedNames` al constructor de `ExcelWriter`, o a `createExcelWorkbookStream`, para dar nombre a un rango o a una fórmula. Un nombre con `sheet` es local a esa hoja.
+
+```ts title="names.ts"
+import { ExcelWriter } from 'excel-bridge';
+
+const bytes = new ExcelWriter({
+  definedNames: [
+    { name: 'TaxRate', refersTo: 'Rates!$B$2' },
+    { name: 'Lines', refersTo: 'Invoice!$A$2:$D$40', sheet: 'Invoice' },
+  ],
+}).createWorkbookBuffer([
+  { data: [['Rate', 0.21]], options: { name: 'Rates' } },
+  { data: [['Item', 'Qty', 'Price', 'Total']], options: { name: 'Invoice' } },
+]);
+```
+
+Un nombre empieza con una letra, `_` o `\`, usa letras, dígitos, `_`, `.`, `\` y `?`, y no debe parecer una referencia de celda como `A1` o `R1C1`. Un nombre aparece una vez por ámbito, sin distinguir mayúsculas. `ParsedWorkbook.definedNames` devuelve los nombres que tiene un archivo; las áreas de impresión y los títulos de impresión vuelven en el `pageSetup` de cada hoja.

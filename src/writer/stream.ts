@@ -1,4 +1,4 @@
-import { Zip, ZipDeflate, strToU8 } from 'fflate';
+import { Zip, ZipDeflate, ZipPassThrough, strToU8 } from 'fflate';
 import { StyleManager } from '../core/style-manager';
 import {
   generateRowXml,
@@ -14,17 +14,39 @@ import {
   generateAutoFilterXml,
   generateHyperlinksXml,
   generateHyperlinkRelsXml,
+  generateDrawingXml,
+  drawingRelationshipIdFor,
   generateWorksheetStart,
   generateWorksheetEnd,
   sheetRelsPath,
   filterDatabaseNames,
 } from '../core/xml-templates';
-import { generateColsXml } from '../core/column-width';
+import { calculateColumnWidths, generateColsXml } from '../core/column-width';
+import {
+  drawingPath,
+  drawingRelsPath,
+  drawingTargetFor,
+  generateDrawingPartXml,
+  generateDrawingRelsXml,
+  imageContentTypes,
+  prepareDrawings,
+} from '../core/drawings';
+import type { SheetImage } from '../core/drawings';
+import {
+  generatePageXml,
+  generateSheetFormatPrXml,
+  generateSheetPrXml,
+  printDefinedNames,
+} from '../core/sheet-setup';
+import { userDefinedNames } from '../core/defined-names';
 import { validateSheetNames } from '../core/sheet-name';
 import { prepareLayout } from '../core/sheet-layout';
 import { prepareHyperlinks, withHyperlinkStyles } from '../core/hyperlinks';
+import { invalidInput } from '../core/errors';
 import { AutoFilter, CellValue, CellStyle, Hyperlink, SheetLayout } from '../core/types';
 import type { ExcelWriterOptions } from './index';
+
+const ROW_BATCH_CHARACTERS = 65_536;
 
 export interface StreamingSheetInput extends SheetLayout {
   name?: string;
@@ -33,7 +55,54 @@ export interface StreamingSheetInput extends SheetLayout {
   mergeCells?: string[];
   autoFilter?: AutoFilter;
   hyperlinks?: Hyperlink[];
+  images?: SheetImage[];
+  autoWidth?: boolean;
+  autoWidthRows?: number;
 }
+
+const DEFAULT_AUTO_WIDTH_ROWS = 1000;
+
+type RowSource = StreamingSheetInput['rows'];
+
+const rowIterator = (rows: RowSource): Iterator<CellValue[]> | AsyncIterator<CellValue[]> =>
+  Symbol.asyncIterator in rows
+    ? (rows as AsyncIterable<CellValue[]>)[Symbol.asyncIterator]()
+    : (rows as Iterable<CellValue[]>)[Symbol.iterator]();
+
+const takeRows = async (
+  iterator: Iterator<CellValue[]> | AsyncIterator<CellValue[]>,
+  count: number
+): Promise<CellValue[][]> => {
+  const taken: CellValue[][] = [];
+  while (taken.length < count) {
+    const next = await iterator.next();
+    if (next.done) break;
+    taken.push(next.value);
+  }
+  return taken;
+};
+
+async function* sampleThenRest(
+  sample: CellValue[][],
+  iterator: Iterator<CellValue[]> | AsyncIterator<CellValue[]>
+): AsyncGenerator<CellValue[]> {
+  try {
+    yield* sample;
+    for (let next = await iterator.next(); !next.done; next = await iterator.next()) {
+      yield next.value;
+    }
+  } finally {
+    await iterator.return?.();
+  }
+}
+
+const autoWidthRowCount = (sheet: StreamingSheetInput): number => {
+  const count = sheet.autoWidthRows ?? DEFAULT_AUTO_WIDTH_ROWS;
+  if (!Number.isInteger(count) || count < 1) {
+    throw invalidInput(`autoWidthRows ${count} must be a whole number above 0`);
+  }
+  return count;
+};
 
 const hasFrozenSplit = (freezePane?: { row?: number; col?: number }): boolean =>
   !!freezePane && ((freezePane.row ?? 0) > 0 || (freezePane.col ?? 0) > 0);
@@ -54,10 +123,17 @@ export async function* createExcelWorkbookStream(
   validateStyles(sheets);
   const sheetLinks = sheets.map(sheet => prepareHyperlinks(sheet.hyperlinks));
   const layouts = sheets.map(prepareLayout);
-  const definedNames = filterDatabaseNames(
-    sheetNames,
-    sheets.map(sheet => sheet.autoFilter)
-  );
+  const definedNames = [
+    ...filterDatabaseNames(
+      sheetNames,
+      sheets.map(sheet => sheet.autoFilter)
+    ),
+    ...printDefinedNames(
+      sheetNames,
+      sheets.map(sheet => sheet.pageSetup)
+    ),
+    ...userDefinedNames(options.definedNames, sheetNames),
+  ];
   const styleManager = new StyleManager();
   const pending: Uint8Array[] = [];
 
@@ -78,7 +154,21 @@ export async function* createExcelWorkbookStream(
     entry.push(strToU8(content), true);
   };
 
-  addStaticEntry('[Content_Types].xml', generateContentTypesXml(sheets.length, false));
+  const drawings = prepareDrawings(sheets.map(sheet => sheet.images));
+  addStaticEntry(
+    '[Content_Types].xml',
+    generateContentTypesXml(sheets.length, false, imageContentTypes(drawings))
+  );
+  for (const drawing of drawings) {
+    if (!drawing) continue;
+    addStaticEntry(drawingPath(drawing), generateDrawingPartXml(drawing));
+    addStaticEntry(drawingRelsPath(drawing), generateDrawingRelsXml(drawing));
+    drawing.images.forEach((entry, index) => {
+      const media = new ZipPassThrough(drawing.mediaPaths[index]);
+      zip.add(media);
+      media.push(entry.data, true);
+    });
+  }
   addStaticEntry('_rels/.rels', generateRootRelsXml());
   addStaticEntry('xl/_rels/workbook.xml.rels', generateWorkbookRelsXml(sheets.length, false));
   addStaticEntry('xl/workbook.xml', generateWorkbookXml(sheetNames, definedNames));
@@ -92,17 +182,32 @@ export async function* createExcelWorkbookStream(
     const entry = new ZipDeflate(`xl/worksheets/sheet${sheetIndex + 1}.xml`, { level: 6 });
     zip.add(entry);
 
+    const iterator = rowIterator(sheet.rows);
+    const sample = sheet.autoWidth ? await takeRows(iterator, autoWidthRowCount(sheet)) : [];
+    const columnWidths =
+      sheet.columnWidths ?? (sheet.autoWidth ? calculateColumnWidths(sample) : []);
+
     const worksheetStart = generateWorksheetStart(
-      hasFrozenSplit(sheet.freezePane) ? generateSheetViewsXml(sheet.freezePane) : '',
-      generateColsXml(sheet.columnWidths ?? [], layout),
-      links
+      generateSheetViewsXml(
+        hasFrozenSplit(sheet.freezePane) ? sheet.freezePane : undefined,
+        sheet.view
+      ),
+      generateColsXml(columnWidths, layout),
+      links,
+      {
+        sheetPr: generateSheetPrXml(sheet.view, sheet.pageSetup),
+        usesRelationships: drawings[sheetIndex] !== undefined,
+        sheetFormatPr: generateSheetFormatPrXml(sheet.rowOutlineLevels, sheet.columnOutlineLevels),
+      }
     );
+    const pageXml = generatePageXml(sheet.pageSetup);
     entry.push(strToU8(worksheetStart), false);
     yield* drain();
 
+    let batch = '';
     let rowIndex = 0;
-    for await (const row of sheet.rows) {
-      const rowXml = generateRowXml(
+    for await (const row of sampleThenRest(sample, iterator)) {
+      batch += generateRowXml(
         row,
         rowIndex,
         styles,
@@ -110,13 +215,16 @@ export async function* createExcelWorkbookStream(
         undefined,
         layout.rowAttributes(rowIndex)
       );
-      entry.push(strToU8(rowXml), false);
-      yield* drain();
       rowIndex++;
+      if (batch.length >= ROW_BATCH_CHARACTERS) {
+        entry.push(strToU8(batch), false);
+        batch = '';
+        yield* drain();
+      }
     }
 
     for (const layoutRow of layout.rows.filter(index => index >= rowIndex)) {
-      const rowXml = generateRowXml(
+      batch += generateRowXml(
         [],
         layoutRow,
         styles,
@@ -124,7 +232,9 @@ export async function* createExcelWorkbookStream(
         undefined,
         layout.rowAttributes(layoutRow)
       );
-      entry.push(strToU8(rowXml), false);
+    }
+    if (batch) {
+      entry.push(strToU8(batch), false);
       yield* drain();
     }
 
@@ -133,11 +243,14 @@ export async function* createExcelWorkbookStream(
       generateMergeCellsXml(sheet.mergeCells),
       '',
       '',
-      generateHyperlinksXml(links)
+      generateHyperlinksXml(links),
+      pageXml,
+      generateDrawingXml(drawings[sheetIndex] && drawingRelationshipIdFor(links))
     );
     entry.push(strToU8(worksheetEnd), true);
 
-    const rels = generateHyperlinkRelsXml(links);
+    const drawing = drawings[sheetIndex];
+    const rels = generateHyperlinkRelsXml(links, drawingTargetFor(drawing));
     if (rels) {
       addStaticEntry(sheetRelsPath(sheetIndex + 1), rels);
     }

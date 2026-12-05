@@ -128,12 +128,58 @@ export interface InternalHyperlink {
 
 export type Hyperlink = ExternalHyperlink | InternalHyperlink;
 
+export interface SheetView {
+  tabColor?: string;
+  rightToLeft?: boolean;
+  showGridLines?: boolean;
+  zoom?: number;
+}
+
+export interface PageMargins {
+  left?: number;
+  right?: number;
+  top?: number;
+  bottom?: number;
+  header?: number;
+  footer?: number;
+}
+
+export type PaperSize = 'letter' | 'tabloid' | 'legal' | 'a3' | 'a4' | 'a5' | number;
+
+export interface PageSetup {
+  orientation?: 'portrait' | 'landscape';
+  paperSize?: PaperSize;
+  scale?: number;
+  fitToWidth?: number;
+  fitToHeight?: number;
+  margins?: PageMargins;
+  horizontalCentered?: boolean;
+  verticalCentered?: boolean;
+  printGridLines?: boolean;
+  header?: string;
+  footer?: string;
+  printArea?: string;
+  printTitleRows?: string;
+  printTitleColumns?: string;
+}
+
+export interface DefinedNameInput {
+  name: string;
+  refersTo: string;
+  sheet?: string;
+  hidden?: boolean;
+}
+
 export interface SheetLayout {
   freezePane?: { row?: number; col?: number };
   columnWidths?: number[];
   rowHeights?: Record<number, number>;
   hiddenRows?: number[];
   hiddenColumns?: number[];
+  rowOutlineLevels?: Record<number, number>;
+  columnOutlineLevels?: Record<number, number>;
+  view?: SheetView;
+  pageSetup?: PageSetup;
 }
 
 export interface CellStyle<Border extends CellBorder = CellBorder> {

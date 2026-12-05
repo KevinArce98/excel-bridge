@@ -8,10 +8,19 @@
 <link rel="canonical" href="https://kevinarce98.github.io/excel-bridge/es/guide/workbook/" />
 <link rel="alternate" hreflang="en" href="https://kevinarce98.github.io/excel-bridge/guide/workbook/" />
 <link rel="alternate" hreflang="es" href="https://kevinarce98.github.io/excel-bridge/es/guide/workbook/" />
+<link rel="alternate" hreflang="x-default" href="https://kevinarce98.github.io/excel-bridge/guide/workbook/" />
 <meta property="og:type" content="article" />
 <meta property="og:title" content="Edita un libro | excel-bridge docs" />
 <meta property="og:description" content="Crea un libro con Workbook, o carga uno, cambia celdas, estilos y diseño, y guárdalo de nuevo." />
 <meta property="og:url" content="https://kevinarce98.github.io/excel-bridge/es/guide/workbook/" />
+<meta property="og:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="excel-bridge, el kit ligero de Excel para TypeScript" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Edita un libro | excel-bridge docs" />
+<meta name="twitter:description" content="Crea un libro con Workbook, o carga uno, cambia celdas, estilos y diseño, y guárdalo de nuevo." />
+<meta name="twitter:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
 <meta name="theme-color" content="#0f172a" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B2336'/%3E%3Crect x='5' y='6' width='22' height='6' rx='2' fill='%2322C55E'/%3E%3Crect x='5' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='5' y='22' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='22' width='9' height='4' rx='1.5' fill='%2322C55E' fill-opacity='0.5'/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -38,8 +47,9 @@
     <details class="rail-fold" open>
       <summary>Contenido</summary>
       <section><p class="rail-group">Inicio</p><ul><li><a href="../../../es/getting-started/">Primeros pasos</a></li></ul></section>
-<section><p class="rail-group">Guía</p><ul><li><a href="../../../es/guide/values/">Escribe valores y fórmulas</a></li><li><a href="../../../es/guide/styling/">Da estilo a las celdas</a></li><li><a href="../../../es/guide/layout/">Define el diseño de las hojas</a></li><li><a href="../../../es/guide/rules/">Agrega reglas</a></li><li><a href="../../../es/guide/reading/">Lee un libro</a></li><li><a href="../../../es/guide/objects/">Filas como objetos</a></li><li><a href="../../../es/guide/workbook/" aria-current="page">Edita un libro</a></li><li><a href="../../../es/guide/streaming/">Exporta archivos grandes con streaming</a></li><li><a href="../../../es/guide/errors/">Maneja errores y límites</a></li></ul></section>
-<section><p class="rail-group">Referencia</p><ul><li><a href="../../../es/api/">Referencia de la API</a></li><li><a href="../../../es/performance/">Rendimiento y tamaño</a></li><li><a href="../../../es/limitations/">Límites y alternativas</a></li><li><a href="../../../es/upgrading/">Actualización</a></li><li><a href="../../../es/security/">Seguridad</a></li></ul></section>
+<section><p class="rail-group">Guía</p><ul><li><a href="../../../es/guide/values/">Escribe valores y fórmulas</a></li><li><a href="../../../es/guide/styling/">Da estilo a las celdas</a></li><li><a href="../../../es/guide/layout/">Define el diseño de las hojas</a></li><li><a href="../../../es/guide/rules/">Agrega reglas</a></li><li><a href="../../../es/guide/images/">Añade imágenes</a></li><li><a href="../../../es/guide/reading/">Lee un libro</a></li><li><a href="../../../es/guide/objects/">Filas como objetos</a></li><li><a href="../../../es/guide/import-export/">Importa y exporta</a></li><li><a href="../../../es/guide/workbook/" aria-current="page">Edita un libro</a></li><li><a href="../../../es/guide/templates/">Rellena una plantilla</a></li><li><a href="../../../es/guide/streaming/">Exporta archivos grandes con streaming</a></li><li><a href="../../../es/guide/errors/">Maneja errores y límites</a></li><li><a href="../../../es/guide/recipes/">Recetas por framework</a></li></ul></section>
+<section><p class="rail-group">Referencia</p><ul><li><a href="../../../es/api/">Referencia de la API</a></li><li><a href="../../../es/performance/">Rendimiento y tamaño</a></li><li><a href="../../../es/limitations/">Límites y alternativas</a></li><li><a href="../../../es/upgrading/">Actualización</a></li><li><a href="../../../es/security/">Seguridad</a></li><li><a href="../../../es/faq/">Preguntas frecuentes</a></li></ul></section>
+<section><p class="rail-group">Migrar</p><ul><li><a href="../../../es/migrate/exceljs/">Migra desde ExcelJS</a></li><li><a href="../../../es/migrate/sheetjs/">Migra desde SheetJS</a></li><li><a href="../../../es/migrate/write-excel-file/">Migra desde write-excel-file</a></li></ul></section>
     </details>
   </nav>
   <main id="content" class="sheet">
@@ -69,9 +79,10 @@ existing.setCellValue('<span class="tk-t">Sales</span>', <span class="tk-n">1</s
 <div class="table-scroll" role="region" tabindex="0" aria-label="Métodos"><table><thead><tr><th scope="col">Área</th><th scope="col">Métodos</th></tr></thead><tbody>
 <tr><td data-label="Área">Hojas</td><td data-label="Métodos"><code>addSheet</code>, <code>renameSheet</code>, <code>removeSheet</code>, <code>getSheetNames</code>, <code>getSheetData</code>, <code>getSheetState</code>, <code>setSheetState</code></td></tr>
 <tr><td data-label="Área">Celdas</td><td data-label="Métodos"><code>getCellValue</code>, <code>setCellValue</code>, <code>getCellStyle</code>, <code>setCellStyle</code></td></tr>
-<tr><td data-label="Área">Diseño</td><td data-label="Métodos"><code>setMergeCells</code>, <code>setFreezePane</code>, <code>setColumnWidths</code>, <code>setAutoWidth</code>, <code>setRowHeight</code>/<code>getRowHeight</code>, <code>setRowHidden</code>/<code>isRowHidden</code>, <code>setColumnHidden</code>/<code>isColumnHidden</code></td></tr>
+<tr><td data-label="Área">Diseño</td><td data-label="Métodos"><code>setMergeCells</code>, <code>setFreezePane</code>, <code>setColumnWidths</code>, <code>setAutoWidth</code>, <code>setRowHeight</code>/<code>getRowHeight</code>, <code>setRowHidden</code>/<code>isRowHidden</code>, <code>setColumnHidden</code>/<code>isColumnHidden</code>, <code>setRowOutlineLevel</code>/<code>getRowOutlineLevel</code>, <code>setColumnOutlineLevel</code>/<code>getColumnOutlineLevel</code></td></tr>
+<tr><td data-label="Área">Vista e impresión</td><td data-label="Métodos"><code>setSheetView</code>/<code>getSheetView</code>, <code>setPageSetup</code>/<code>getPageSetup</code></td></tr>
 <tr><td data-label="Área">Reglas y vínculos</td><td data-label="Métodos"><code>addValidation</code>, <code>addConditionalFormat</code>, <code>setAutoFilter</code>, <code>getAutoFilter</code>, <code>removeAutoFilter</code>, <code>setHyperlink</code>, <code>getHyperlinks</code>, <code>removeHyperlink</code></td></tr>
-<tr><td data-label="Área">Documento</td><td data-label="Métodos"><code>getMetadata</code>, <code>setMetadata</code></td></tr>
+<tr><td data-label="Área">Documento</td><td data-label="Métodos"><code>getMetadata</code>, <code>setMetadata</code>, <code>setDefinedName</code>, <code>getDefinedNames</code>, <code>removeDefinedName</code></td></tr>
 <tr><td data-label="Área">Salida</td><td data-label="Métodos"><code>toBuffer</code>, <code>toBlob</code></td></tr>
 </tbody></table></div>
 <h2 id="que-obtienes-de-un-archivo-cargado">Qué obtienes de un archivo cargado<a class="anchor" href="#que-obtienes-de-un-archivo-cargado" aria-label="Qué obtienes de un archivo cargado">#</a></h2>
@@ -86,10 +97,11 @@ existing.setCellValue('<span class="tk-t">Sales</span>', <span class="tk-n">1</s
 <li>los bordes por lado, las alturas de fila, las filas ocultas y las columnas ocultas</li>
 <li>las validaciones de datos, las reglas de formato condicional, los rangos de autofiltro, los hipervínculos y la visibilidad de las hojas</li>
 <li>las fórmulas con sus resultados guardados y los siete valores de error clásicos</li>
+<li>los niveles de esquema, la vista de la hoja (color de pestaña, derecha a izquierda, líneas de cuadrícula, zoom), la configuración de página con área y títulos de impresión, y los nombres definidos</li>
 </ul>
 <h2 id="que-cambia-o-descarta">Qué cambia o descarta<a class="anchor" href="#que-cambia-o-descarta" aria-label="Qué cambia o descarta">#</a></h2>
 <ul>
-<li>Imágenes, gráficos, comentarios, tablas de Excel, tablas dinámicas, nombres definidos, configuración de impresión, temas y macros.</li>
+<li>Imágenes, gráficos, comentarios, tablas de Excel, tablas dinámicas, temas y macros. Usa <a href="../templates/">plantillas</a> para conservarlos.</li>
 <li>Los criterios de filtro y el estado de ordenación definidos en Excel. Las filas ocultas por un filtro siguen ocultas, y <code>removeAutoFilter</code> muestra las filas bajo el rango eliminado.</li>
 <li>Los vínculos que el escritor no acepta (todo excepto <code>http:</code>, <code>https:</code>, <code>mailto:</code> o una ubicación dentro del libro) y las validaciones de un tipo que el lector no conoce. <code>ExcelReader</code> sigue devolviendo los vínculos.</li>
 <li>Los mensajes de entrada y de error de la validación, el estilo de error (detener, advertencia, información) y los interruptores de &quot;mostrar mensaje&quot;. Toda regla guardada se escribe para mostrar ambos mensajes y para rechazar las entradas incorrectas.</li>
@@ -98,8 +110,9 @@ existing.setCellValue('<span class="tk-t">Sales</span>', <span class="tk-n">1</s
 <li>Los colores de tema e indexados, y los formatos de número integrados como <code>0%</code>. Solo se leen los colores RGB, los formatos de número personalizados y los formatos integrados de fecha y hora, y los colores de borde de tema o indexados pasan a ser negros.</li>
 <li>Los bordes diagonales, el texto enriquecido (se aplana) y los paneles divididos (se descartan).</li>
 <li>Las reglas de formato condicional distintas de <code>cellIs</code>, <code>expression</code> y <code>colorScale</code>.</li>
-<li>Los valores predeterminados de la hoja (<code>&lt;sheetFormatPr&gt;</code>: altura de fila y ancho de columna predeterminados, niveles de esquema). Un grupo de esquema contraído sigue oculto, pero pierde sus botones.</li>
-<li>Los seguidores de una fórmula compartida, que se leen sin su fórmula.</li>
+<li>La altura de fila y el ancho de columna predeterminados.</li>
+<li>Una fórmula compartida, que se guarda como una fórmula normal por celda.</li>
+<li>La fórmula de un nombre definido se conserva como texto: renombrar una hoja actualiza el ámbito de sus nombres locales, pero no los nombres de hoja dentro de las fórmulas.</li>
 <li>Una fórmula almacenada cuyo texto empieza con <code>=</code>. Excel no escribe una, pero un archivo hecho por 1.x a partir de una cadena como <code>=== Summary ===</code> la tiene. <code>Workbook</code> la guarda sin ese primer <code>=</code>, y una fórmula que es solo <code>=</code> hace que <code>toBuffer</code> lance un error.</li>
 </ul>
 <p>Una columna guardada con ancho 0 sigue teniendo ancho 0 cuando la muestras con <code>setColumnHidden</code>. Define también su ancho.</p>
@@ -107,7 +120,7 @@ existing.setCellValue('<span class="tk-t">Sales</span>', <span class="tk-n">1</s
 </aside>
 
     </article>
-    <nav class="stubs" aria-label="Anterior y siguiente"><a class="stub stub-prev" href="../../../es/guide/objects/"><span class="field-caption">Anterior</span><span class="stub-title">Filas como objetos</span></a><a class="stub stub-next" href="../../../es/guide/streaming/"><span class="field-caption">Siguiente</span><span class="stub-title">Exporta archivos grandes con streaming</span></a></nav>
+    <nav class="stubs" aria-label="Anterior y siguiente"><a class="stub stub-prev" href="../../../es/guide/import-export/"><span class="field-caption">Anterior</span><span class="stub-title">Importa y exporta</span></a><a class="stub stub-next" href="../../../es/guide/templates/"><span class="field-caption">Siguiente</span><span class="stub-title">Rellena una plantilla</span></a></nav>
     <p class="doc-foot"><a href="https://github.com/KevinArce98/excel-bridge/edit/main/docs-src/es/guide/workbook.md" rel="noopener">Editar esta página</a> · Licencia MIT · Microsoft Excel es una marca de Microsoft; este proyecto no está afiliado a Microsoft.</p>
   </main>
   <aside class="toc" aria-label="En esta página">

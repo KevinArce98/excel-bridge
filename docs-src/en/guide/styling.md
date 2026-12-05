@@ -125,3 +125,23 @@ const report: ExcelData = {
 ## Conditional formatting without a style per cell
 
 Highlight cells by value or formula, or with a colour scale, using [rules](../rules/) instead of one style per cell.
+
+## Number format presets
+
+`NUMBER_FORMATS` holds common format codes, and `currencyFormat` builds a currency code with a negative part. Both are plain strings for `numberFormat`, and a bundler drops them when you do not import them.
+
+```ts title="formats.ts"
+import { NUMBER_FORMATS, currencyFormat } from 'excel-bridge';
+import type { ExcelData } from 'excel-bridge';
+
+const totals: ExcelData = {
+  data: [[1250.5, 0.21, 1250.5]],
+  styles: {
+    '0-0': { numberFormat: NUMBER_FORMATS.thousandsDecimal },
+    '0-1': { numberFormat: NUMBER_FORMATS.percent },
+    '0-2': { numberFormat: currencyFormat('€', { symbolAfter: true, negativeInParentheses: true }) },
+  },
+};
+```
+
+The presets are `integer`, `decimal`, `thousands`, `thousandsDecimal`, `percent`, `percentDecimal`, `scientific`, `date`, `dateTime`, `time`, `duration` and `text`. `currencyFormat(symbol, { decimals?, symbolAfter?, negativeInParentheses? })` takes 0 to 10 decimals, 2 by default.

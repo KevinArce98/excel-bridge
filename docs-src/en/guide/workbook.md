@@ -39,9 +39,10 @@ Rows and columns are zero-based, and sheets are addressed by name.
 | --- | --- |
 | Sheets | `addSheet`, `renameSheet`, `removeSheet`, `getSheetNames`, `getSheetData`, `getSheetState`, `setSheetState` |
 | Cells | `getCellValue`, `setCellValue`, `getCellStyle`, `setCellStyle` |
-| Layout | `setMergeCells`, `setFreezePane`, `setColumnWidths`, `setAutoWidth`, `setRowHeight`/`getRowHeight`, `setRowHidden`/`isRowHidden`, `setColumnHidden`/`isColumnHidden` |
+| Layout | `setMergeCells`, `setFreezePane`, `setColumnWidths`, `setAutoWidth`, `setRowHeight`/`getRowHeight`, `setRowHidden`/`isRowHidden`, `setColumnHidden`/`isColumnHidden`, `setRowOutlineLevel`/`getRowOutlineLevel`, `setColumnOutlineLevel`/`getColumnOutlineLevel` |
+| View and print | `setSheetView`/`getSheetView`, `setPageSetup`/`getPageSetup` |
 | Rules and links | `addValidation`, `addConditionalFormat`, `setAutoFilter`, `getAutoFilter`, `removeAutoFilter`, `setHyperlink`, `getHyperlinks`, `removeHyperlink` |
-| Document | `getMetadata`, `setMetadata` |
+| Document | `getMetadata`, `setMetadata`, `setDefinedName`, `getDefinedNames`, `removeDefinedName` |
 | Output | `toBuffer`, `toBlob` |
 
 ## What you get back from a loaded file
@@ -61,10 +62,11 @@ Rows and columns are zero-based, and sheets are addressed by name.
 - per-side borders, row heights, hidden rows and hidden columns
 - data validations, conditional formatting rules, autofilter ranges, hyperlinks and sheet visibility
 - formulas with their stored results, and the seven classic error values
+- outline levels, the sheet view (tab colour, right-to-left, gridlines, zoom), page setup with print area and print titles, and defined names
 
 ## What it changes or drops
 
-- Images, charts, comments, Excel tables, pivot tables, defined names, print setup, themes and macros.
+- Images, charts, comments, Excel tables, pivot tables, themes and macros. Use [templates](../templates/) to keep them.
 - Filter criteria and sort state set in Excel. Rows hidden by a filter stay hidden, and `removeAutoFilter` shows the rows under the removed range.
 - Links the writer does not accept (anything but `http:`, `https:`, `mailto:` or a location in the workbook), and validations of a type the reader does not know. `ExcelReader` still returns the links.
 - Validation input and error messages, the error style (stop, warning, information) and the "show message" switches. Every saved rule is written to show both messages and to reject bad entries.
@@ -73,8 +75,9 @@ Rows and columns are zero-based, and sheets are addressed by name.
 - Theme and indexed colours, and built-in number formats such as `0%`. Only RGB colours, custom number formats and the built-in date and time formats are read, and theme or indexed border colours become black.
 - Diagonal borders, rich text (flattened) and split panes (dropped).
 - Conditional formatting rules other than `cellIs`, `expression` and `colorScale`.
-- Sheet defaults (`<sheetFormatPr>`: default row height and column width, outline levels). A collapsed outline group stays hidden but loses its buttons.
-- Shared-formula followers, which are read without their formula.
+- The default row height and column width.
+- A shared formula, which is saved as one ordinary formula per cell.
+- A defined name's formula is kept as text: renaming a sheet updates the scope of its local names but not the sheet names inside the formulas.
 - A stored formula whose text starts with `=`. Excel does not write one, but a file made by 1.x from a string such as `=== Summary ===` has one. `Workbook` saves it without that first `=`, and a formula that is only `=` makes `toBuffer` throw.
 
 A column stored with width 0 stays 0 wide when you unhide it with `setColumnHidden`. Set its width as well.

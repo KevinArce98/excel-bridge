@@ -152,6 +152,7 @@ export class StyleManager {
   private dxfs: Table = new Map();
   private cellXfs: Table = new Map();
   private styleIds: Map<string, number> = new Map();
+  private idsByStyleObject: WeakMap<CellStyle, number> = new WeakMap();
 
   constructor() {
     intern(this.fonts, fontXml({}));
@@ -162,12 +163,16 @@ export class StyleManager {
   }
 
   getStyleId(style: CellStyle): number {
+    const cacheable = typeof style === 'object' && style !== null;
+    const known = cacheable ? this.idsByStyleObject.get(style) : undefined;
+    if (known !== undefined) return known;
     const key = styleKey(style);
     let id = this.styleIds.get(key);
     if (id === undefined) {
       id = this.registerStyle(style);
       this.styleIds.set(key, id);
     }
+    if (cacheable) this.idsByStyleObject.set(style, id);
     return id;
   }
 

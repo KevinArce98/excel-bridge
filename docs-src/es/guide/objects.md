@@ -94,7 +94,7 @@ const typed = sheetToObjects<Line>(workbook.sheets[0], {
 `headerRow` es el índice base cero de la fila de encabezado y su valor predeterminado es `0`. Pasa `headerRow: null` cuando la hoja no tiene encabezado, y dale a cada columna un índice `column`.
 
 > [!NOTE]
-> Esto solo lee valores. No los valida. Para importaciones validadas con un esquema y con listas de errores, read-excel-file está pensado para eso.
+> Esto solo lee valores. No los valida. Para importaciones con tipo y una lista de errores fila por fila, usa [`readSheetWithSchema`](../import-export/).
 
 ## Objetos en streaming
 

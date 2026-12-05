@@ -97,7 +97,7 @@ const layout: ExcelData = {
 - All three work in the [streaming writer](../streaming/) and on a [`Workbook`](../workbook/) through `setRowHeight`, `setRowHidden` and `setColumnHidden`.
 
 > [!LIMIT]
-> Sheet defaults, such as the default row height, the default column width and outline levels, are not written or kept.
+> The default row height and the default column width are not written or kept. Outline levels are: see [Outline groups](#outline-groups).
 
 ## Filter dropdowns
 
@@ -149,3 +149,89 @@ A link is also a plain object: `{ range: 'A2', url: 'https://…' }` or `{ range
 - **Look:** the first cell of each link gets Excel's hyperlink colour (`#0563C1`) and an underline. A `color` or `underline` in that cell's own style wins, each on its own.
 - **Allowed URLs:** `http:`, `https:` and `mailto:`, with spaces and quotes percent-encoded. Anything else throws, because exports often carry user data and `file:` links or custom protocol handlers are not safe to click.
 - **Limits:** one link per range, 65,530 links per sheet and 2,079 characters per address.
+
+## Outline groups
+
+`rowOutlineLevels` and `columnOutlineLevels` map zero-based indexes to an outline level from 1 to 7. Excel shows the group buttons in the margin; combine them with `hiddenRows` or `hiddenColumns` to write a collapsed group.
+
+```ts title="outline.ts"
+import type { ExcelData } from 'excel-bridge';
+
+const outline: ExcelData = {
+  data: [['Region', 'Sales'], ['North', 10], ['South', 12], ['Total', 22]],
+  options: {
+    rowOutlineLevels: { 1: 1, 2: 1 },
+    columnOutlineLevels: { 1: 1 },
+  },
+};
+```
+
+## Sheet view
+
+`view` sets how the sheet opens: `tabColor` (a hex colour), `rightToLeft`, `showGridLines: false` and `zoom` (10 to 400).
+
+```ts title="view.ts"
+import type { ExcelData } from 'excel-bridge';
+
+const report: ExcelData = {
+  data: [['Summary']],
+  options: { view: { tabColor: '#1F6FEB', showGridLines: false, zoom: 90 } },
+};
+```
+
+## Printing
+
+`pageSetup` holds the print settings Excel keeps per sheet.
+
+```ts title="print.ts"
+import type { ExcelData } from 'excel-bridge';
+
+const printable: ExcelData = {
+  data: [['Item', 'Qty'], ['Pens', 4]],
+  options: {
+    pageSetup: {
+      orientation: 'landscape',
+      paperSize: 'a4',
+      fitToWidth: 1,
+      fitToHeight: 0,
+      margins: { left: 0.5, right: 0.5 },
+      header: '&CQuarterly report',
+      footer: 'Page &P of &N',
+      printArea: 'A1:B40',
+      printTitleRows: '1:1',
+    },
+  },
+};
+```
+
+| Field | Value |
+| --- | --- |
+| `orientation` | `'portrait'` or `'landscape'`. |
+| `paperSize` | `'letter'`, `'tabloid'`, `'legal'`, `'a3'`, `'a4'`, `'a5'` or an Excel paper code from 1 to 118. |
+| `scale` | 10 to 400 percent. |
+| `fitToWidth`, `fitToHeight` | Pages wide and tall. `0` means as many as needed. Setting either turns on fit to page. |
+| `margins` | `left`, `right`, `top`, `bottom`, `header` and `footer` in inches. Missing sides use Excel's defaults. |
+| `horizontalCentered`, `verticalCentered`, `printGridLines` | `boolean`. |
+| `header`, `footer` | Excel header codes such as `&L`, `&C`, `&R`, `&P` and `&N`, up to 255 characters. |
+| `printArea` | A range, or several separated by commas. |
+| `printTitleRows`, `printTitleColumns` | Rows or columns to repeat on every page, such as `'1:2'` or `'A:B'`. |
+
+## Defined names
+
+Pass `definedNames` to the `ExcelWriter` constructor, or to `createExcelWorkbookStream`, to name a range or a formula. A name with `sheet` is local to that sheet.
+
+```ts title="names.ts"
+import { ExcelWriter } from 'excel-bridge';
+
+const bytes = new ExcelWriter({
+  definedNames: [
+    { name: 'TaxRate', refersTo: 'Rates!$B$2' },
+    { name: 'Lines', refersTo: 'Invoice!$A$2:$D$40', sheet: 'Invoice' },
+  ],
+}).createWorkbookBuffer([
+  { data: [['Rate', 0.21]], options: { name: 'Rates' } },
+  { data: [['Item', 'Qty', 'Price', 'Total']], options: { name: 'Invoice' } },
+]);
+```
+
+A name starts with a letter, `_` or `\`, uses letters, digits, `_`, `.`, `\` and `?`, and must not look like a cell reference such as `A1` or `R1C1`. A name appears once per scope, case-insensitively. `ParsedWorkbook.definedNames` returns the names a file has; print areas and print titles come back in each sheet's `pageSetup` instead.

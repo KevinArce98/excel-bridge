@@ -16,6 +16,7 @@ import { isExcelErrorValue, splitCell } from './cells';
 import { indexToColumnLetter, parseRange, formatRange, quoteSheetName } from './cell-ref';
 import type { CellRange } from './cell-ref';
 import { normalizeSqref } from './sqref';
+import { DRAWING_RELATIONSHIP } from './drawings';
 import { RULE_OPERATORS, VALIDATION_TYPES, checkName } from './rule-names';
 import { PreparedHyperlink, withHyperlinkStyles } from './hyperlinks';
 import {
@@ -29,7 +30,14 @@ import {
   Hyperlink,
   SheetLayout,
   SheetState,
+  SheetView,
 } from './types';
+import {
+  generatePageXml,
+  generateSheetFormatPrXml,
+  generateSheetPrXml,
+  sheetViewAttributes,
+} from './sheet-setup';
 
 export type { CellValidation, CellStyle } from './types';
 
@@ -40,7 +48,11 @@ export interface SheetGenerationOptions extends SheetLayout {
   sharedStrings?: Map<string, number>;
   autoFilter?: AutoFilter;
   hyperlinks?: Hyperlink[];
+  drawingRelationshipId?: string;
 }
+
+export const generateDrawingXml = (relationshipId?: string): string =>
+  relationshipId ? `\n  <drawing r:id="${relationshipId}"/>` : '';
 
 export interface DefinedName {
   name: string;
@@ -194,14 +206,18 @@ export const generateRowXml = (
   return rowXml;
 };
 
-export const generateSheetViewsXml = (freezePane?: { row?: number; col?: number }): string => {
-  if (!freezePane) return '';
+export const generateSheetViewsXml = (
+  freezePane?: { row?: number; col?: number },
+  view?: SheetView
+): string => {
+  const viewAttributes = sheetViewAttributes(view);
+  if (!freezePane && !viewAttributes) return '';
 
-  const { row = 0, col = 0 } = freezePane;
+  const { row = 0, col = 0 } = freezePane ?? {};
   validateRowIndex(row);
   validateColIndex(col);
   let sheetViewsXml = `  <sheetViews>
-    <sheetView workbookViewId="0">`;
+    <sheetView workbookViewId="0"${viewAttributes}>`;
 
   if (row > 0 || col > 0) {
     const topLeftCell = `${indexToColumnLetter(col)}${row + 1}`;
@@ -269,14 +285,24 @@ export const generateHyperlinksXml = (links: PreparedHyperlink[]): string => {
   return `\n  <hyperlinks>${items}\n  </hyperlinks>`;
 };
 
-export const generateHyperlinkRelsXml = (links: PreparedHyperlink[]): string => {
-  const relationships = links
-    .map(link =>
-      link.rId !== undefined && link.target !== undefined
-        ? `\n  <Relationship Id="${link.rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${escapeXmlAttr(link.target)}" TargetMode="External"/>`
-        : ''
-    )
-    .join('');
+export const drawingRelationshipIdFor = (links: PreparedHyperlink[]): string =>
+  `rId${links.filter(link => link.rId !== undefined).length + 1}`;
+
+export const generateHyperlinkRelsXml = (
+  links: PreparedHyperlink[],
+  drawingTarget?: string
+): string => {
+  const relationships =
+    links
+      .map(link =>
+        link.rId !== undefined && link.target !== undefined
+          ? `\n  <Relationship Id="${link.rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${escapeXmlAttr(link.target)}" TargetMode="External"/>`
+          : ''
+      )
+      .join('') +
+    (drawingTarget
+      ? `\n  <Relationship Id="${drawingRelationshipIdFor(links)}" Type="${DRAWING_RELATIONSHIP}" Target="${drawingTarget}"/>`
+      : '');
 
   if (!relationships) return '';
 
@@ -288,16 +314,24 @@ export const generateHyperlinkRelsXml = (links: PreparedHyperlink[]): string => 
 export const sheetRelsPath = (sheetNumber: number): string =>
   `xl/worksheets/_rels/sheet${sheetNumber}.xml.rels`;
 
+export interface WorksheetFrame {
+  sheetPr?: string;
+  sheetFormatPr?: string;
+  usesRelationships?: boolean;
+}
+
 export const generateWorksheetStart = (
   sheetViews: string,
   cols: string,
-  links: PreparedHyperlink[]
+  links: PreparedHyperlink[],
+  { sheetPr = '', sheetFormatPr = '', usesRelationships = false }: WorksheetFrame = {}
 ): string => {
-  const relationshipsNs = links.some(link => link.rId !== undefined)
-    ? ` xmlns:r="${XML_NS.relationships}"`
-    : '';
+  const relationshipsNs =
+    usesRelationships || links.some(link => link.rId !== undefined)
+      ? ` xmlns:r="${XML_NS.relationships}"`
+      : '';
   return `<?xml version="1.0"?>
-<worksheet xmlns="${XML_NS.spreadsheetml}"${relationshipsNs}>${sheetViews}${cols}
+<worksheet xmlns="${XML_NS.spreadsheetml}"${relationshipsNs}>${sheetPr}${sheetViews}${sheetFormatPr}${cols}
   <sheetData>`;
 };
 
@@ -306,9 +340,11 @@ export const generateWorksheetEnd = (
   mergeCells: string,
   conditionalFormatting: string,
   dataValidations: string,
-  hyperlinks: string
+  hyperlinks: string,
+  page = '',
+  drawing = ''
 ): string => `
-  </sheetData>${autoFilter}${mergeCells}${conditionalFormatting}${dataValidations}${hyperlinks}
+  </sheetData>${autoFilter}${mergeCells}${conditionalFormatting}${dataValidations}${hyperlinks}${page}${drawing}
 </worksheet>`;
 
 export const generatePreparedSheetXml = (
@@ -349,14 +385,28 @@ export const generatePreparedSheetXml = (
   );
 
   return (
-    generateWorksheetStart(generateSheetViewsXml(options.freezePane), colsXml, links) +
+    generateWorksheetStart(
+      generateSheetViewsXml(options.freezePane, options.view),
+      colsXml,
+      links,
+      {
+        sheetPr: generateSheetPrXml(options.view, options.pageSetup),
+        sheetFormatPr: generateSheetFormatPrXml(
+          options.rowOutlineLevels,
+          options.columnOutlineLevels
+        ),
+        usesRelationships: options.drawingRelationshipId !== undefined,
+      }
+    ) +
     rowsXml +
     generateWorksheetEnd(
       autoFilterXml,
       generateMergeCellsXml(options.mergeCells),
       generateConditionalFormattingXml(options.conditionalFormats, styleManager),
       generateDataValidationsXml(validations),
-      generateHyperlinksXml(links)
+      generateHyperlinksXml(links),
+      generatePageXml(options.pageSetup),
+      generateDrawingXml(options.drawingRelationshipId)
     )
   );
 };
@@ -432,7 +482,8 @@ ${stylesSection('dxfs', styleManager.getDxfsCount(), styleManager.generateDxfsXm
 
 export const generateContentTypesXml = (
   sheetCount: number = 1,
-  hasSharedStrings: boolean = false
+  hasSharedStrings: boolean = false,
+  extraTypes: string = ''
 ) => {
   const sharedStringsOverride = hasSharedStrings
     ? '\n  <Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>'
@@ -451,7 +502,7 @@ export const generateContentTypesXml = (
 ${worksheetOverrides}${sharedStringsOverride}
   <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
   <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
-  <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
+  <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>${extraTypes}
 </Types>`;
 };
 

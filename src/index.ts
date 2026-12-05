@@ -14,6 +14,8 @@ export type {
 } from './reader';
 export { Workbook } from './workbook';
 export type { WorkbookMetadata } from './workbook';
+export { fillTemplate, patchWorkbook } from './template';
+export type { CellEdit, TemplateData, TemplateOptions, TemplateValue } from './template';
 
 export {
   ExcelWriter,
@@ -60,7 +62,17 @@ export type {
   ColorScaleConditionalFormat,
   ExternalHyperlink,
   InternalHyperlink,
+  DefinedNameInput,
+  PageMargins,
+  PageSetup,
+  PaperSize,
+  SheetView,
 } from './core/types';
+
+export { NUMBER_FORMATS, currencyFormat } from './core/number-formats';
+export type { CurrencyFormatOptions } from './core/number-formats';
+export { image } from './images';
+export type { ImageOptions, SheetImage } from './images';
 
 export { createExcelWorkbookStream, streamToBuffer } from './writer/stream';
 export type { StreamingSheetInput } from './writer/stream';
@@ -112,6 +124,34 @@ export type {
   StreamingColumn,
   WriteColumn,
 } from './objects/write';
+
+export { readSheetWithSchema } from './objects/schema';
+export type {
+  ImportSchema,
+  InferSchemaRow,
+  ReadSheetWithSchemaOptions,
+  SchemaRowError,
+  SchemaRowErrorReason,
+  SchemaField,
+  SchemaFieldType,
+  SchemaReadResult,
+  StandardSchemaIssue,
+  StandardSchemaResult,
+  StandardSchemaV1,
+} from './objects/schema';
+
+export { tableToSheet } from './html/table';
+export type {
+  HtmlTableCellLike,
+  HtmlTableLike,
+  HtmlTableRowLike,
+  TableToSheetOptions,
+} from './html/table';
+
+export { sheetToCsv } from './csv/write';
+export type { SheetToCsvOptions } from './csv/write';
+export { csvToRows } from './csv/read';
+export type { CsvToRowsOptions } from './csv/read';
 
 export { XLSX_CONTENT_TYPE } from './core/constants';
 export { downloadXlsx } from './delivery/download';

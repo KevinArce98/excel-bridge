@@ -1,0 +1,112 @@
+---
+title: Migrate from SheetJS
+description: Map SheetJS (xlsx) calls to excel-bridge, task by task, and see which SheetJS features have no equivalent.
+group: Migrate
+groupOrder: 4
+order: 2
+---
+
+# Migrate from SheetJS
+
+SheetJS converts between many file formats through one worksheet object, with cells addressed as `ws["A1"]` and sheet settings in keys such as `"!merges"` and `"!cols"`. excel-bridge handles `.xlsx` only, and describes each sheet as plain data: rows of values, styles keyed by `"<row>-<col>"` and a few sibling fields.
+
+The SheetJS calls on this page come from the [SheetJS documentation](https://docs.sheetjs.com/) and apply to the Community Edition.
+
+## Install
+
+```bash tab="npm"
+npm install excel-bridge
+```
+
+```bash tab="pnpm"
+pnpm add excel-bridge
+```
+
+The `xlsx` package on npm stops at 0.18.5. SheetJS publishes newer Community Edition builds on its own CDN. Keep whichever you use installed until nothing imports it.
+
+## Task by task
+
+| Task | SheetJS | excel-bridge |
+| --- | --- | --- |
+| Create a workbook | `XLSX.utils.book_new()` | `new ExcelWriter()` for a one-shot export, or `Workbook.create()` to build step by step |
+| Add a sheet | `XLSX.utils.book_append_sheet(workbook, worksheet, 'Sales')` | One `{ data, options: { name: 'Sales' } }` per sheet, or `wb.addSheet('Sales', rows)` |
+| Set values | `XLSX.utils.aoa_to_sheet(rows)`, `XLSX.utils.json_to_sheet(objects)` | Rows in `data`, or `objectsToSheet(objects, columns)` |
+| Fonts, fills and borders | Not in the Community Edition; SheetJS Pro offers cell styling | `{ bold, fontName, fontSize, color, background, border }` in `styles` |
+| Number formats | `worksheet['B2'].z = '0.00%'` | `{ numberFormat: '0.00%' }` |
+| Merge | `worksheet['!merges'] = [XLSX.utils.decode_range('A1:B2')]` | `mergeCells: ['A1:B2']` |
+| Column widths | `worksheet['!cols'] = [{ wch: 10 }]` | `options.columnWidths: [10]`, or `autoWidth: true` |
+| Freeze panes | Not in the Community Edition; SheetJS Pro offers frozen rows | `options.freezePane: { row: 1 }` |
+| Data validation | No Community Edition API in the documentation | `validations: [dataValidation.list('A2:A100', ['Open', 'Done'])]` |
+| Conditional formatting | SheetJS Pro | `conditionalFormats: [{ type: 'cellValue', range, operator, value, style }]` |
+| Hyperlinks | `worksheet['A1'].l = { Target, Tooltip }` | Text in `data`, plus `hyperlinks: [hyperlink.url('A1', 'https://…', { tooltip })]` |
+| Formulas | `{ t: 'n', v: 3, f: 'A1+A2' }` | `{ formula: 'A1+A2', result: 3 }` |
+| Read a file | `XLSX.read(data, opts)`, `XLSX.readFile(filename, opts)` | `new ExcelReader().parseFromBuffer(bytes)`; `await reader.parseFromFile(file)` in the browser |
+| Rows as objects | `XLSX.utils.sheet_to_json(worksheet)` | `sheetToObjects(sheet)` |
+| Stream large exports | SheetJS Pro | `createExcelWorkbookStream([{ name, rows }])` |
+| Download in the browser | `XLSX.writeFile(workbook, 'report.xlsx')` | `downloadXlsx(new ExcelWriter().createWorkbook(sheets), 'report')` |
+| Send from a server | `XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' })` | `createWorkbookBuffer(sheets)` returns a `Uint8Array`; `xlsxResponse(body, 'report')` returns a `Response` |
+
+Both libraries leave out the leading `=` of a formula and neither calculates formulas. A formula written without a value is calculated when Excel opens the file.
+
+## The same export, both ways
+
+SheetJS, from its documented calls:
+
+```js title="sheetjs.js"
+const XLSX = require('xlsx');
+
+const worksheet = XLSX.utils.aoa_to_sheet([
+  ['Product', 'Price'],
+  ['Laptop', 999.99],
+]);
+worksheet['!cols'] = [{ wch: 20 }, { wch: 10 }];
+worksheet['B2'].z = '#,##0.00';
+
+const workbook = XLSX.utils.book_new();
+XLSX.utils.book_append_sheet(workbook, worksheet, 'Sales');
+XLSX.writeFile(workbook, 'sales.xlsx');
+```
+
+excel-bridge:
+
+```ts title="excel-bridge.ts"
+import fs from 'node:fs';
+import { ExcelWriter } from 'excel-bridge';
+
+const bytes = new ExcelWriter().createWorkbookBuffer([
+  {
+    data: [
+      ['Product', 'Price'],
+      ['Laptop', 999.99],
+    ],
+    styles: { '1-1': { numberFormat: '#,##0.00' } },
+    options: { name: 'Sales', columnWidths: [20, 10] },
+  },
+]);
+
+fs.writeFileSync('sales.xlsx', bytes);
+```
+
+## Things that work differently
+
+- **Read cells are typed.** Each cell has a `type` (`'string'`, `'number'`, `'boolean'`, `'date'`, `'error'` or `'empty'`), and dates come back as `Date`. See [Read a workbook](../../guide/reading/).
+- **Rows are indexed by position.** `sheet.data[4]` is row 5, and rows missing from the file are holes in the array.
+- **Strings are always text.** A string that starts with `=` is written as text; only `{ formula }` writes a formula. See [Write values and formulas](../../guide/values/).
+- **The writers return a plain `Uint8Array`, not a `Buffer`.** Express 4 needs `res.send(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength))`.
+
+## What excel-bridge does not do
+
+Stay on SheetJS if you depend on any of these. The full list is in [Limits and alternatives](../../limitations/).
+
+- CSV, ODS and the legacy `.xls` and `.xlsb` formats. excel-bridge reads and writes `.xlsx` only.
+- Images, charts, comments, Excel tables, pivot tables, print setup and rich text.
+- Editing a file while keeping everything you did not touch. `Workbook` rebuilds the file from what it models and drops the rest.
+- Reading a very large file without loading it whole. `ExcelReader` has no streaming mode.
+
+## Why switch
+
+- **Size.** Writing a file with `ExcelWriter` adds 13.4 KB min+gzip to a browser bundle, against 95.8 KB for SheetJS `utils` + `write` from npm `xlsx@0.18.5`. Reading with `ExcelReader` adds 10.1 KB. Newer SheetJS builds from its CDN were not measured. See [Performance and size](../../performance/).
+- **Styling, freeze panes, conditional formatting and a streaming writer** in the MIT-licensed package.
+- **One runtime dependency**, `fflate`, against 7 declared by `xlsx@0.18.5`.
+- **Signed releases on npm.** Releases from 1.2.0 on are published with provenance. `xlsx@0.18.5`, the last version on npm, has known security advisories.
+- **A synchronous API** for bytes you already have, and the same calls in the browser, Node.js, Bun and Deno. The packed package is smoke-tested on Node 22, Bun 1.x and Deno 2.x in CI. Browsers are not run in CI.

@@ -94,7 +94,7 @@ const typed = sheetToObjects<Line>(workbook.sheets[0], {
 `headerRow` is the zero-based index of the header row and defaults to `0`. Pass `headerRow: null` when the sheet has no header, and give each column a `column` index.
 
 > [!NOTE]
-> This reads values only. It does not validate them. For schema-validated imports with error lists, read-excel-file is built for that.
+> This reads values only. It does not validate them. For typed imports with a row-by-row error list, use [`readSheetWithSchema`](../import-export/).
 
 ## Stream objects
 

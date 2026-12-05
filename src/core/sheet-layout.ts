@@ -3,10 +3,12 @@ import { EXCEL_LIMITS } from './date-utils';
 import { MAX_ROW_HEIGHT, isRowHeight } from './row-height';
 import { rowIndexes } from './rows';
 import type { SheetLayout } from './types';
+import { checkOutlineLevel } from './sheet-setup';
 
 export interface PreparedLayout {
   rows: number[];
   hiddenColumns: Set<number>;
+  columnOutlineLevels: Map<number, number>;
   rowAttributes: (rowIndex: number) => string;
 }
 
@@ -20,8 +22,21 @@ export const prepareLayout = ({
   rowHeights = {},
   hiddenRows = [],
   hiddenColumns = [],
+  rowOutlineLevels = {},
+  columnOutlineLevels = {},
 }: SheetLayout): PreparedLayout => {
   const heightRows = rowIndexes(rowHeights);
+  const outlineRows = rowIndexes(rowOutlineLevels).filter(row => rowOutlineLevels[row]);
+  outlineRows.forEach(row => {
+    checkIndex('Row', row, EXCEL_LIMITS.MAX_ROWS);
+    checkOutlineLevel(`Row ${row + 1}`, rowOutlineLevels[row]);
+  });
+  const columnLevels = new Map<number, number>();
+  rowIndexes(columnOutlineLevels).forEach(column => {
+    checkIndex('Column', column, EXCEL_LIMITS.MAX_COLS);
+    const level = checkOutlineLevel(`Column ${column + 1}`, columnOutlineLevels[column]);
+    if (level) columnLevels.set(column, level);
+  });
   const hiddenRowSet = new Set(hiddenRows);
   const hiddenColumnSet = new Set(hiddenColumns);
 
@@ -37,10 +52,12 @@ export const prepareLayout = ({
   hiddenColumnSet.forEach(column => checkIndex('Column', column, EXCEL_LIMITS.MAX_COLS));
 
   return {
-    rows: [...new Set([...heightRows, ...hiddenRowSet])].sort((a, b) => a - b),
+    rows: [...new Set([...heightRows, ...hiddenRowSet, ...outlineRows])].sort((a, b) => a - b),
     hiddenColumns: hiddenColumnSet,
+    columnOutlineLevels: columnLevels,
     rowAttributes: row =>
       (rowHeights[row] ? ` ht="${rowHeights[row]}" customHeight="1"` : '') +
-      (hiddenRowSet.has(row) ? ' hidden="1"' : ''),
+      (hiddenRowSet.has(row) ? ' hidden="1"' : '') +
+      (rowOutlineLevels[row] ? ` outlineLevel="${rowOutlineLevels[row]}"` : ''),
   };
 };

@@ -35,19 +35,22 @@
     "UPGRADING.md"
   ],
   "scripts": {
-    "build": "tsup src/index.ts --format cjs,esm --dts --clean",
-    "dev": "tsup src/index.ts --format cjs,esm --watch --dts",
+    "build": "tsup",
+    "dev": "tsup --watch",
     "test": "vitest",
     "test:run": "vitest run",
-    "lint": "eslint \"src/**/*.ts\"",
-    "lint:fix": "eslint \"src/**/*.ts\" --fix",
-    "format": "prettier --write \"src/**/*.ts\"",
-    "format:check": "prettier --check \"src/**/*.ts\"",
+    "test:coverage": "vitest run --coverage",
+    "test:browser": "vitest run --config vitest.browser.config.ts",
+    "lint": "eslint \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"benchmarks/**/*.mjs\" \"*.config.ts\" --max-warnings 41",
+    "lint:fix": "eslint \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"benchmarks/**/*.mjs\" \"*.config.ts\" --fix",
+    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"benchmarks/**/*.mjs\" \"*.config.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"benchmarks/**/*.mjs\" \"*.config.ts\"",
     "bench": "pnpm run build && node benchmarks/bench.mjs",
     "size": "pnpm run build && node benchmarks/size.mjs",
     "size:check": "node benchmarks/size.mjs --check",
     "check:package": "publint --strict && attw --pack .",
     "smoke:pack": "node scripts/smoke-pack.mjs",
+    "libreoffice:check": "node scripts/libreoffice-check.mjs",
     "channel:check": "node scripts/check-channel.mjs",
     "docs:build": "node scripts/build-docs.mjs",
     "docs:check": "node scripts/build-docs.mjs --check",
@@ -67,11 +70,14 @@
     "@semantic-release/release-notes-generator": "^14.1.1",
     "@typescript-eslint/eslint-plugin": "^8.71.1",
     "@typescript-eslint/parser": "^8.71.1",
+    "@vitest/browser-playwright": "^4.1.11",
+    "@vitest/coverage-v8": "^4.1.11",
     "esbuild": "^0.28.2",
     "eslint": "^10.12.0",
     "fast-xml-parser": "^5.11.1",
     "globals": "^17.13.0",
     "marked": "^18.1.0",
+    "playwright": "^1.65.2",
     "prettier": "^3.9.9",
     "publint": "^0.3.25",
     "semantic-release": "^25.0.9",
@@ -91,9 +97,6 @@
       }
     },
     "./package.json": "./package.json"
-  },
-  "directories": {
-    "test": "tests"
   },
   "repository": {
     "type": "git",

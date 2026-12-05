@@ -12,41 +12,30 @@ export interface ExcelFiles {
   [path: string]: string;
 }
 
-export const createExcelBlob = (files: ExcelFiles): Blob => {
-  const zipConfig: Record<string, Uint8Array> = {};
+export type PackageParts = Record<string, string | Uint8Array>;
+
+export const createExcelBuffer = (files: PackageParts): Uint8Array => {
+  const zipConfig: Record<string, Uint8Array | [Uint8Array, { level: 0 }]> = {};
 
   for (const [path, content] of Object.entries(files)) {
     const cleanPath = path.startsWith('/') ? path.slice(1) : path;
-    zipConfig[cleanPath] = strToU8(content);
+    zipConfig[cleanPath] = typeof content === 'string' ? strToU8(content) : [content, { level: 0 }];
   }
 
-  const zipped = zipSync(zipConfig, { level: 6 });
-  const zippedArray = new Uint8Array(zipped);
-
-  if (typeof Blob !== 'undefined') {
-    return new Blob([zippedArray], { type: XLSX_CONTENT_TYPE });
-  }
-
-  throw new ExcelBridgeError(
-    'UNSUPPORTED',
-    'Blob is not available in this environment. Use createExcelBuffer() for Node.js.'
-  );
+  return new Uint8Array(zipSync(zipConfig, { level: 6 }));
 };
 
-export const createExcelBuffer = (files: ExcelFiles): Uint8Array => {
-  const zipConfig: Record<string, Uint8Array> = {};
-
-  for (const [path, content] of Object.entries(files)) {
-    const cleanPath = path.startsWith('/') ? path.slice(1) : path;
-    zipConfig[cleanPath] = strToU8(content);
+export const createExcelBlob = (files: PackageParts): Blob => {
+  if (typeof Blob === 'undefined') {
+    throw new ExcelBridgeError(
+      'UNSUPPORTED',
+      'Blob is not available in this environment. Use createExcelBuffer() for Node.js.'
+    );
   }
-
-  const result = zipSync(zipConfig, { level: 6 });
-
-  return new Uint8Array(result);
+  return new Blob([createExcelBuffer(files) as BlobPart], { type: XLSX_CONTENT_TYPE });
 };
 
-const takeFromBudget = (budget: PartBudget, name: string, size: number): void => {
+export const takeFromBudget = (budget: PartBudget, name: string, size: number): void => {
   if (size > budget.maxPartBytes) {
     throw limitExceeded(
       'maxPartBytes',

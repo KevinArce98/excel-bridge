@@ -54,7 +54,12 @@ describe('dataValidation builders', () => {
 
   it('builds a date-between validation using Excel serials', () => {
     const v = dataValidation.dateBetween('E2:E10', new Date(2024, 0, 1), new Date(2024, 11, 31));
-    expect(v).toMatchObject({ type: 'date', operator: 'between', formula1: '45292', formula2: '45657' });
+    expect(v).toMatchObject({
+      type: 'date',
+      operator: 'between',
+      formula1: '45292',
+      formula2: '45657',
+    });
 
     const xml = write([v]);
     expect(xml).toContain('type="date"');

@@ -20,7 +20,13 @@ const CASES = [
   [SELF, 'ExcelWriter'],
   [SELF, 'ExcelReader'],
   [SELF, 'Workbook'],
+  [SELF, 'fillTemplate'],
+  [SELF, 'patchWorkbook'],
   [SELF, 'ExcelBridge'],
+  [SELF, 'readSheetWithSchema'],
+  [SELF, 'tableToSheet'],
+  [SELF, 'sheetToCsv'],
+  [SELF, 'csvToRows'],
   [SELF, '*'],
   ['hucre', 'writeXlsx'],
   ['hucre', 'readXlsx'],
@@ -39,7 +45,10 @@ const competitorModules = process.env.COMPETITORS_DIR
 const moduleRoots = [join(root, 'node_modules'), ...(competitorModules ? [competitorModules] : [])];
 
 const packageOf = specifier =>
-  specifier.split('/').slice(0, specifier.startsWith('@') ? 2 : 1).join('/');
+  specifier
+    .split('/')
+    .slice(0, specifier.startsWith('@') ? 2 : 1)
+    .join('/');
 
 const readVersion = packageJson =>
   existsSync(packageJson) ? JSON.parse(readFileSync(packageJson, 'utf8')).version : null;
@@ -47,9 +56,9 @@ const readVersion = packageJson =>
 const versionOf = name =>
   name === SELF
     ? readVersion(join(root, 'package.json'))
-    : moduleRoots
+    : (moduleRoots
         .map(modules => readVersion(join(modules, packageOf(name), 'package.json')))
-        .find(Boolean) ?? null;
+        .find(Boolean) ?? null);
 
 const entryFor = (name, names) => {
   const specifier = JSON.stringify(name === SELF ? distEntry : name);
@@ -180,7 +189,9 @@ const checkReadme = async () => {
         `${status.padEnd(4)} ${label.padEnd(28)} measured ${gzip} B, ${file} ${match[1]} KB (${drift >= 0 ? '+' : ''}${Math.round(drift)} B)`
       );
       if (status === 'FAIL') {
-        failures.push(`${label}: ${file} says ${match[1]} KB, the build measures ${measuredKB} KB (${gzip} B)`);
+        failures.push(
+          `${label}: ${file} says ${match[1]} KB, the build measures ${measuredKB} KB (${gzip} B)`
+        );
       }
     }
   }

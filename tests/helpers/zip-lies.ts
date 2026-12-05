@@ -1,6 +1,10 @@
 import { strToU8 } from 'fflate';
 
-export const declareUncompressedSize = (zip: Uint8Array, entryName: string, size: number): Uint8Array => {
+export const declareUncompressedSize = (
+  zip: Uint8Array,
+  entryName: string,
+  size: number
+): Uint8Array => {
   const copy = new Uint8Array(zip);
   const view = new DataView(copy.buffer);
   const wanted = strToU8(entryName);

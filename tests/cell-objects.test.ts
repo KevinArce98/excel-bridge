@@ -328,7 +328,11 @@ describe('Workbook', () => {
   it.each([
     ['text', '<c r="A1" t="str"><f>F</f><v>x</v></c>', { formula: 'F', result: 'x' }],
     ['a boolean', '<c r="A1" t="b"><f>F</f><v>1</v></c>', { formula: 'F', result: true }],
-    ['a classic error', '<c r="A1" t="e"><f>F</f><v>#N/A</v></c>', { formula: 'F', result: { error: '#N/A' } }],
+    [
+      'a classic error',
+      '<c r="A1" t="e"><f>F</f><v>#N/A</v></c>',
+      { formula: 'F', result: { error: '#N/A' } },
+    ],
     ['an unknown error', '<c r="A1" t="e"><f>F</f><v>#SPILL!</v></c>', { formula: 'F' }],
     ['no value', '<c r="A1"><f>F</f></c>', { formula: 'F' }],
   ])('returns a loaded formula whose cached value is %s', (_label, cell, expected) => {

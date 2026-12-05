@@ -1,5 +1,15 @@
 import { invalidInput } from '../core/errors';
-import { createExcelBlob, createExcelBuffer, ExcelFiles } from '../core/zip-manager';
+import { createExcelBlob, createExcelBuffer, PackageParts } from '../core/zip-manager';
+import {
+  drawingPath,
+  drawingRelsPath,
+  drawingTargetFor,
+  generateDrawingPartXml,
+  generateDrawingRelsXml,
+  imageContentTypes,
+  prepareDrawings,
+} from '../core/drawings';
+import type { SheetImage } from '../core/drawings';
 import {
   generatePreparedSheetXml,
   generateStylesXml,
@@ -11,6 +21,7 @@ import {
   generateCorePropsXml,
   generateAppPropsXml,
   generateHyperlinkRelsXml,
+  drawingRelationshipIdFor,
   sheetRelsPath,
   filterDatabaseNames,
   SheetGenerationOptions,
@@ -20,9 +31,12 @@ import { validateSheetNames } from '../core/sheet-name';
 import { rowIndexes } from '../core/rows';
 import { splitCell } from '../core/cells';
 import { prepareHyperlinks, withHyperlinkStyles } from '../core/hyperlinks';
+import { printDefinedNames } from '../core/sheet-setup';
+import { userDefinedNames } from '../core/defined-names';
 import {
   AutoFilter,
   CellValue,
+  DefinedNameInput,
   CellValidation,
   CellStyle,
   ConditionalFormat,
@@ -64,6 +78,7 @@ export interface ExcelWriterOptions {
   title?: string;
   subject?: string;
   sharedStrings?: boolean;
+  definedNames?: DefinedNameInput[];
 }
 
 export interface ExcelData {
@@ -73,6 +88,7 @@ export interface ExcelData {
   mergeCells?: string[];
   conditionalFormats?: ConditionalFormat[];
   hyperlinks?: Hyperlink[];
+  images?: SheetImage[];
   options?: SheetOptions;
 }
 
@@ -96,7 +112,7 @@ export class ExcelWriter {
     return createExcelBuffer(files);
   }
 
-  private generateFiles(data: ExcelData[]): ExcelFiles {
+  private generateFiles(data: ExcelData[]): PackageParts {
     const sheetCount = data.length;
 
     const shared = this._options.sharedStrings ? this.buildSharedStrings(data) : null;
@@ -104,6 +120,7 @@ export class ExcelWriter {
 
     const styleManager = new StyleManager();
     const sheetLinks = data.map(sheetData => prepareHyperlinks(sheetData.hyperlinks));
+    const drawings = prepareDrawings(data.map(sheetData => sheetData.images));
 
     const sheetNames = data.map((sheet, index) => sheet.options?.name || `Sheet${index + 1}`);
     validateSheetNames(sheetNames);
@@ -115,11 +132,9 @@ export class ExcelWriter {
 
     data.forEach((sheetData, index) => {
       const styles = withHyperlinkStyles(sheetData.styles, sheetLinks[index]);
-      if (styles) {
-        Object.values(styles).forEach(style => {
-          styleManager.getStyleId(style);
-        });
-      }
+      if (!styles) return;
+      for (const key of Object.keys(sheetData.styles ?? {})) styleManager.getStyleId(styles[key]);
+      for (const link of sheetLinks[index]) styleManager.getStyleId(styles[link.anchor]);
     });
 
     const worksheetEntries: Array<{ path: string; xml: string; relsPath: string; rels: string }> =
@@ -132,6 +147,9 @@ export class ExcelWriter {
         mergeCells: sheetData.mergeCells,
         conditionalFormats: sheetData.conditionalFormats,
         sharedStrings: hasSharedStrings ? shared!.map : undefined,
+        drawingRelationshipId: drawings[index]
+          ? drawingRelationshipIdFor(sheetLinks[index])
+          : undefined,
       };
 
       const sheetXml = generatePreparedSheetXml(
@@ -147,13 +165,26 @@ export class ExcelWriter {
         path: `xl/worksheets/sheet${sheetIndex}.xml`,
         xml: sheetXml,
         relsPath: sheetRelsPath(sheetIndex),
-        rels: generateHyperlinkRelsXml(sheetLinks[index]),
+        rels: generateHyperlinkRelsXml(sheetLinks[index], drawingTargetFor(drawings[index])),
       });
     });
 
-    const files: ExcelFiles = {};
+    const files: PackageParts = {};
 
-    files['[Content_Types].xml'] = generateContentTypesXml(sheetCount, hasSharedStrings);
+    files['[Content_Types].xml'] = generateContentTypesXml(
+      sheetCount,
+      hasSharedStrings,
+      imageContentTypes(drawings)
+    );
+
+    for (const drawing of drawings) {
+      if (!drawing) continue;
+      files[drawingPath(drawing)] = generateDrawingPartXml(drawing);
+      files[drawingRelsPath(drawing)] = generateDrawingRelsXml(drawing);
+      drawing.images.forEach((entry, index) => {
+        files[drawing.mediaPaths[index]] = entry.data;
+      });
+    }
 
     files['_rels/.rels'] = generateRootRelsXml();
 
@@ -161,10 +192,17 @@ export class ExcelWriter {
 
     files['xl/workbook.xml'] = generateWorkbookXml(
       sheetNames,
-      filterDatabaseNames(
-        sheetNames,
-        data.map(sheetData => sheetData.options?.autoFilter)
-      ),
+      [
+        ...filterDatabaseNames(
+          sheetNames,
+          data.map(sheetData => sheetData.options?.autoFilter)
+        ),
+        ...printDefinedNames(
+          sheetNames,
+          data.map(sheetData => sheetData.options?.pageSetup)
+        ),
+        ...userDefinedNames(this._options.definedNames, sheetNames),
+      ],
       sheetStates
     );
 

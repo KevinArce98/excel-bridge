@@ -1,6 +1,7 @@
 import { extractParts, validateExcelStructure } from '../core/zip-manager';
 import type { PartBudget } from '../core/zip-manager';
 import { ExcelBridgeError, invalidInput, limitExceeded } from '../core/errors';
+import { relationshipIdOf, resolvePartPath, toBytes } from '../core/package-paths';
 import { parseXml } from './xml';
 import type { XmlTree } from './xml';
 import type { ExcelBridgeErrorCode, ReaderLimitName } from '../core/errors';
@@ -15,6 +16,8 @@ import {
 } from '../core/date-utils';
 import { isRowHeight } from '../core/row-height';
 import { RULE_OPERATORS, VALIDATION_TYPES } from '../core/rule-names';
+import { shiftFormula } from './shared-formulas';
+import { DEFAULT_MARGINS, MAX_OUTLINE_LEVEL, PAPER_SIZES } from '../core/sheet-setup';
 import { BORDER_SIDES, BORDER_STYLES } from '../core/borders';
 import type { BorderLine, BorderLines, BorderStyleName, ParsedBorder } from '../core/borders';
 import type {
@@ -28,9 +31,13 @@ import type {
   ConditionalFormatValue,
   DataValidationOperator,
   DataValidationType,
+  DefinedNameInput,
   Hyperlink,
+  PageMargins,
+  PageSetup,
   SheetLayout,
   SheetState,
+  SheetView,
 } from '../core/types';
 
 interface ParsedCellBase {
@@ -94,6 +101,7 @@ export interface ParsedSheet extends SheetLayout {
 
 export interface ParsedWorkbook {
   sheets: ParsedSheet[];
+  definedNames?: DefinedNameInput[];
   metadata: {
     created?: string;
     modified?: string;
@@ -184,6 +192,12 @@ const resolveLimits = (options?: ExcelReaderOptions | null): Required<ExcelReade
 
 const MAX_COLUMN_WIDTH = 255;
 
+const MARGIN_SIDES: (keyof PageMargins)[] = ['left', 'right', 'top', 'bottom', 'header', 'footer'];
+
+const PAPER_SIZE_NAMES = new Map<number, PageSetup['paperSize']>(
+  Object.entries(PAPER_SIZES).map(([name, code]) => [code, name as PageSetup['paperSize']])
+);
+
 const STRING_TYPES = new Set(['s', 'str', 'e', 'b']);
 
 const withFormula = <T extends ParsedCell>(cell: T, formula: string): T => {
@@ -199,23 +213,6 @@ const isToggleOn = (element: unknown): boolean => {
   if (element === undefined || element === null) return false;
   const value = typeof element === 'object' ? (element as XmlTree).val : undefined;
   return value === undefined || !DISABLED_TOGGLE_VALUES.has(String(value));
-};
-
-const relationshipIdOf = (element: unknown): string | undefined => {
-  if (!element || typeof element !== 'object') return undefined;
-  for (const [key, value] of Object.entries(element)) {
-    if ((key === 'id' || key.endsWith(':id')) && typeof value === 'string') return value;
-  }
-  return undefined;
-};
-
-const resolvePartPath = (baseDirectory: string, target: string): string => {
-  const segments = target.startsWith('/') ? [] : baseDirectory.split('/').filter(Boolean);
-  for (const segment of target.split('/')) {
-    if (segment === '..') segments.pop();
-    else if (segment && segment !== '.') segments.push(segment);
-  }
-  return segments.join('/');
 };
 
 const CHARACTER_ESCAPE = /_x([0-9A-Fa-f]{4})_/g;
@@ -250,11 +247,55 @@ const STRUCTURAL_PARTS = new Set([
   'docProps/core.xml',
 ]);
 
-const toBytes = (input: Uint8Array | ArrayBuffer): Uint8Array => {
-  if (input instanceof Uint8Array) return input;
-  if (input instanceof ArrayBuffer) return new Uint8Array(input);
-  throw invalidInput('Expected a Uint8Array or an ArrayBuffer with the .xlsx bytes');
+const copyBorder = (border: ParsedBorder): ParsedBorder => {
+  if (border === true) return true;
+  const copy: BorderLines = {};
+  for (const side of BORDER_SIDES) {
+    const line = border[side];
+    if (line) copy[side] = { ...line };
+  }
+  return copy;
 };
+
+const copyCellStyle = (style: CellStyle<ParsedBorder>): CellStyle<ParsedBorder> =>
+  style.border === undefined ? { ...style } : { ...style, border: copyBorder(style.border) };
+
+const splitOutsideQuotes = (text: string): string[] => {
+  const parts: string[] = [];
+  let current = '';
+  let quoted = false;
+  for (const character of text) {
+    if (character === "'") quoted = !quoted;
+    if (character === ',' && !quoted) {
+      parts.push(current);
+      current = '';
+    } else {
+      current += character;
+    }
+  }
+  parts.push(current);
+  return parts;
+};
+
+const withoutSheetPrefix = (reference: string): string =>
+  reference.slice(reference.lastIndexOf('!') + 1).replace(/\$/g, '');
+
+const printSettingsFrom = (name: string, value: string): PageSetup => {
+  const references = splitOutsideQuotes(value).map(withoutSheetPrefix);
+  if (name === '_xlnm.Print_Area') return { printArea: references.join(',') };
+  const setup: PageSetup = {};
+  for (const reference of references) {
+    if (/^\d+:\d+$/.test(reference)) setup.printTitleRows = reference;
+    else if (/^[A-Za-z]+:[A-Za-z]+$/.test(reference)) setup.printTitleColumns = reference;
+  }
+  return setup;
+};
+
+interface SharedFormulaMaster {
+  formula: string;
+  row: number;
+  column: number;
+}
 
 const relsPathFor = (partPath: string): string =>
   partPath.replace(/[^/]+$/, name => `_rels/${name}.rels`);
@@ -347,6 +388,7 @@ export class ExcelReader {
       }
 
       const cellBudget = { cells: 0 };
+      const sheetsByPosition: Array<ParsedSheet | undefined> = [];
 
       sheetElements.forEach((sheetElement, index) => {
         const sheetName = sheetElement.name ?? `Sheet${index + 1}`;
@@ -362,16 +404,25 @@ export class ExcelReader {
             files[relsPathFor(sheetPath)]
           );
           const state = sheetElement.state;
-          sheets.push({
+          const sheet: ParsedSheet = {
             name: String(sheetName),
             ...(state === 'hidden' || state === 'veryHidden' ? { state } : {}),
             ...sheetData,
-          });
+          };
+          sheets.push(sheet);
+          sheetsByPosition[index] = sheet;
         }
       });
 
+      const definedNames = this.applyDefinedNames(
+        workbook.workbook?.definedNames?.definedName,
+        sheetElements.map((element, index) => String(element.name ?? `Sheet${index + 1}`)),
+        sheetsByPosition
+      );
+
       return {
         sheets,
+        ...(definedNames.length > 0 ? { definedNames } : {}),
         metadata: this.extractMetadata(files),
       };
     } catch (error) {
@@ -384,6 +435,38 @@ export class ExcelReader {
         }
       );
     }
+  }
+
+  private applyDefinedNames(
+    rawNames: unknown,
+    sheetNames: string[],
+    sheetsByPosition: Array<ParsedSheet | undefined>
+  ): DefinedNameInput[] {
+    const names: DefinedNameInput[] = [];
+    for (const entry of toArray(rawNames as XmlTree | XmlTree[] | undefined)) {
+      const name = typeof entry === 'object' && entry !== null ? entry.name : undefined;
+      const value = this.extractText(entry);
+      if (typeof name !== 'string' || !value) continue;
+      const localSheetId = Number(entry.localSheetId);
+      const scoped = Number.isInteger(localSheetId) && localSheetId >= 0;
+      const sheet = scoped ? sheetsByPosition[localSheetId] : undefined;
+
+      if (name === '_xlnm.Print_Area' || name === '_xlnm.Print_Titles') {
+        if (sheet) Object.assign((sheet.pageSetup ??= {}), printSettingsFrom(name, value));
+        continue;
+      }
+      if (name.startsWith('_xlnm.')) continue;
+
+      names.push({
+        name,
+        refersTo: value,
+        ...(scoped && sheetNames[localSheetId] !== undefined
+          ? { sheet: sheetNames[localSheetId] }
+          : {}),
+        ...(isFlag(entry.hidden) ? { hidden: true } : {}),
+      });
+    }
+    return names;
   }
 
   private parseRelationships(path: string, relsXml?: string): Record<string, string> {
@@ -586,7 +669,7 @@ export class ExcelReader {
 
     const font = styleSheet.fonts[xf.fontId];
     const fill = styleSheet.fills[xf.fillId];
-    const border = structuredClone(styleSheet.borders[xf.borderId]);
+    const border = styleSheet.borders[xf.borderId];
 
     const style: CellStyle<ParsedBorder> = {};
 
@@ -634,7 +717,10 @@ export class ExcelReader {
 
     const data: ParsedRow[] = [];
     const styles: Record<string, CellStyle<ParsedBorder>> = {};
+    const decodedStyles = new Map<number, CellStyle<ParsedBorder> | undefined>();
     const rowHeights: Record<number, number> = {};
+    const rowOutlineLevels: Record<number, number> = {};
+    const sharedFormulas = new Map<string, SharedFormulaMaster>();
     const hiddenRows: number[] = [];
     let previousRow = -1;
 
@@ -643,6 +729,11 @@ export class ExcelReader {
       const rowIndex = declaredRow >= 0 ? declaredRow : previousRow + 1;
       if (rowIndex >= EXCEL_LIMITS.MAX_ROWS) validateRowIndex(rowIndex);
       previousRow = rowIndex;
+
+      const outlineLevel = Number(rowElement.outlineLevel);
+      if (Number.isInteger(outlineLevel) && outlineLevel > 0 && outlineLevel <= MAX_OUTLINE_LEVEL) {
+        rowOutlineLevels[rowIndex] = outlineLevel;
+      }
 
       const height = Number(rowElement.ht);
       if (isFlag(rowElement.customHeight) && isRowHeight(height)) rowHeights[rowIndex] = height;
@@ -661,15 +752,21 @@ export class ExcelReader {
           rowIndex,
           previousColumn,
           sharedStrings,
-          styleSheet
+          styleSheet,
+          sharedFormulas
         );
         previousColumn = parsedCell.columnIndex;
         rowData[previousColumn] = parsedCell;
 
-        const styleIndex = cell.s !== undefined ? Number(cell.s) : undefined;
-        const decodedStyle = this.decodeCellStyle(styleIndex, styleSheet);
-        if (decodedStyle) {
-          styles[`${rowIndex}-${previousColumn}`] = decodedStyle;
+        if (cell.s !== undefined) {
+          const styleIndex = Number(cell.s);
+          if (!decodedStyles.has(styleIndex)) {
+            decodedStyles.set(styleIndex, this.decodeCellStyle(styleIndex, styleSheet));
+          }
+          const decodedStyle = decodedStyles.get(styleIndex);
+          if (decodedStyle) {
+            styles[`${rowIndex}-${previousColumn}`] = copyCellStyle(decodedStyle);
+          }
         }
       }
 
@@ -701,6 +798,8 @@ export class ExcelReader {
 
     const freezePane = this.parseFreezePane(worksheet);
     const columns = this.parseColumns(worksheet);
+    const view = this.parseSheetView(worksheet);
+    const pageSetup = this.parsePageSetup(worksheet);
     const conditionalFormats = this.parseConditionalFormats(worksheet, styleSheet);
     const autoFilterRef = worksheet?.autoFilter?.ref;
     const hyperlinks = this.parseHyperlinks(worksheet, relsPathFor(sheetPath), relsXml);
@@ -714,6 +813,9 @@ export class ExcelReader {
       ...columns,
       ...(Object.keys(rowHeights).length > 0 ? { rowHeights } : {}),
       ...(hiddenRows.length > 0 ? { hiddenRows } : {}),
+      ...(Object.keys(rowOutlineLevels).length > 0 ? { rowOutlineLevels } : {}),
+      ...(view ? { view } : {}),
+      ...(pageSetup ? { pageSetup } : {}),
       ...(conditionalFormats.length > 0 ? { conditionalFormats } : {}),
       ...(autoFilterRef !== undefined ? { autoFilter: { range: String(autoFilterRef) } } : {}),
       ...(hyperlinks.length > 0 ? { hyperlinks } : {}),
@@ -858,26 +960,95 @@ export class ExcelReader {
     return { ...(row ? { row } : {}), ...(col ? { col } : {}) };
   }
 
-  private parseColumns(worksheet: any): Pick<ParsedSheet, 'columnWidths' | 'hiddenColumns'> {
+  private parseColumns(
+    worksheet: any
+  ): Pick<ParsedSheet, 'columnWidths' | 'hiddenColumns' | 'columnOutlineLevels'> {
     const cols = toArray(worksheet?.cols?.col);
     if (cols.length === 0) return {};
 
     const widths: number[] = [];
     const hidden = new Set<number>();
+    const outlineLevels: Record<number, number> = {};
     cols.forEach((col: any) => {
       const min = Math.max(Number(col.min) - 1, 0);
       const max = Math.min(Number(col.max) - 1, EXCEL_LIMITS.MAX_COLS - 1);
       const width = Number(col.width);
+      const outlineLevel = Number(col.outlineLevel);
+      const hasOutline =
+        Number.isInteger(outlineLevel) && outlineLevel > 0 && outlineLevel <= MAX_OUTLINE_LEVEL;
+      const keepsWidth =
+        Number.isFinite(width) &&
+        width >= 0 &&
+        width <= MAX_COLUMN_WIDTH &&
+        (!hasOutline || isFlag(col.customWidth));
       for (let c = min; c <= max; c++) {
-        if (Number.isFinite(width) && width >= 0 && width <= MAX_COLUMN_WIDTH) widths[c] = width;
+        if (keepsWidth) widths[c] = width;
         if (isFlag(col.hidden)) hidden.add(c);
+        if (hasOutline) outlineLevels[c] = outlineLevel;
       }
     });
 
     return {
       columnWidths: widths,
       ...(hidden.size > 0 ? { hiddenColumns: [...hidden].sort((a, b) => a - b) } : {}),
+      ...(Object.keys(outlineLevels).length > 0 ? { columnOutlineLevels: outlineLevels } : {}),
     };
+  }
+
+  private parseSheetView(worksheet: XmlTree | undefined): SheetView | undefined {
+    const sheetView = toArray(worksheet?.sheetViews?.sheetView)[0];
+    const view: SheetView = {};
+    const tabColor = worksheet?.sheetPr?.tabColor?.rgb;
+    if (tabColor !== undefined) view.tabColor = this.argbToHex(String(tabColor));
+    if (isFlag(sheetView?.rightToLeft)) view.rightToLeft = true;
+    if (sheetView?.showGridLines === '0' || sheetView?.showGridLines === 'false') {
+      view.showGridLines = false;
+    }
+    const zoom = Number(sheetView?.zoomScale);
+    if (Number.isInteger(zoom) && zoom >= 10 && zoom <= 400 && zoom !== 100) view.zoom = zoom;
+    return Object.keys(view).length > 0 ? view : undefined;
+  }
+
+  private parsePageSetup(worksheet: XmlTree | undefined): PageSetup | undefined {
+    const setup: PageSetup = {};
+    const printOptions = worksheet?.printOptions;
+    if (isFlag(printOptions?.horizontalCentered)) setup.horizontalCentered = true;
+    if (isFlag(printOptions?.verticalCentered)) setup.verticalCentered = true;
+    if (isFlag(printOptions?.gridLines)) setup.printGridLines = true;
+
+    const margins = worksheet?.pageMargins;
+    if (margins && typeof margins === 'object') {
+      const parsed: PageMargins = {};
+      for (const side of MARGIN_SIDES) {
+        const value = Number(margins[side]);
+        if (Number.isFinite(value) && value >= 0) parsed[side] = value;
+      }
+      const isDefault = MARGIN_SIDES.every(side => parsed[side] === DEFAULT_MARGINS[side]);
+      if (Object.keys(parsed).length > 0 && !isDefault) setup.margins = parsed;
+    }
+
+    const page = worksheet?.pageSetup;
+    if (page && typeof page === 'object') {
+      if (page.orientation === 'landscape') setup.orientation = 'landscape';
+      const paperSize = Number(page.paperSize);
+      if (Number.isInteger(paperSize) && paperSize >= 1 && paperSize <= 118) {
+        setup.paperSize = PAPER_SIZE_NAMES.get(paperSize) ?? paperSize;
+      }
+      const scale = Number(page.scale);
+      if (Number.isInteger(scale) && scale >= 10 && scale <= 400 && scale !== 100)
+        setup.scale = scale;
+      if (isFlag(worksheet?.sheetPr?.pageSetUpPr?.fitToPage)) {
+        setup.fitToWidth = page.fitToWidth !== undefined ? Number(page.fitToWidth) : 1;
+        setup.fitToHeight = page.fitToHeight !== undefined ? Number(page.fitToHeight) : 1;
+      }
+    }
+
+    const header = this.extractText(worksheet?.headerFooter?.oddHeader);
+    const footer = this.extractText(worksheet?.headerFooter?.oddFooter);
+    if (header) setup.header = header;
+    if (footer) setup.footer = footer;
+
+    return Object.keys(setup).length > 0 ? setup : undefined;
   }
 
   private parseCell(
@@ -885,7 +1056,8 @@ export class ExcelReader {
     rowIndex: number,
     previousColumn: number,
     sharedStrings: string[],
-    styleSheet: StyleSheetData
+    styleSheet: StyleSheetData,
+    sharedFormulas: Map<string, SharedFormulaMaster> = new Map()
   ): ParsedCell {
     const declaredColumn = this.columnLetterToIndex(
       String(cell.r ?? '')
@@ -896,7 +1068,7 @@ export class ExcelReader {
     if (columnIndex >= EXCEL_LIMITS.MAX_COLS) validateColIndex(columnIndex);
     const coordinate = `${this.columnIndexToLetter(columnIndex)}${rowIndex + 1}`;
     const styleIndex = cell.s !== undefined ? Number(cell.s) : undefined;
-    const formula = cell.f === undefined ? '' : this.extractText(cell.f);
+    const formula = this.cellFormula(cell.f, rowIndex, columnIndex, sharedFormulas);
 
     if (cell.t === 'inlineStr' || (cell.t === undefined && cell.is !== undefined)) {
       return withFormula(
@@ -979,6 +1151,27 @@ export class ExcelReader {
         );
     }
     return withFormula({ coordinate, rowIndex, columnIndex, type: 'number', value: num }, formula);
+  }
+
+  private cellFormula(
+    element: unknown,
+    rowIndex: number,
+    columnIndex: number,
+    sharedFormulas: Map<string, SharedFormulaMaster>
+  ): string {
+    if (element === undefined) return '';
+    const text = this.extractText(element);
+    const attributes = typeof element === 'object' && element !== null ? (element as XmlTree) : {};
+    if (attributes.t !== 'shared' || attributes.si === undefined) return text;
+    const groupId = String(attributes.si);
+    if (text) {
+      sharedFormulas.set(groupId, { formula: text, row: rowIndex, column: columnIndex });
+      return text;
+    }
+    const master = sharedFormulas.get(groupId);
+    return master
+      ? shiftFormula(master.formula, rowIndex - master.row, columnIndex - master.column)
+      : '';
   }
 
   private columnLetterToIndex(letters: string): number {

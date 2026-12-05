@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Migra desde SheetJS | excel-bridge docs</title>
+<meta name="description" content="Equivalencias entre las llamadas de SheetJS (xlsx) y excel-bridge, tarea por tarea, y qué funciones de SheetJS no tienen equivalente." />
+<link rel="canonical" href="https://kevinarce98.github.io/excel-bridge/es/migrate/sheetjs/" />
+<link rel="alternate" hreflang="en" href="https://kevinarce98.github.io/excel-bridge/migrate/sheetjs/" />
+<link rel="alternate" hreflang="es" href="https://kevinarce98.github.io/excel-bridge/es/migrate/sheetjs/" />
+<link rel="alternate" hreflang="x-default" href="https://kevinarce98.github.io/excel-bridge/migrate/sheetjs/" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Migra desde SheetJS | excel-bridge docs" />
+<meta property="og:description" content="Equivalencias entre las llamadas de SheetJS (xlsx) y excel-bridge, tarea por tarea, y qué funciones de SheetJS no tienen equivalente." />
+<meta property="og:url" content="https://kevinarce98.github.io/excel-bridge/es/migrate/sheetjs/" />
+<meta property="og:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="excel-bridge, el kit ligero de Excel para TypeScript" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Migra desde SheetJS | excel-bridge docs" />
+<meta name="twitter:description" content="Equivalencias entre las llamadas de SheetJS (xlsx) y excel-bridge, tarea por tarea, y qué funciones de SheetJS no tienen equivalente." />
+<meta name="twitter:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
+<meta name="theme-color" content="#0f172a" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B2336'/%3E%3Crect x='5' y='6' width='22' height='6' rx='2' fill='%2322C55E'/%3E%3Crect x='5' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='5' y='22' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='22' width='9' height='4' rx='1.5' fill='%2322C55E' fill-opacity='0.5'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../../../assets/docs.css" />
+</head>
+<body>
+<a class="skip" href="#content">Saltar al contenido</a>
+<header class="waybill">
+  <div class="waybill-in">
+    <a class="wordmark" href="../../../" aria-label="excel-bridge"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1B2336"/><rect x="5" y="6" width="22" height="6" rx="2" fill="#22C55E"/><rect x="5" y="15" width="9" height="4" rx="1.5" fill="#334155"/><rect x="18" y="15" width="9" height="4" rx="1.5" fill="#334155"/><rect x="5" y="22" width="9" height="4" rx="1.5" fill="#334155"/><rect x="18" y="22" width="9" height="4" rx="1.5" fill="#22C55E" fill-opacity="0.5"/></svg><span><span class="w-excel">excel</span><span class="w-dash">-</span><span class="w-bridge">bridge</span></span></a>
+    <span class="field"><span class="field-caption">Docs</span><span class="field-value">2.x</span></span>
+    <nav class="top-links" aria-label="Sitio">
+      <a href="../../../#pack">Probar</a>
+      <a href="https://github.com/KevinArce98/excel-bridge" rel="noopener">GitHub</a>
+      <a href="https://www.npmjs.com/package/excel-bridge" rel="noopener">npm</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Idioma"><a href="../../../migrate/sheetjs/" hreflang="en" lang="en" aria-label="English">EN</a><span class="lang-current" aria-current="true" lang="es">ES</span></div>
+  </div>
+</header>
+<div class="shell">
+  <nav class="rail" aria-label="Docs">
+    <details class="rail-fold" open>
+      <summary>Contenido</summary>
+      <section><p class="rail-group">Inicio</p><ul><li><a href="../../../es/getting-started/">Primeros pasos</a></li></ul></section>
+<section><p class="rail-group">Guía</p><ul><li><a href="../../../es/guide/values/">Escribe valores y fórmulas</a></li><li><a href="../../../es/guide/styling/">Da estilo a las celdas</a></li><li><a href="../../../es/guide/layout/">Define el diseño de las hojas</a></li><li><a href="../../../es/guide/rules/">Agrega reglas</a></li><li><a href="../../../es/guide/images/">Añade imágenes</a></li><li><a href="../../../es/guide/reading/">Lee un libro</a></li><li><a href="../../../es/guide/objects/">Filas como objetos</a></li><li><a href="../../../es/guide/import-export/">Importa y exporta</a></li><li><a href="../../../es/guide/workbook/">Edita un libro</a></li><li><a href="../../../es/guide/templates/">Rellena una plantilla</a></li><li><a href="../../../es/guide/streaming/">Exporta archivos grandes con streaming</a></li><li><a href="../../../es/guide/errors/">Maneja errores y límites</a></li><li><a href="../../../es/guide/recipes/">Recetas por framework</a></li></ul></section>
+<section><p class="rail-group">Referencia</p><ul><li><a href="../../../es/api/">Referencia de la API</a></li><li><a href="../../../es/performance/">Rendimiento y tamaño</a></li><li><a href="../../../es/limitations/">Límites y alternativas</a></li><li><a href="../../../es/upgrading/">Actualización</a></li><li><a href="../../../es/security/">Seguridad</a></li><li><a href="../../../es/faq/">Preguntas frecuentes</a></li></ul></section>
+<section><p class="rail-group">Migrar</p><ul><li><a href="../../../es/migrate/exceljs/">Migra desde ExcelJS</a></li><li><a href="../../../es/migrate/sheetjs/" aria-current="page">Migra desde SheetJS</a></li><li><a href="../../../es/migrate/write-excel-file/">Migra desde write-excel-file</a></li></ul></section>
+    </details>
+  </nav>
+  <main id="content" class="sheet">
+    <div class="sheet-rule" aria-hidden="true"></div>
+    <article class="prose">
+<h1 id="migra-desde-sheetjs">Migra desde SheetJS</h1>
+<p>SheetJS convierte entre muchos formatos de archivo a través de un único objeto de hoja, con las celdas como <code>ws[&quot;A1&quot;]</code> y la configuración de la hoja en claves como <code>&quot;!merges&quot;</code> y <code>&quot;!cols&quot;</code>. excel-bridge maneja solo <code>.xlsx</code> y describe cada hoja como datos simples: filas de valores, estilos con <code>&quot;&lt;fila&gt;-&lt;columna&gt;&quot;</code> como clave y unos pocos campos hermanos.</p>
+<p>Las llamadas de SheetJS de esta página provienen de la <a href="https://docs.sheetjs.com/" rel="noopener">documentación de SheetJS</a> y se aplican a la Community Edition.</p>
+<h2 id="instalacion">Instalación<a class="anchor" href="#instalacion" aria-label="Instalación">#</a></h2>
+<figure class="code" data-tab="npm"><figcaption><span class="code-name">BASH</span><button type="button" class="copy" data-copy="Copiar" data-copied="Copiado">Copiar</button></figcaption><pre tabindex="0"><code><span class="tk-k">npm</span> install excel-bridge</code></pre></figure>
+<figure class="code" data-tab="pnpm"><figcaption><span class="code-name">BASH</span><button type="button" class="copy" data-copy="Copiar" data-copied="Copiado">Copiar</button></figcaption><pre tabindex="0"><code><span class="tk-k">pnpm</span> add excel-bridge</code></pre></figure>
+<p>El paquete <code>xlsx</code> en npm se detiene en la 0.18.5. SheetJS publica compilaciones más recientes de la Community Edition en su propio CDN. Mantén instalada la que uses hasta que nada la importe.</p>
+<h2 id="tarea-por-tarea">Tarea por tarea<a class="anchor" href="#tarea-por-tarea" aria-label="Tarea por tarea">#</a></h2>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Tarea por tarea"><table><thead><tr><th scope="col">Tarea</th><th scope="col">SheetJS</th><th scope="col">excel-bridge</th></tr></thead><tbody>
+<tr><td data-label="Tarea">Crear un libro</td><td data-label="SheetJS"><code>XLSX.utils.book_new()</code></td><td data-label="excel-bridge"><code>new ExcelWriter()</code> para una exportación de una sola vez, o <code>Workbook.create()</code> para construirlo paso a paso</td></tr>
+<tr><td data-label="Tarea">Agregar una hoja</td><td data-label="SheetJS"><code>XLSX.utils.book_append_sheet(workbook, worksheet, 'Sales')</code></td><td data-label="excel-bridge">Un <code>{ data, options: { name: 'Sales' } }</code> por hoja, o <code>wb.addSheet('Sales', rows)</code></td></tr>
+<tr><td data-label="Tarea">Asignar valores</td><td data-label="SheetJS"><code>XLSX.utils.aoa_to_sheet(rows)</code>, <code>XLSX.utils.json_to_sheet(objects)</code></td><td data-label="excel-bridge">Filas en <code>data</code>, o <code>objectsToSheet(objects, columns)</code></td></tr>
+<tr><td data-label="Tarea">Fuentes, rellenos y bordes</td><td data-label="SheetJS">No están en la Community Edition; SheetJS Pro ofrece estilos de celda</td><td data-label="excel-bridge"><code>{ bold, fontName, fontSize, color, background, border }</code> en <code>styles</code></td></tr>
+<tr><td data-label="Tarea">Formatos de número</td><td data-label="SheetJS"><code>worksheet['B2'].z = '0.00%'</code></td><td data-label="excel-bridge"><code>{ numberFormat: '0.00%' }</code></td></tr>
+<tr><td data-label="Tarea">Combinar</td><td data-label="SheetJS"><code>worksheet['!merges'] = [XLSX.utils.decode_range('A1:B2')]</code></td><td data-label="excel-bridge"><code>mergeCells: ['A1:B2']</code></td></tr>
+<tr><td data-label="Tarea">Anchos de columna</td><td data-label="SheetJS"><code>worksheet['!cols'] = [{ wch: 10 }]</code></td><td data-label="excel-bridge"><code>options.columnWidths: [10]</code>, o <code>autoWidth: true</code></td></tr>
+<tr><td data-label="Tarea">Inmovilizar paneles</td><td data-label="SheetJS">No está en la Community Edition; SheetJS Pro ofrece filas inmovilizadas</td><td data-label="excel-bridge"><code>options.freezePane: { row: 1 }</code></td></tr>
+<tr><td data-label="Tarea">Validación de datos</td><td data-label="SheetJS">Ninguna API de la Community Edition en la documentación</td><td data-label="excel-bridge"><code>validations: [dataValidation.list('A2:A100', ['Open', 'Done'])]</code></td></tr>
+<tr><td data-label="Tarea">Formato condicional</td><td data-label="SheetJS">SheetJS Pro</td><td data-label="excel-bridge"><code>conditionalFormats: [{ type: 'cellValue', range, operator, value, style }]</code></td></tr>
+<tr><td data-label="Tarea">Hipervínculos</td><td data-label="SheetJS"><code>worksheet['A1'].l = { Target, Tooltip }</code></td><td data-label="excel-bridge">Texto en <code>data</code>, más <code>hyperlinks: [hyperlink.url('A1', 'https://…', { tooltip })]</code></td></tr>
+<tr><td data-label="Tarea">Fórmulas</td><td data-label="SheetJS"><code>{ t: 'n', v: 3, f: 'A1+A2' }</code></td><td data-label="excel-bridge"><code>{ formula: 'A1+A2', result: 3 }</code></td></tr>
+<tr><td data-label="Tarea">Leer un archivo</td><td data-label="SheetJS"><code>XLSX.read(data, opts)</code>, <code>XLSX.readFile(filename, opts)</code></td><td data-label="excel-bridge"><code>new ExcelReader().parseFromBuffer(bytes)</code>; <code>await reader.parseFromFile(file)</code> en el navegador</td></tr>
+<tr><td data-label="Tarea">Filas como objetos</td><td data-label="SheetJS"><code>XLSX.utils.sheet_to_json(worksheet)</code></td><td data-label="excel-bridge"><code>sheetToObjects(sheet)</code></td></tr>
+<tr><td data-label="Tarea">Exportar archivos grandes con streaming</td><td data-label="SheetJS">SheetJS Pro</td><td data-label="excel-bridge"><code>createExcelWorkbookStream([{ name, rows }])</code></td></tr>
+<tr><td data-label="Tarea">Descargar en el navegador</td><td data-label="SheetJS"><code>XLSX.writeFile(workbook, 'report.xlsx')</code></td><td data-label="excel-bridge"><code>downloadXlsx(new ExcelWriter().createWorkbook(sheets), 'report')</code></td></tr>
+<tr><td data-label="Tarea">Enviar desde un servidor</td><td data-label="SheetJS"><code>XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' })</code></td><td data-label="excel-bridge"><code>createWorkbookBuffer(sheets)</code> devuelve un <code>Uint8Array</code>; <code>xlsxResponse(body, 'report')</code> devuelve una <code>Response</code></td></tr>
+</tbody></table></div>
+<p>Ambas bibliotecas omiten el <code>=</code> inicial de una fórmula y ninguna calcula fórmulas. Una fórmula escrita sin valor se calcula cuando Excel abre el archivo.</p>
+<h2 id="la-misma-exportacion-de-las-dos-formas">La misma exportación, de las dos formas<a class="anchor" href="#la-misma-exportacion-de-las-dos-formas" aria-label="La misma exportación, de las dos formas">#</a></h2>
+<p>SheetJS, con sus llamadas documentadas:</p>
+<figure class="code"><figcaption><span class="code-name">sheetjs.js</span><button type="button" class="copy" data-copy="Copiar" data-copied="Copiado">Copiar</button></figcaption><pre tabindex="0"><code><span class="tk-k">const</span> <span class="tk-t">XLSX</span> = require('xlsx');
+
+<span class="tk-k">const</span> worksheet = <span class="tk-t">XLSX</span>.utils.aoa_to_sheet([
+  ['<span class="tk-t">Product</span><span class="tk-s">', '</span><span class="tk-t">Price</span>'],
+  ['<span class="tk-t">Laptop</span>', <span class="tk-n">999.99</span>],
+]);
+worksheet['!cols'] = [{ wch: <span class="tk-n">20</span> }, { wch: <span class="tk-n">10</span> }];
+worksheet['<span class="tk-t">B2</span><span class="tk-s">'].z = '</span>#,##<span class="tk-n">0.00</span>';
+
+<span class="tk-k">const</span> workbook = <span class="tk-t">XLSX</span>.utils.book_new();
+<span class="tk-t">XLSX</span>.utils.book_append_sheet(workbook, worksheet, <span class="tk-s">'Sales'</span>);
+<span class="tk-t">XLSX</span>.writeFile(workbook, <span class="tk-s">'sales.xlsx'</span>);</code></pre></figure>
+<p>excel-bridge:</p>
+<figure class="code"><figcaption><span class="code-name">excel-bridge.ts</span><button type="button" class="copy" data-copy="Copiar" data-copied="Copiado">Copiar</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> fs <span class="tk-k">from</span> <span class="tk-s">'node:fs'</span>;
+<span class="tk-k">import</span> { <span class="tk-t">ExcelWriter</span> } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">const</span> bytes = <span class="tk-k">new</span> <span class="tk-t">ExcelWriter</span>().createWorkbookBuffer([
+  {
+    data: [
+      ['<span class="tk-t">Product</span><span class="tk-s">', '</span><span class="tk-t">Price</span>'],
+      ['<span class="tk-t">Laptop</span>', <span class="tk-n">999.99</span>],
+    ],
+    styles: { <span class="tk-s">'1-1'</span>: { numberFormat: <span class="tk-s">'#,##0.00'</span> } },
+    options: { name: <span class="tk-s">'Sales'</span>, columnWidths: [<span class="tk-n">20</span>, <span class="tk-n">10</span>] },
+  },
+]);
+
+fs.writeFileSync('sales.xlsx', bytes);</code></pre></figure>
+<h2 id="lo-que-funciona-distinto">Lo que funciona distinto<a class="anchor" href="#lo-que-funciona-distinto" aria-label="Lo que funciona distinto">#</a></h2>
+<ul>
+<li><strong>Las celdas leídas tienen tipo.</strong> Cada celda tiene un <code>type</code> (<code>'string'</code>, <code>'number'</code>, <code>'boolean'</code>, <code>'date'</code>, <code>'error'</code> o <code>'empty'</code>), y las fechas vuelven como <code>Date</code>. Consulta <a href="../../guide/reading/">Lee un libro</a>.</li>
+<li><strong>Las filas se indexan por posición.</strong> <code>sheet.data[4]</code> es la fila 5, y las filas que faltan en el archivo son huecos en el arreglo.</li>
+<li><strong>Las cadenas siempre son texto.</strong> Una cadena que empieza con <code>=</code> se escribe como texto; solo <code>{ formula }</code> escribe una fórmula. Consulta <a href="../../guide/values/">Escribe valores y fórmulas</a>.</li>
+<li><strong>Los escritores devuelven un <code>Uint8Array</code> simple, no un <code>Buffer</code>.</strong> Express 4 necesita <code>res.send(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength))</code>.</li>
+</ul>
+<h2 id="lo-que-excel-bridge-no-hace">Lo que excel-bridge no hace<a class="anchor" href="#lo-que-excel-bridge-no-hace" aria-label="Lo que excel-bridge no hace">#</a></h2>
+<p>Quédate con SheetJS si dependes de alguno de estos puntos. La lista completa está en <a href="../../limitations/">Límites y alternativas</a>.</p>
+<ul>
+<li>CSV, ODS y los antiguos formatos <code>.xls</code> y <code>.xlsb</code>. excel-bridge lee y escribe solo <code>.xlsx</code>.</li>
+<li>Imágenes, gráficos, comentarios, tablas de Excel, tablas dinámicas, configuración de impresión y texto enriquecido.</li>
+<li>Editar un archivo y conservar todo lo que no tocaste. <code>Workbook</code> reconstruye el archivo a partir de lo que modela y descarta el resto.</li>
+<li>Leer un archivo muy grande sin cargarlo completo. <code>ExcelReader</code> no tiene modo de streaming.</li>
+</ul>
+<h2 id="por-que-cambiar">Por qué cambiar<a class="anchor" href="#por-que-cambiar" aria-label="Por qué cambiar">#</a></h2>
+<ul>
+<li><strong>Tamaño.</strong> Escribir un archivo con <code>ExcelWriter</code> agrega 13.4 KB min+gzip a un paquete de navegador, frente a 95.8 KB de <code>utils</code> + <code>write</code> de SheetJS desde <code>xlsx@0.18.5</code> en npm. Leer con <code>ExcelReader</code> agrega 10.1 KB. Las compilaciones más recientes de SheetJS desde su CDN no se midieron. Consulta <a href="../../performance/">Rendimiento y tamaño</a>.</li>
+<li><strong>Estilos, paneles inmovilizados, formato condicional y un escritor de streaming</strong> en el paquete con licencia MIT.</li>
+<li><strong>Una sola dependencia en tiempo de ejecución</strong>, <code>fflate</code>, frente a las 7 que declara <code>xlsx@0.18.5</code>.</li>
+<li><strong>Versiones firmadas en npm.</strong> Las versiones desde la 1.2.0 se publican con procedencia (provenance). <code>xlsx@0.18.5</code>, la última versión en npm, tiene avisos de seguridad conocidos.</li>
+<li><strong>Una API síncrona</strong> para los bytes que ya tienes, y las mismas llamadas en el navegador, Node.js, Bun y Deno. El paquete empaquetado se somete a una prueba de humo en Node 22, Bun 1.x y Deno 2.x en CI. Los navegadores no se ejecutan en CI.</li>
+</ul>
+
+    </article>
+    <nav class="stubs" aria-label="Anterior y siguiente"><a class="stub stub-prev" href="../../../es/migrate/exceljs/"><span class="field-caption">Anterior</span><span class="stub-title">Migra desde ExcelJS</span></a><a class="stub stub-next" href="../../../es/migrate/write-excel-file/"><span class="field-caption">Siguiente</span><span class="stub-title">Migra desde write-excel-file</span></a></nav>
+    <p class="doc-foot"><a href="https://github.com/KevinArce98/excel-bridge/edit/main/docs-src/es/migrate/sheetjs.md" rel="noopener">Editar esta página</a> · Licencia MIT · Microsoft Excel es una marca de Microsoft; este proyecto no está afiliado a Microsoft.</p>
+  </main>
+  <aside class="toc" aria-label="En esta página">
+    <p class="field-caption">En esta página</p>
+    <ul><li><a href="#instalacion">Instalación</a></li><li><a href="#tarea-por-tarea">Tarea por tarea</a></li><li><a href="#la-misma-exportacion-de-las-dos-formas">La misma exportación, de las dos formas</a></li><li><a href="#lo-que-funciona-distinto">Lo que funciona distinto</a></li><li><a href="#lo-que-excel-bridge-no-hace">Lo que excel-bridge no hace</a></li><li><a href="#por-que-cambiar">Por qué cambiar</a></li></ul>
+  </aside>
+</div>
+<script src="../../../assets/docs.js" defer></script>
+</body>
+</html>

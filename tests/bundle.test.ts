@@ -60,25 +60,34 @@ describe('Tree-shaking', () => {
     const inputs = await bundledInputs('sheetToObjects');
 
     expect(inputs.some(path => path.includes('src/objects/read'))).toBe(true);
-    expect(inputs.filter(path => /src\/(reader|writer)\/|core\/xml-templates/.test(path))).toEqual([]);
+    expect(inputs.filter(path => /src\/(reader|writer)\/|core\/xml-templates/.test(path))).toEqual(
+      []
+    );
   });
 
-  it.each(['objectsToSheet', 'objectsToStreamingSheet', 'downloadXlsx', 'xlsxResponse', 'toReadableStream'])(
-    '%s leaves the reader out of the bundle',
-    async name => {
-      const inputs = await bundledInputs(name);
+  it.each([
+    'objectsToSheet',
+    'objectsToStreamingSheet',
+    'downloadXlsx',
+    'xlsxResponse',
+    'toReadableStream',
+  ])('%s leaves the reader out of the bundle', async name => {
+    const inputs = await bundledInputs(name);
 
-      expect(inputs.length).toBeGreaterThan(0);
-      expect(inputs.filter(path => /src\/reader\//.test(path))).toEqual([]);
-    }
-  );
+    expect(inputs.length).toBeGreaterThan(0);
+    expect(inputs.filter(path => /src\/reader\//.test(path))).toEqual([]);
+  });
 
   it.each(['downloadXlsx', 'xlsxResponse', 'toReadableStream'])(
     '%s leaves the writer out of the bundle',
     async name => {
       const inputs = await bundledInputs(name);
 
-      expect(inputs.filter(path => /src\/(writer\/|core\/(xml-templates|style-manager|zip-manager))/.test(path))).toEqual([]);
+      expect(
+        inputs.filter(path =>
+          /src\/(writer\/|core\/(xml-templates|style-manager|zip-manager))/.test(path)
+        )
+      ).toEqual([]);
     }
   );
 });

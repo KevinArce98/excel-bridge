@@ -98,7 +98,7 @@ export const withHyperlinkStyles = (
 ): Record<string, CellStyle> | undefined => {
   if (links.length === 0) return styles;
 
-  const merged = { ...styles };
+  const merged: Record<string, CellStyle> = Object.create(styles ?? null);
   for (const link of links) {
     const style = merged[link.anchor];
     merged[link.anchor] = {

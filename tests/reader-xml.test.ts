@@ -292,7 +292,11 @@ describe('malformed parts', () => {
     expect(outer.message.match(/Failed to parse Excel file/g)).toHaveLength(1);
     expect(part.message).toBe(`xl/styles.xml: ${parser.message}`);
     expect(parser.message).toMatch(/^Malformed XML: /);
-    expect([outer.code, part.code, parser.code]).toEqual(['INVALID_FILE', 'INVALID_FILE', 'INVALID_FILE']);
+    expect([outer.code, part.code, parser.code]).toEqual([
+      'INVALID_FILE',
+      'INVALID_FILE',
+      'INVALID_FILE',
+    ]);
     expect(parser.cause).toBeUndefined();
   });
 
