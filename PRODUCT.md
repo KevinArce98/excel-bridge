@@ -54,7 +54,7 @@ Constraints:
 ## Brand Commitments
 
 - Name `excel-bridge`, always lowercase, hyphenated. Wordmark treatment: `excel` near-white, `-` slate, `bridge` green.
-- Existing brand asset: [assets/banner.svg](assets/banner.svg).
+- Brand images: the README banner [assets/banner-light.png](assets/banner-light.png) / [assets/banner-dark.png](assets/banner-dark.png) and the social image [assets/og-image.png](assets/og-image.png), all rendered by `pnpm run brand:images` (`scripts/render-brand-images.mjs`) from the site's fonts and tokens.
 - Palette in use across the banner and npm badges: ground navy `#0F172A → #1E293B`, surface `#1B2336`, hairline `#334155`, accent green `#22C55E` with `#34D399` highlight; slate text scale `#F8FAFC / #CBD5E1 / #94A3B8 / #64748B`.
 - Type: JetBrains Mono for the wordmark and code; Inter for prose.
 - License MIT © Kevin Arias (github.com/KevinArce98). Repository: github.com/KevinArce98/excel-bridge.

@@ -51,7 +51,7 @@ Change both languages in the same pull request: each Spanish page has the same h
 levels, as its English page.
 
 To preview the site, install its dependencies once with `pnpm --dir site install`, then run
-`pnpm run site:dev`. `pnpm run site:build` builds it with the search index.
+`pnpm run site:dev`. `pnpm run site:build` builds it with the search index. `pnpm run brand:images` redraws the README banner and the social image in `assets/` (it needs the site's dependencies and a local Chrome).
 
 `docs/` only holds redirect pages that send the old GitHub Pages address to the new site. When you
 add, rename or remove a docs page, run `pnpm run docs:build` and commit `docs/`.
