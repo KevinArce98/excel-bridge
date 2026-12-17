@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { ExcelWriter, Workbook } from '../src';
-import { knownDefect } from './helpers/known-defect';
 import { calendarDay, cellAt, dateOf, readFirstSheet } from './helpers/read';
 import { DATE_STYLES, buildXlsx } from './helpers/xlsx';
 
@@ -102,25 +101,15 @@ describe('formulas from other tools', () => {
     expect(cellAt(sheet, 'B1')?.formula).toBe('A1*2');
   });
 
-  it('reads a shared formula follower as its cached value, without a formula', () => {
-    expect(cellAt(sheet, 'B2')).toMatchObject({ type: 'number', value: 4 });
-    expect(cellAt(sheet, 'B2')).not.toHaveProperty('formula');
+  it('reads a shared formula follower with its formula shifted from the master', () => {
+    expect(cellAt(sheet, 'B2')).toMatchObject({ type: 'number', value: 4, formula: 'A2*2' });
   });
 
-  it('saves a workbook with a shared formula follower as its cached value', () => {
+  it('saves a workbook with a shared formula follower as its own formula', () => {
     const saved = readFirstSheet(Workbook.fromBuffer(buildXlsx(body)).toBuffer());
-    expect(cellAt(saved, 'B2')).toMatchObject({ type: 'number', value: 4 });
-    expect(cellAt(saved, 'B2')).not.toHaveProperty('formula');
+    expect(cellAt(saved, 'B2')).toMatchObject({ type: 'number', value: 4, formula: 'A2*2' });
     expect(cellAt(saved, 'B1')).toMatchObject({ type: 'number', value: 2, formula: 'A1*2' });
   });
-
-  knownDefect(
-    'a shared formula follower reads no formula (expected: A2*2) (R9)',
-    () => {
-      expect(cellAt(sheet, 'B2')?.formula).toBe('A2*2');
-    },
-    { message: /expected undefined to be 'A2\*2'/ }
-  );
 });
 
 describe('sheet views', () => {

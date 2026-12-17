@@ -68,7 +68,9 @@ describe('ExcelBridgeError', () => {
     const withNumericCode = Object.assign(new Error('x'), { name: 'ExcelBridgeError', code: 7 });
     expect(isExcelBridgeError(withoutCode)).toBe(false);
     expect(isExcelBridgeError(withNumericCode)).toBe(false);
-    expect(isExcelBridgeError(Object.assign(new Error('x'), { name: 'ExcelBridgeError', code: 'X' }))).toBe(true);
+    expect(
+      isExcelBridgeError(Object.assign(new Error('x'), { name: 'ExcelBridgeError', code: 'X' }))
+    ).toBe(true);
   });
 });
 
@@ -78,9 +80,24 @@ describe('codes of the errors the library throws', () => {
     ['an invalid Date', () => write([[new Date('x')]]), 'INVALID_INPUT', /invalid Date/],
     ['an unknown error value', () => write([[{ error: '#X' as '#N/A' }]]), 'INVALID_INPUT', /#X/],
     ['an empty formula', () => write([[{ formula: '' }]]), 'INVALID_INPUT', /needs a formula/],
-    ['a text over the cell limit', () => write([['x'.repeat(32768)]]), 'INVALID_INPUT', /exceeds Excel limit/],
-    ['a bad sheet name', () => write([['x']], { name: 'a/b' }), 'INVALID_INPUT', /Invalid sheet name/],
-    ['no sheets', () => new ExcelWriter().createWorkbookBuffer([]), 'INVALID_INPUT', /at least one sheet/],
+    [
+      'a text over the cell limit',
+      () => write([['x'.repeat(32768)]]),
+      'INVALID_INPUT',
+      /exceeds Excel limit/,
+    ],
+    [
+      'a bad sheet name',
+      () => write([['x']], { name: 'a/b' }),
+      'INVALID_INPUT',
+      /Invalid sheet name/,
+    ],
+    [
+      'no sheets',
+      () => new ExcelWriter().createWorkbookBuffer([]),
+      'INVALID_INPUT',
+      /at least one sheet/,
+    ],
     [
       'only hidden sheets',
       () => write([['x']], { state: 'hidden' }),
@@ -89,7 +106,10 @@ describe('codes of the errors the library throws', () => {
     ],
     [
       'a colour',
-      () => new ExcelWriter().createWorkbookBuffer([{ data: [['x']], styles: { '0-0': { color: 'red' } } }]),
+      () =>
+        new ExcelWriter().createWorkbookBuffer([
+          { data: [['x']], styles: { '0-0': { color: 'red' } } },
+        ]),
       'INVALID_INPUT',
       /Invalid colour/,
     ],
@@ -111,10 +131,25 @@ describe('codes of the errors the library throws', () => {
       'INVALID_INPUT',
       /Unsupported hyperlink url/,
     ],
-    ['a row height', () => write([['x']], { rowHeights: { 0: 500 } }), 'INVALID_INPUT', /height 500/],
+    [
+      'a row height',
+      () => write([['x']], { rowHeights: { 0: 500 } }),
+      'INVALID_INPUT',
+      /height 500/,
+    ],
     ['a coordinate', () => coordinateToIndex('1A'), 'INVALID_INPUT', /Invalid coordinate format/],
-    ['a range', () => dataValidation.list('A1', []) && write([['x']], { autoFilter: { range: 'A1:' } }), 'INVALID_INPUT', /Invalid range format/],
-    ['a missing sheet', () => Workbook.create().getSheetData('x'), 'INVALID_INPUT', /Sheet "x" not found/],
+    [
+      'a range',
+      () => dataValidation.list('A1', []) && write([['x']], { autoFilter: { range: 'A1:' } }),
+      'INVALID_INPUT',
+      /Invalid range format/,
+    ],
+    [
+      'a missing sheet',
+      () => Workbook.create().getSheetData('x'),
+      'INVALID_INPUT',
+      /Sheet "x" not found/,
+    ],
     [
       'a duplicate sheet',
       () => {
@@ -125,7 +160,14 @@ describe('codes of the errors the library throws', () => {
       'INVALID_INPUT',
       /already exists/,
     ],
-    ['a row beyond the grid', () => write([]) && new ExcelWriter().createWorkbookBuffer([{ data: Object.assign([], { 1048576: ['x'] }) }]), 'INVALID_INPUT', /Row index 1048576 exceeds/],
+    [
+      'a row beyond the grid',
+      () =>
+        write([]) &&
+        new ExcelWriter().createWorkbookBuffer([{ data: Object.assign([], { 1048576: ['x'] }) }]),
+      'INVALID_INPUT',
+      /Row index 1048576 exceeds/,
+    ],
   ])('%s is INVALID_INPUT', (_, action, code, message) => {
     expect(codeOf(action)).toBe(code);
     expect(action).toThrow(message);
@@ -134,7 +176,9 @@ describe('codes of the errors the library throws', () => {
   it('reports a missing Blob as UNSUPPORTED', () => {
     vi.stubGlobal('Blob', undefined);
     try {
-      expect(codeOf(() => new ExcelWriter().createWorkbook([{ data: [['a']] }]))).toBe('UNSUPPORTED');
+      expect(codeOf(() => new ExcelWriter().createWorkbook([{ data: [['a']] }]))).toBe(
+        'UNSUPPORTED'
+      );
     } finally {
       vi.unstubAllGlobals();
     }
@@ -144,8 +188,14 @@ describe('codes of the errors the library throws', () => {
     ['bytes that are not a zip', new Uint8Array([1, 2, 3, 4])],
     ['an empty buffer', new Uint8Array(0)],
     ['a zip without a workbook', zipSync({ 'a.txt': strToU8('x') })],
-    ['a cell past column XFD', buildXlsx('<sheetData><row r="1"><c r="XFE1"><v>1</v></c></row></sheetData>')],
-    ['a row past 1048576', buildXlsx('<sheetData><row r="1048577"><c r="A1048577"><v>1</v></c></row></sheetData>')],
+    [
+      'a cell past column XFD',
+      buildXlsx('<sheetData><row r="1"><c r="XFE1"><v>1</v></c></row></sheetData>'),
+    ],
+    [
+      'a row past 1048576',
+      buildXlsx('<sheetData><row r="1048577"><c r="A1048577"><v>1</v></c></row></sheetData>'),
+    ],
   ])('reports %s as INVALID_FILE', (_, bytes) => {
     const failure = (() => {
       try {
@@ -215,7 +265,8 @@ describe('every throw in src is a typed error', () => {
   it('has no bare throw new Error(', () => {
     const root = new URL('../src', import.meta.url).pathname;
     const offenders = walk(root).filter(
-      path => !path.endsWith('core/errors.ts') && /throw new Error\(/.test(readFileSync(path, 'utf8'))
+      path =>
+        !path.endsWith('core/errors.ts') && /throw new Error\(/.test(readFileSync(path, 'utf8'))
     );
     expect(offenders).toEqual([]);
   });

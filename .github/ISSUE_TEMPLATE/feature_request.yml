@@ -1,0 +1,35 @@
+name: Feature request
+description: Something excel-bridge does not do yet.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [Limits and alternatives](https://kevinarce98.github.io/excel-bridge/limitations/) first: it lists what the library does not cover and which library does.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The task, not the API you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help?
+      description: The API or behaviour you would like, with a short example if you can.
+      render: ts
+  - type: textarea
+    id: workaround
+    attributes:
+      label: What do you do today?
+      description: A workaround or another library you use for this.
+  - type: dropdown
+    id: bundle-size
+    attributes:
+      label: Would you accept a larger bundle for it?
+      description: Every feature has to earn its place in a front-end bundle.
+      options:
+        - Yes, if only the code that uses it pays for it
+        - Yes
+        - No

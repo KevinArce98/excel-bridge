@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ExcelBridge, ExcelReader, Workbook } from '../src';
 import { rowIndexes } from '../src/core/rows';
 import { cellAt, part, readFirstSheet } from './helpers/read';
+import { allowedGrowthMs, fastestRunMs } from './helpers/timing';
 import { buildXlsx } from './helpers/xlsx';
 
 const sparse = (length: number, populated: number[]): string[][] => {
@@ -30,19 +31,24 @@ describe('rowIndexes on dense lists', () => {
 });
 
 describe('saving workbooks whose rows are far apart', () => {
-  it('does not scan the empty rows of every sheet', () => {
+  const workbookWithLastRowAt = (lastRow: number) => {
     const workbook = Workbook.create();
     for (let index = 0; index < 200; index++) {
       workbook.addSheet(`S${index}`, [['a']]);
-      workbook.setCellValue(`S${index}`, 1_048_575, 0, 'last');
+      workbook.setCellValue(`S${index}`, lastRow, 0, 'last');
     }
+    return workbook;
+  };
 
-    const started = performance.now();
-    const bytes = workbook.toBuffer();
-    const elapsed = performance.now() - started;
+  it('does not scan the empty rows of every sheet', () => {
+    const near = workbookWithLastRowAt(1_000);
+    const far = workbookWithLastRowAt(1_048_575);
 
-    expect(elapsed).toBeLessThan(2000);
-    const sheets = ExcelBridge.read(bytes).sheets;
+    const nearMs = fastestRunMs(() => near.toBuffer());
+    const farMs = fastestRunMs(() => far.toBuffer());
+
+    expect(farMs).toBeLessThan(allowedGrowthMs(nearMs, 3));
+    const sheets = ExcelBridge.read(far.toBuffer()).sheets;
     expect(sheets).toHaveLength(200);
     expect(cellAt(sheets[199], 'A1048576')?.value).toBe('last');
   });
@@ -91,12 +97,18 @@ describe('ParsedSheet.data is indexed by row index', () => {
   });
 
   it('reads a row at the end of the grid without allocating the rows before it', () => {
-    const far = buildXlsx(
-      '<sheetData><row r="1"><c r="A1"><v>1</v></c></row><row r="1048576"><c r="A1048576"><v>2</v></c></row></sheetData>'
-    );
-    const started = performance.now();
+    const withLastRow = (row: number) =>
+      buildXlsx(
+        `<sheetData><row r="1"><c r="A1"><v>1</v></c></row><row r="${row}"><c r="A${row}"><v>2</v></c></row></sheetData>`
+      );
+    const near = withLastRow(1_000);
+    const far = withLastRow(1_048_576);
+
+    const nearMs = fastestRunMs(() => readFirstSheet(near));
+    const farMs = fastestRunMs(() => readFirstSheet(far));
+
+    expect(farMs).toBeLessThan(allowedGrowthMs(nearMs, 3));
     const data = readFirstSheet(far).data;
-    expect(performance.now() - started).toBeLessThan(1000);
     expect(data).toHaveLength(1048576);
     expect(Object.keys(data)).toEqual(['0', '1048575']);
   });

@@ -1,5 +1,7 @@
 import { invalidInput } from '../core/errors';
-import { createExcelBlob, createExcelBuffer, ExcelFiles } from '../core/zip-manager';
+import { createExcelBlob, createExcelBuffer, PackageParts } from '../core/zip-manager';
+import { imageContentTypes, prepareDrawings } from '../core/drawings';
+import type { SheetImage } from '../core/drawings';
 import {
   generatePreparedSheetXml,
   generateStylesXml,
@@ -11,6 +13,7 @@ import {
   generateCorePropsXml,
   generateAppPropsXml,
   generateHyperlinkRelsXml,
+  drawingRelationshipIdFor,
   sheetRelsPath,
   filterDatabaseNames,
   SheetGenerationOptions,
@@ -20,6 +23,8 @@ import { validateSheetNames } from '../core/sheet-name';
 import { rowIndexes } from '../core/rows';
 import { splitCell } from '../core/cells';
 import { prepareHyperlinks, withHyperlinkStyles } from '../core/hyperlinks';
+import { checkPart, printDefinedNames } from '../core/parts';
+import type { DefinedNamesPart, PageSetupPart, SheetViewPart } from '../core/parts';
 import {
   AutoFilter,
   CellValue,
@@ -54,6 +59,8 @@ export type { HyperlinkOptions } from './hyperlink';
 
 export interface SheetOptions extends SheetLayout {
   name?: string;
+  view?: SheetViewPart;
+  pageSetup?: PageSetupPart;
   state?: SheetState;
   autoWidth?: boolean;
   autoFilter?: AutoFilter;
@@ -64,6 +71,7 @@ export interface ExcelWriterOptions {
   title?: string;
   subject?: string;
   sharedStrings?: boolean;
+  definedNames?: DefinedNamesPart;
 }
 
 export interface ExcelData {
@@ -73,6 +81,7 @@ export interface ExcelData {
   mergeCells?: string[];
   conditionalFormats?: ConditionalFormat[];
   hyperlinks?: Hyperlink[];
+  images?: SheetImage[];
   options?: SheetOptions;
 }
 
@@ -96,14 +105,15 @@ export class ExcelWriter {
     return createExcelBuffer(files);
   }
 
-  private generateFiles(data: ExcelData[]): ExcelFiles {
+  private generateFiles(data: ExcelData[]): PackageParts {
     const sheetCount = data.length;
 
     const shared = this._options.sharedStrings ? this.buildSharedStrings(data) : null;
     const hasSharedStrings = !!shared && shared.list.length > 0;
 
-    const styleManager = new StyleManager();
+    const styleManager = new StyleManager(true);
     const sheetLinks = data.map(sheetData => prepareHyperlinks(sheetData.hyperlinks));
+    const drawings = prepareDrawings(data.map(sheetData => sheetData.images));
 
     const sheetNames = data.map((sheet, index) => sheet.options?.name || `Sheet${index + 1}`);
     validateSheetNames(sheetNames);
@@ -115,11 +125,9 @@ export class ExcelWriter {
 
     data.forEach((sheetData, index) => {
       const styles = withHyperlinkStyles(sheetData.styles, sheetLinks[index]);
-      if (styles) {
-        Object.values(styles).forEach(style => {
-          styleManager.getStyleId(style);
-        });
-      }
+      if (!styles) return;
+      for (const key of Object.keys(sheetData.styles ?? {})) styleManager.getStyleId(styles[key]);
+      for (const link of sheetLinks[index]) styleManager.getStyleId(styles[link.anchor]);
     });
 
     const worksheetEntries: Array<{ path: string; xml: string; relsPath: string; rels: string }> =
@@ -132,6 +140,9 @@ export class ExcelWriter {
         mergeCells: sheetData.mergeCells,
         conditionalFormats: sheetData.conditionalFormats,
         sharedStrings: hasSharedStrings ? shared!.map : undefined,
+        drawingRelationshipId: drawings[index]
+          ? drawingRelationshipIdFor(sheetLinks[index])
+          : undefined,
       };
 
       const sheetXml = generatePreparedSheetXml(
@@ -147,13 +158,21 @@ export class ExcelWriter {
         path: `xl/worksheets/sheet${sheetIndex}.xml`,
         xml: sheetXml,
         relsPath: sheetRelsPath(sheetIndex),
-        rels: generateHyperlinkRelsXml(sheetLinks[index]),
+        rels: generateHyperlinkRelsXml(sheetLinks[index], drawings[index]?.relationship),
       });
     });
 
-    const files: ExcelFiles = {};
+    const files: PackageParts = {};
 
-    files['[Content_Types].xml'] = generateContentTypesXml(sheetCount, hasSharedStrings);
+    files['[Content_Types].xml'] = generateContentTypesXml(
+      sheetCount,
+      hasSharedStrings,
+      imageContentTypes(drawings)
+    );
+
+    for (const drawing of drawings) {
+      for (const [path, content] of drawing?.parts ?? []) files[path] = content;
+    }
 
     files['_rels/.rels'] = generateRootRelsXml();
 
@@ -161,10 +180,19 @@ export class ExcelWriter {
 
     files['xl/workbook.xml'] = generateWorkbookXml(
       sheetNames,
-      filterDatabaseNames(
-        sheetNames,
-        data.map(sheetData => sheetData.options?.autoFilter)
-      ),
+      [
+        ...filterDatabaseNames(
+          sheetNames,
+          data.map(sheetData => sheetData.options?.autoFilter)
+        ),
+        ...printDefinedNames(
+          sheetNames,
+          data.map(sheetData => checkPart<PageSetupPart>(sheetData.options?.pageSetup, 'pageSetup'))
+        ),
+        ...(checkPart<DefinedNamesPart>(this._options.definedNames, 'definedNames')?.resolve(
+          sheetNames
+        ) ?? []),
+      ],
       sheetStates
     );
 

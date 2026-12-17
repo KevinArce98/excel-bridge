@@ -8,10 +8,19 @@
 <link rel="canonical" href="https://kevinarce98.github.io/excel-bridge/es/guide/reading/" />
 <link rel="alternate" hreflang="en" href="https://kevinarce98.github.io/excel-bridge/guide/reading/" />
 <link rel="alternate" hreflang="es" href="https://kevinarce98.github.io/excel-bridge/es/guide/reading/" />
+<link rel="alternate" hreflang="x-default" href="https://kevinarce98.github.io/excel-bridge/guide/reading/" />
 <meta property="og:type" content="article" />
 <meta property="og:title" content="Lee un libro | excel-bridge docs" />
 <meta property="og:description" content="Analiza un .xlsx desde un Buffer o un File en celdas con tipo, estilos y diseño, y maneja las filas que faltan." />
 <meta property="og:url" content="https://kevinarce98.github.io/excel-bridge/es/guide/reading/" />
+<meta property="og:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="excel-bridge, el kit ligero de Excel para TypeScript" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Lee un libro | excel-bridge docs" />
+<meta name="twitter:description" content="Analiza un .xlsx desde un Buffer o un File en celdas con tipo, estilos y diseño, y maneja las filas que faltan." />
+<meta name="twitter:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
 <meta name="theme-color" content="#0f172a" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B2336'/%3E%3Crect x='5' y='6' width='22' height='6' rx='2' fill='%2322C55E'/%3E%3Crect x='5' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='5' y='22' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='22' width='9' height='4' rx='1.5' fill='%2322C55E' fill-opacity='0.5'/%3E%3C/svg%3E" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -38,8 +47,9 @@
     <details class="rail-fold" open>
       <summary>Contenido</summary>
       <section><p class="rail-group">Inicio</p><ul><li><a href="../../../es/getting-started/">Primeros pasos</a></li></ul></section>
-<section><p class="rail-group">Guía</p><ul><li><a href="../../../es/guide/values/">Escribe valores y fórmulas</a></li><li><a href="../../../es/guide/styling/">Da estilo a las celdas</a></li><li><a href="../../../es/guide/layout/">Define el diseño de las hojas</a></li><li><a href="../../../es/guide/rules/">Agrega reglas</a></li><li><a href="../../../es/guide/reading/" aria-current="page">Lee un libro</a></li><li><a href="../../../es/guide/objects/">Filas como objetos</a></li><li><a href="../../../es/guide/workbook/">Edita un libro</a></li><li><a href="../../../es/guide/streaming/">Exporta archivos grandes con streaming</a></li><li><a href="../../../es/guide/errors/">Maneja errores y límites</a></li></ul></section>
-<section><p class="rail-group">Referencia</p><ul><li><a href="../../../es/api/">Referencia de la API</a></li><li><a href="../../../es/performance/">Rendimiento y tamaño</a></li><li><a href="../../../es/limitations/">Límites y alternativas</a></li><li><a href="../../../es/upgrading/">Actualización</a></li><li><a href="../../../es/security/">Seguridad</a></li></ul></section>
+<section><p class="rail-group">Guía</p><ul><li><a href="../../../es/guide/values/">Escribe valores y fórmulas</a></li><li><a href="../../../es/guide/styling/">Da estilo a las celdas</a></li><li><a href="../../../es/guide/layout/">Define el diseño de las hojas</a></li><li><a href="../../../es/guide/rules/">Agrega reglas</a></li><li><a href="../../../es/guide/images/">Añade imágenes</a></li><li><a href="../../../es/guide/reading/" aria-current="page">Lee un libro</a></li><li><a href="../../../es/guide/objects/">Filas como objetos</a></li><li><a href="../../../es/guide/import-export/">Importa y exporta</a></li><li><a href="../../../es/guide/workbook/">Edita un libro</a></li><li><a href="../../../es/guide/templates/">Rellena una plantilla</a></li><li><a href="../../../es/guide/streaming/">Exporta archivos grandes con streaming</a></li><li><a href="../../../es/guide/errors/">Maneja errores y límites</a></li><li><a href="../../../es/guide/recipes/">Recetas por framework</a></li></ul></section>
+<section><p class="rail-group">Referencia</p><ul><li><a href="../../../es/api/">Referencia de la API</a></li><li><a href="../../../es/performance/">Rendimiento y tamaño</a></li><li><a href="../../../es/limitations/">Límites y alternativas</a></li><li><a href="../../../es/upgrading/">Actualización</a></li><li><a href="../../../es/security/">Seguridad</a></li><li><a href="../../../es/faq/">Preguntas frecuentes</a></li></ul></section>
+<section><p class="rail-group">Migrar</p><ul><li><a href="../../../es/migrate/exceljs/">Migra desde ExcelJS</a></li><li><a href="../../../es/migrate/sheetjs/">Migra desde SheetJS</a></li><li><a href="../../../es/migrate/write-excel-file/">Migra desde write-excel-file</a></li></ul></section>
     </details>
   </nav>
   <main id="content" class="sheet">
@@ -129,12 +139,18 @@ sheet.validations;
 sheet.conditionalFormats;
 sheet.autoFilter;
 sheet.hyperlinks;
+sheet.rowOutlineLevels;
+sheet.columnOutlineLevels;
+sheet.view;
+sheet.pageSetup;
 metadata.creator;</code></pre></figure>
 <ul>
 <li><strong><code>state</code></strong> es <code>'hidden'</code> o <code>'veryHidden'</code> para una hoja oculta, y <code>undefined</code> en caso contrario.</li>
 <li><strong><code>styles</code></strong> asocia <code>&quot;row-col&quot;</code> con un <code>CellStyle</code>, el mismo tipo que recibe el escritor. En un estilo leído, <code>border</code> es <code>true</code> para un recuadro negro delgado en los cuatro lados y, en cualquier otro caso, un objeto con una entrada <code>{ style, color? }</code> por cada lado que tiene línea. Solo se leen los colores RGB y los formatos de número personalizados, además de los formatos integrados de fecha y hora.</li>
 <li><strong><code>rowHeights</code>, <code>hiddenRows</code> y <code>hiddenColumns</code></strong> aparecen solo en los archivos que los tienen.</li>
 <li><strong><code>hyperlinks</code></strong> se devuelven tal como están guardados, sea cual sea su esquema. Comprueba <code>url</code> antes de mostrarlo como un <code>&lt;a href&gt;</code>.</li>
+<li><strong><code>rowOutlineLevels</code>, <code>columnOutlineLevels</code>, <code>view</code> y <code>pageSetup</code></strong> usan las mismas formas que el escritor, descritas en <a href="../layout/">Define el diseño de las hojas</a>, y aparecen solo cuando el archivo los define. Los valores predeterminados de Excel, como la orientación vertical o el zoom al 100 %, se omiten.</li>
+<li><strong>Los nombres definidos</strong> están en el libro: <code>parseExcel(bytes).definedNames</code> enumera <code>{ name, refersTo, sheet?, hidden? }</code>. Las áreas y los títulos de impresión están en el <code>pageSetup</code> de cada hoja.</li>
 </ul>
 <h2 id="limites-para-archivos-que-no-creaste-tu">Límites para archivos que no creaste tú<a class="anchor" href="#limites-para-archivos-que-no-creaste-tu" aria-label="Límites para archivos que no creaste tú">#</a></h2>
 <p><code>new ExcelReader({ maxCells, maxPartBytes, maxTotalBytes, maxSheets })</code> define límites para archivos que no creaste tú. Los límites de tamaño y <code>maxSheets</code> se comprueban antes de descomprimir las hojas. <code>maxCells</code> se comprueba mientras se analiza una hoja, después de descomprimir su XML, así que usa <code>maxPartBytes</code> para acotar la memoria. Consulta <a href="../errors/">Maneja errores y límites</a>.</p>
@@ -142,7 +158,7 @@ metadata.creator;</code></pre></figure>
 <p>Para leer una tabla como un arreglo de objetos en lugar de celdas, consulta <a href="../objects/">Filas como objetos</a>.</p>
 
     </article>
-    <nav class="stubs" aria-label="Anterior y siguiente"><a class="stub stub-prev" href="../../../es/guide/rules/"><span class="field-caption">Anterior</span><span class="stub-title">Agrega reglas</span></a><a class="stub stub-next" href="../../../es/guide/objects/"><span class="field-caption">Siguiente</span><span class="stub-title">Filas como objetos</span></a></nav>
+    <nav class="stubs" aria-label="Anterior y siguiente"><a class="stub stub-prev" href="../../../es/guide/images/"><span class="field-caption">Anterior</span><span class="stub-title">Añade imágenes</span></a><a class="stub stub-next" href="../../../es/guide/objects/"><span class="field-caption">Siguiente</span><span class="stub-title">Filas como objetos</span></a></nav>
     <p class="doc-foot"><a href="https://github.com/KevinArce98/excel-bridge/edit/main/docs-src/es/guide/reading.md" rel="noopener">Editar esta página</a> · Licencia MIT · Microsoft Excel es una marca de Microsoft; este proyecto no está afiliado a Microsoft.</p>
   </main>
   <aside class="toc" aria-label="En esta página">

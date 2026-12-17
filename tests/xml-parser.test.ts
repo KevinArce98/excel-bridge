@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseXml } from '../src/reader/xml';
+import { allowedGrowthMs, fastestPairMs } from './helpers/timing';
 
 const parse = (xml: string) => parseXml(xml);
 
@@ -219,26 +220,44 @@ describe('parseXml malformed input', () => {
   });
 
   it('stays linear on hostile input', () => {
-    const inputs = [
-      `<a>${'&'.repeat(3_000_000)}</a>`,
-      `<a>${'&#'.repeat(1_500_000)}</a>`,
-      `<a>${'&#x1'.repeat(1_000_000)}</a>`,
-      `<a>${'<!-- -->'.repeat(500_000)}</a>`,
-      `<a>${'<?p?>'.repeat(500_000)}</a>`,
-      `<a>${'<![CDATA[]]>'.repeat(300_000)}</a>`,
-      `<a>${'<b/>'.repeat(500_000)}</a>`,
-      `<a>${'x'.repeat(5_000_000)}</a>`,
-      `<a ${Array.from({ length: 100_000 }, (_, i) => `a${i}="1"`).join(' ')}/>`,
+    const parsedInputs: Array<(scale: number) => string> = [
+      scale => `<a>${'&'.repeat(750_000 * scale)}</a>`,
+      scale => `<a>${'&#'.repeat(375_000 * scale)}</a>`,
+      scale => `<a>${'&#x1'.repeat(250_000 * scale)}</a>`,
+      scale => `<a>${'<!-- -->'.repeat(125_000 * scale)}</a>`,
+      scale => `<a>${'<?p?>'.repeat(125_000 * scale)}</a>`,
+      scale => `<a>${'<![CDATA[]]>'.repeat(75_000 * scale)}</a>`,
+      scale => `<a>${'<b/>'.repeat(125_000 * scale)}</a>`,
+      scale => `<a>${'x'.repeat(1_250_000 * scale)}</a>`,
+      scale => `<a ${Array.from({ length: 25_000 * scale }, (_, i) => `a${i}="1"`).join(' ')}/>`,
     ];
-    for (const xml of inputs) {
-      const started = performance.now();
-      parse(xml);
-      expect(performance.now() - started).toBeLessThan(3000);
+    const rejectedInputs: Array<(scale: number) => string> = [
+      scale => '<a>' + '<!--'.repeat(500_000 * scale),
+      scale => '<a x="' + "'".repeat(1_250_000 * scale),
+    ];
+    const parseOrThrow = (xml: string) => () => {
+      try {
+        parse(xml);
+      } catch {
+        return;
+      }
+    };
+
+    for (const input of parsedInputs) {
+      const small = input(1);
+      const large = input(8);
+      const { smallMs, largeMs } = fastestPairMs(
+        () => parse(small),
+        () => parse(large)
+      );
+      expect(largeMs).toBeLessThan(allowedGrowthMs(smallMs, 8 * 5));
     }
-    for (const xml of ['<a>' + '<!--'.repeat(2_000_000), '<a x="' + "'".repeat(5_000_000)]) {
-      const started = performance.now();
-      expect(() => parse(xml)).toThrow();
-      expect(performance.now() - started).toBeLessThan(3000);
+    for (const input of rejectedInputs) {
+      const small = input(1);
+      const large = input(8);
+      expect(() => parse(large)).toThrow();
+      const { smallMs, largeMs } = fastestPairMs(parseOrThrow(small), parseOrThrow(large));
+      expect(largeMs).toBeLessThan(allowedGrowthMs(smallMs, 8 * 5));
     }
   });
 });

@@ -8,4 +8,7 @@ export default defineConfig({
   sourcemap: true,
   splitting: false,
   minify: false,
+  esbuildOptions(options) {
+    options.sourcesContent = false;
+  },
 });

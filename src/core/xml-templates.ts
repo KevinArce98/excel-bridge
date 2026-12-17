@@ -1,4 +1,5 @@
 import { invalidInput } from './errors';
+import { escapeXml, escapeXmlAttr } from './xml-escape';
 import { XML_NS } from './constants';
 import { StyleManager, normalizeColor } from './style-manager';
 import {
@@ -13,6 +14,9 @@ import { rowIndexes } from './rows';
 import { prepareLayout } from './sheet-layout';
 import { isExcelErrorValue, splitCell } from './cells';
 import { indexToColumnLetter, parseRange, formatRange, quoteSheetName } from './cell-ref';
+import type { CellRange } from './cell-ref';
+import { normalizeSqref } from './sqref';
+import { RULE_OPERATORS, VALIDATION_TYPES, checkName } from './rule-names';
 import { PreparedHyperlink, withHyperlinkStyles } from './hyperlinks';
 import {
   AutoFilter,
@@ -20,11 +24,15 @@ import {
   CellValidation,
   CellStyle,
   ConditionalFormat,
+  ConditionalFormatValue,
   FormulaResult,
   Hyperlink,
   SheetLayout,
   SheetState,
 } from './types';
+import { generateSheetFormatPrXml } from './sheet-setup';
+import { checkPart, sheetPrXml } from './parts';
+import type { PageSetupPart, SheetViewPart } from './parts';
 
 export type { CellValidation, CellStyle } from './types';
 
@@ -35,7 +43,13 @@ export interface SheetGenerationOptions extends SheetLayout {
   sharedStrings?: Map<string, number>;
   autoFilter?: AutoFilter;
   hyperlinks?: Hyperlink[];
+  view?: SheetViewPart;
+  pageSetup?: PageSetupPart;
+  drawingRelationshipId?: string;
 }
+
+export const generateDrawingXml = (relationshipId?: string): string =>
+  relationshipId ? `\n  <drawing r:id="${relationshipId}"/>` : '';
 
 export interface DefinedName {
   name: string;
@@ -44,8 +58,11 @@ export interface DefinedName {
   hidden?: boolean;
 }
 
-const cfFormulaValue = (value: number | string): string =>
-  typeof value === 'number' ? String(value) : `&quot;${escapeXml(value)}&quot;`;
+const cfFormulaValue = (value: ConditionalFormatValue): string => {
+  if (typeof value === 'number') return String(value);
+  if (typeof value === 'string') return `&quot;${escapeXml(value.replace(/"/g, '""'))}&quot;`;
+  return escapeXml(value.formula);
+};
 
 const generateConditionalFormattingXml = (
   formats: ConditionalFormat[] = [],
@@ -56,7 +73,7 @@ const generateConditionalFormattingXml = (
   return formats
     .map((cf, index) => {
       const priority = index + 1;
-      const sqref = escapeXmlAttr(cf.range);
+      const sqref = normalizeSqref(cf.range);
 
       if (cf.type === 'colorScale') {
         const cfvos =
@@ -75,13 +92,13 @@ const generateConditionalFormattingXml = (
         return `\n  <conditionalFormatting sqref="${sqref}">\n    <cfRule type="expression" dxfId="${dxfId}" priority="${priority}">\n      <formula>${escapeXml(cf.formula)}</formula>\n    </cfRule>\n  </conditionalFormatting>`;
       }
 
-      const operator = escapeXmlAttr(cf.operator);
+      const operator = checkName(RULE_OPERATORS, cf.operator, cf.range);
       const needsRange = cf.operator === 'between' || cf.operator === 'notBetween';
       if (needsRange && cf.value2 === undefined) {
         throw invalidInput(`Conditional format at ${cf.range} needs value2`);
       }
       const formulasXml = needsRange
-        ? `<formula>${cfFormulaValue(cf.value)}</formula><formula>${cfFormulaValue(cf.value2 as number | string)}</formula>`
+        ? `<formula>${cfFormulaValue(cf.value)}</formula><formula>${cfFormulaValue(cf.value2 as ConditionalFormatValue)}</formula>`
         : `<formula>${cfFormulaValue(cf.value)}</formula>`;
       return `\n  <conditionalFormatting sqref="${sqref}">\n    <cfRule type="cellIs" dxfId="${dxfId}" priority="${priority}" operator="${operator}">${formulasXml}</cfRule>\n  </conditionalFormatting>`;
     })
@@ -186,12 +203,17 @@ export const generateRowXml = (
   return rowXml;
 };
 
-export const generateSheetViewsXml = (freezePane?: { row?: number; col?: number }): string => {
-  if (!freezePane) return '';
+export const generateSheetViewsXml = (
+  freezePane?: { row?: number; col?: number },
+  viewAttributes = ''
+): string => {
+  if (!freezePane && !viewAttributes) return '';
 
-  const { row = 0, col = 0 } = freezePane;
+  const { row = 0, col = 0 } = freezePane ?? {};
+  validateRowIndex(row);
+  validateColIndex(col);
   let sheetViewsXml = `  <sheetViews>
-    <sheetView workbookViewId="0">`;
+    <sheetView workbookViewId="0"${viewAttributes}>`;
 
   if (row > 0 || col > 0) {
     const topLeftCell = `${indexToColumnLetter(col)}${row + 1}`;
@@ -215,12 +237,27 @@ export const generateSheetViewsXml = (freezePane?: { row?: number; col?: number 
   return sheetViewsXml;
 };
 
+const rangesOverlap = (a: CellRange, b: CellRange): boolean =>
+  a.start.row <= b.end.row &&
+  b.start.row <= a.end.row &&
+  a.start.col <= b.end.col &&
+  b.start.col <= a.end.col;
+
 export const generateMergeCellsXml = (ranges: string[] = []): string => {
   if (ranges.length === 0) return '';
 
+  const parsed = ranges.map(range => parseRange(range));
+  parsed.forEach((range, index) => {
+    for (let other = 0; other < index; other++) {
+      if (rangesOverlap(range, parsed[other])) {
+        throw invalidInput(`Merged ranges ${ranges[other]} and ${ranges[index]} overlap`);
+      }
+    }
+  });
+
   let mergeCellsXml = `\n  <mergeCells count="${ranges.length}">`;
-  ranges.forEach(range => {
-    mergeCellsXml += `\n    <mergeCell ref="${escapeXmlAttr(range)}"/>`;
+  parsed.forEach(range => {
+    mergeCellsXml += `\n    <mergeCell ref="${formatRange(range)}"/>`;
   });
   return mergeCellsXml + `\n  </mergeCells>`;
 };
@@ -244,14 +281,24 @@ export const generateHyperlinksXml = (links: PreparedHyperlink[]): string => {
   return `\n  <hyperlinks>${items}\n  </hyperlinks>`;
 };
 
-export const generateHyperlinkRelsXml = (links: PreparedHyperlink[]): string => {
-  const relationships = links
-    .map(link =>
-      link.rId !== undefined && link.target !== undefined
-        ? `\n  <Relationship Id="${link.rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${escapeXmlAttr(link.target)}" TargetMode="External"/>`
-        : ''
-    )
-    .join('');
+export const drawingRelationshipIdFor = (links: PreparedHyperlink[]): string =>
+  `rId${links.filter(link => link.rId !== undefined).length + 1}`;
+
+export const generateHyperlinkRelsXml = (
+  links: PreparedHyperlink[],
+  drawing?: { target: string; type: string }
+): string => {
+  const relationships =
+    links
+      .map(link =>
+        link.rId !== undefined && link.target !== undefined
+          ? `\n  <Relationship Id="${link.rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${escapeXmlAttr(link.target)}" TargetMode="External"/>`
+          : ''
+      )
+      .join('') +
+    (drawing
+      ? `\n  <Relationship Id="${drawingRelationshipIdFor(links)}" Type="${drawing.type}" Target="${drawing.target}"/>`
+      : '');
 
   if (!relationships) return '';
 
@@ -263,16 +310,24 @@ export const generateHyperlinkRelsXml = (links: PreparedHyperlink[]): string => 
 export const sheetRelsPath = (sheetNumber: number): string =>
   `xl/worksheets/_rels/sheet${sheetNumber}.xml.rels`;
 
+export interface WorksheetFrame {
+  sheetPr?: string;
+  sheetFormatPr?: string;
+  usesRelationships?: boolean;
+}
+
 export const generateWorksheetStart = (
   sheetViews: string,
   cols: string,
-  links: PreparedHyperlink[]
+  links: PreparedHyperlink[],
+  { sheetPr = '', sheetFormatPr = '', usesRelationships = false }: WorksheetFrame = {}
 ): string => {
-  const relationshipsNs = links.some(link => link.rId !== undefined)
-    ? ` xmlns:r="${XML_NS.relationships}"`
-    : '';
+  const relationshipsNs =
+    usesRelationships || links.some(link => link.rId !== undefined)
+      ? ` xmlns:r="${XML_NS.relationships}"`
+      : '';
   return `<?xml version="1.0"?>
-<worksheet xmlns="${XML_NS.spreadsheetml}"${relationshipsNs}>${sheetViews}${cols}
+<worksheet xmlns="${XML_NS.spreadsheetml}"${relationshipsNs}>${sheetPr}${sheetViews}${sheetFormatPr}${cols}
   <sheetData>`;
 };
 
@@ -281,9 +336,11 @@ export const generateWorksheetEnd = (
   mergeCells: string,
   conditionalFormatting: string,
   dataValidations: string,
-  hyperlinks: string
+  hyperlinks: string,
+  page = '',
+  drawing = ''
 ): string => `
-  </sheetData>${autoFilter}${mergeCells}${conditionalFormatting}${dataValidations}${hyperlinks}
+  </sheetData>${autoFilter}${mergeCells}${conditionalFormatting}${dataValidations}${hyperlinks}${page}${drawing}
 </worksheet>`;
 
 export const generatePreparedSheetXml = (
@@ -322,16 +379,32 @@ export const generatePreparedSheetXml = (
     options.columnWidths ?? (options.autoWidth ? calculateColumnWidths(data) : []),
     layout
   );
+  const view = checkPart<SheetViewPart>(options.view, 'sheetView');
+  const page = checkPart<PageSetupPart>(options.pageSetup, 'pageSetup');
 
   return (
-    generateWorksheetStart(generateSheetViewsXml(options.freezePane), colsXml, links) +
+    generateWorksheetStart(
+      generateSheetViewsXml(options.freezePane, view?.viewAttributes),
+      colsXml,
+      links,
+      {
+        sheetPr: sheetPrXml(view, page),
+        sheetFormatPr: generateSheetFormatPrXml(
+          options.rowOutlineLevels,
+          options.columnOutlineLevels
+        ),
+        usesRelationships: options.drawingRelationshipId !== undefined,
+      }
+    ) +
     rowsXml +
     generateWorksheetEnd(
       autoFilterXml,
       generateMergeCellsXml(options.mergeCells),
       generateConditionalFormattingXml(options.conditionalFormats, styleManager),
       generateDataValidationsXml(validations),
-      generateHyperlinksXml(links)
+      generateHyperlinksXml(links),
+      page?.pageXml,
+      generateDrawingXml(options.drawingRelationshipId)
     )
   );
 };
@@ -342,9 +415,9 @@ export const generateDataValidationsXml = (validations: CellValidation[] = []): 
     validationsXml = `
   <dataValidations count="${validations.length}">`;
     validations.forEach(v => {
-      const type = v.type ?? 'list';
+      const type = checkName(VALIDATION_TYPES, v.type ?? 'list', v.range);
       const allowBlank = v.allowBlank === false ? '0' : '1';
-      const sqref = escapeXmlAttr(v.range);
+      const sqref = normalizeSqref(v.range);
 
       if (type === 'list') {
         if (v.formula1 === undefined) {
@@ -358,7 +431,9 @@ export const generateDataValidationsXml = (validations: CellValidation[] = []): 
       }
 
       const operator =
-        type === 'custom' ? '' : ` operator="${escapeXmlAttr(v.operator ?? 'between')}"`;
+        type === 'custom'
+          ? ''
+          : ` operator="${checkName(RULE_OPERATORS, v.operator ?? 'between', v.range)}"`;
       let formulas = '';
       if (v.formula1 !== undefined) formulas += `<formula1>${escapeXml(v.formula1)}</formula1>`;
       if (v.formula2 !== undefined) formulas += `<formula2>${escapeXml(v.formula2)}</formula2>`;
@@ -405,7 +480,8 @@ ${stylesSection('dxfs', styleManager.getDxfsCount(), styleManager.generateDxfsXm
 
 export const generateContentTypesXml = (
   sheetCount: number = 1,
-  hasSharedStrings: boolean = false
+  hasSharedStrings: boolean = false,
+  extraTypes: string = ''
 ) => {
   const sharedStringsOverride = hasSharedStrings
     ? '\n  <Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>'
@@ -424,7 +500,7 @@ export const generateContentTypesXml = (
 ${worksheetOverrides}${sharedStringsOverride}
   <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
   <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
-  <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
+  <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>${extraTypes}
 </Types>`;
 };
 
@@ -548,15 +624,5 @@ export const generateRootRelsXml = () => {
 
 const LITERAL_ESCAPE_PREFIX = /_(?=x[0-9A-Fa-f]{4}_)/g;
 
-const escapeXml = (text: string): string => {
-  return text
-    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFE\uFFFF]/g, '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-};
-
-const escapeXmlAttr = (text: string): string => escapeXml(text).replace(/"/g, '&quot;');
-
 const escapeCellText = (text: string): string =>
-  escapeXml(text).replace(LITERAL_ESCAPE_PREFIX, '_x005F_');
+  escapeXml(text).replace(LITERAL_ESCAPE_PREFIX, '_x005F_').replace(/\r/g, '_x000D_');

@@ -28,7 +28,7 @@ Evaluation happens at a desk, in a browser, alongside npm, GitHub, and Bundlepho
 
 ## Capabilities and Constraints
 
-Confirmed capabilities (published 1.6.0):
+Confirmed capabilities (published 2.0.0):
 
 - `ExcelBridge.read` / `readFromFile` / `write` / `writeBuffer` entry points.
 - Classes: `Workbook` (load/edit/save), `ExcelReader`, `ExcelWriter`.
@@ -49,7 +49,7 @@ Constraints:
 - The streaming writer does not support `autoWidth`, `validations`, `conditionalFormats`, `sharedStrings` or sheet `state`.
 - Strings are always text, so user data cannot become a formula; no diagonal borders, no sheet defaults (default row height and column width, outline levels); theme and indexed border colours read as black.
 - `Workbook` rebuilds the file from its model: images, charts, comments, tables, defined names, print setup, themes and macros of a loaded file are dropped.
-- The reader holds the whole file in memory, rejects out-of-grid references, and refuses files over configurable limits (`maxCells` 5,000,000, `maxPartBytes` 256 MiB, `maxTotalBytes` 512 MiB, `maxSheets` unlimited by default); it is not hardened for untrusted files beyond that. Known read gaps: 1904 dates, ISO date cells, `_x000D_` escapes, split panes; a shared-formula follower reads as its cached value without a formula.
+- The reader holds the whole file in memory, rejects out-of-grid references, and refuses files over configurable limits (`maxCells` 5,000,000, `maxPartBytes` 256 MiB, `maxTotalBytes` 512 MiB, `maxSheets` 1,000 by default); it is not hardened for untrusted files beyond that. 1904 dates, ISO date cells, `_x000D_` escapes and split panes are read. Known read gap: a shared-formula follower reads as its cached value without a formula.
 
 ## Brand Commitments
 
@@ -61,9 +61,9 @@ Constraints:
 
 ## Evidence on Hand
 
-- Real, published npm package `excel-bridge@1.6.0` (provenance-signed); 2.0.0 is unreleased. The demo loads the published version live from jsDelivr and shows its figures: move the version pin, the figures and every `=`-string write in the demo together when 2.0.0 is published.
+- Real, published npm package `excel-bridge@2.0.0` (published to npm with provenance). The demo loads the published version live from jsDelivr and shows its figures: move the version pin and the figures together when a new version is published.
 - Real benchmark (the performance page, `benchmarks/`): writing 50,000 rows × 10 columns, median of 5 runs, Node 24.19, Apple M4 — excel-bridge **560 ms / 2.41 MiB**, hucre 390 ms / 2.79 MiB, exceljs 1430 ms / 2.82 MiB, xlsx (SheetJS) 510 ms / 18.23 MiB uncompressed (580 ms / 6.26 MiB with `compression: true`). Reproducible via `pnpm run bench`. Reading 50,000 × 10 takes 270 ms in 2.0 against 1503 ms in 1.6.0 (`node --expose-gc benchmarks/bench-read.mjs`). Never claim "fastest".
-- Real bundle-size measurements (the performance page, `benchmarks/size.mjs`): esbuild browser ESM bundles, min+gzip. 2.0 build (measured 2026-10-08, esbuild 0.28.2): `ExcelWriter` **12.9 KB**, `ExcelReader` 9.9 KB, `Workbook` 22.0 KB, full import 25.8 KB (published 1.6.0: 12.9 / 28.7 / 41.0 / 43.7). Others (2026-10-07): hucre 1.2.0 `writeXlsx` 41.6 KB and `XlsxStreamWriter` 12.1 KB, excelents 1.0.1 12.2 KB (reader and writer, no conditional formatting), SheetJS `utils` + `write` 95.8 KB, ExcelJS 272.1 KB. Reproducible via `pnpm run size`; show them with their method footnote and never say "smallest" without the qualifier.
+- Real bundle-size measurements (the performance page, `benchmarks/size.mjs`): esbuild browser ESM bundles, min+gzip. Current build (measured 2026-12-05, esbuild 0.28.2): `ExcelWriter` **14.6 KB**, `createExcelWorkbookStream` 14.3 KB, `ExcelReader` 12.0 KB, `Workbook` 27.3 KB, `ExcelBridge` 27.4 KB, full import 40.9 KB (2.0.0 published: 12.9 / 9.9 / 22.0 / 25.8 for `ExcelWriter` / `ExcelReader` / `Workbook` / full import; published 1.6.0: 12.9 / 28.7 / 41.0 / 43.7). Others (2026-10-07): hucre 1.2.0 `writeXlsx` 41.6 KB and `XlsxStreamWriter` 12.1 KB, excelents 1.0.1 12.2 KB (reader and writer, no conditional formatting), SheetJS `utils` + `write` 95.8 KB, ExcelJS 272.1 KB. Reproducible via `pnpm run size`; show them with their method footnote and never say "smallest" without the qualifier.
 - Real capability comparison table (the performance page) vs ExcelJS and SheetJS community edition.
 - Real API surface (`src/index.ts`) and banner asset.
 - **No** testimonials, named customers, download counts, or endorsements exist — these must not be fabricated. Dynamic badges (npm version and downloads) are the only live third-party numbers and should be linked, not hardcoded. Download counts follow releases, so they say little about use.

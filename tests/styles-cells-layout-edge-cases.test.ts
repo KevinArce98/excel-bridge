@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { unzipSync, strFromU8, zipSync, strToU8 } from 'fflate';
-import {
-  ExcelWriter,
-  ExcelReader,
-  Workbook,
-  createExcelWorkbookStream,
-} from '../src';
+import { ExcelWriter, ExcelReader, Workbook, createExcelWorkbookStream } from '../src';
 import type { CellStyle } from '../src';
 
 const writer = new ExcelWriter();
@@ -184,9 +179,9 @@ describe('loaded literals', () => {
     expect(() => writer.createWorkbookBuffer([{ data: [[{ formula: '=' }]] }])).toThrow(
       'Cell A1 needs a formula'
     );
-    expect(part(writer.createWorkbookBuffer([{ data: [['=']] }]), 'xl/worksheets/sheet1.xml')).toContain(
-      '<is><t>=</t></is>'
-    );
+    expect(
+      part(writer.createWorkbookBuffer([{ data: [['=']] }]), 'xl/worksheets/sheet1.xml')
+    ).toContain('<is><t>=</t></is>');
   });
 });
 

@@ -1,0 +1,56 @@
+name: Bug report
+description: excel-bridge writes, reads or throws something it should not.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. For a security problem, use [private vulnerability reporting](https://github.com/KevinArce98/excel-bridge/security/advisories/new) instead of this form.
+  - type: input
+    id: version
+    attributes:
+      label: excel-bridge version
+      placeholder: 2.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Where does it run?
+      multiple: true
+      options:
+        - Node.js
+        - Browser
+        - Bun
+        - Deno
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Runtime and version
+      description: For example Node 22.13.0, Chrome 140, Bun 1.2.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: The smallest code that shows the problem. Attach a small .xlsx if the problem is reading a file, with no private data in it.
+      render: ts
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: The output, the error with its code and message, or what Excel or another application showed.
+    validations:
+      required: true

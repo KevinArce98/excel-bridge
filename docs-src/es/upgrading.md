@@ -10,6 +10,65 @@ order: 4
 
 Notas sobre los cambios que pueden afectar al código escrito para una versión anterior. Las notas de la versión enumeran qué cambió; esta página dice qué hacer al respecto.
 
+## De 2.0 a 2.1
+
+La versión 2.1 añade funciones y lee un caso más correctamente. La mayoría del código no necesita cambios. La versión de correcciones 2.0.1, publicada antes, rechaza entradas que antes producían archivos que Excel tenía que reparar, así que revisa primero su lista si actualizas directamente desde 2.0.0.
+
+### Llamadas que ahora lanzan un error (desde 2.0.1)
+
+Cada una de estas lanza un `ExcelBridgeError` con el código `INVALID_INPUT`, donde 2.0.0 escribía XML que Excel reparaba o rechazaba:
+
+- Un índice de fila o de columna que no es un número entero, incluido `NaN`, en los datos de una hoja, en `Workbook.setCellValue` y en `Workbook.setCellStyle`. Una clave no numérica en el arreglo de datos, como `data['total'] = [...]`, ahora lanza `Row index NaN ...` en lugar de escribir `<row r="NaN">`.
+- Un ancho de columna que es `NaN`, negativo o mayor que 255. Una entrada que falta (`undefined` o `null`) se omite, como antes los huecos.
+- Un `freezePane` con un `row` o un `col` negativo o fraccionario.
+- Un rango combinado que no es un rango válido, queda fuera de la hoja o se superpone con otro rango combinado.
+- Una validación o un formato condicional cuyo rango no es un rango válido o una lista de rangos, un `type` de validación que el escritor no conoce, o un operador fuera de los ocho que enumera [Agrega reglas](https://kevinarce98.github.io/excel-bridge/es/guide/rules/).
+- `dataValidation.list` con una opción que contiene una coma, o con opciones que suman más de 255 caracteres. Pon esas opciones en celdas y pasa una fórmula de rango como `formula1: '$Z$1:$Z$80'`.
+
+### Valores que devuelve el lector
+
+- **Las fechas con hora son exactas** (desde 2.0.1). 2.0.0 truncaba el número de serie, así que alrededor de una de cada nueve horas del día volvía un milisegundo antes, como `00:00:06.999` para `00:00:07`.
+- **Las fechas anteriores al 1 de marzo de 1900 coinciden con Excel** (desde 2.0.1), en el lector y en `dateToExcelSerial` y `excelSerialToDate`. Antes estaban desfasadas un día, porque Excel cuenta un 29 de febrero de 1900 que nunca existió.
+- **Los atributos de fuente desactivados se leen como desactivados** (desde 2.0.1): `<b val="0"/>`, `<i val="false"/>` y `<u val="none"/>` se leían como negrita, cursiva y subrayado.
+- **Una celda numérica con texto como `12abc` se lee como el error `#NUM!`** (desde 2.0.1). 2.0.0 la leía como `12`.
+- **Una regla `cellValue` puede volver como `{ formula }`** (desde 2.0.1). Una regla que compara con una celda, como `<formula>$B$1</formula>`, se lee como `value: { formula: '$B$1' }`, y un operando de texto se lee con sus comillas dobladas deshechas. `value` y `value2` tienen el tipo `ConditionalFormatValue`, así que el código TypeScript que los reducía a `string | number` necesita una rama para el objeto.
+- **Un seguidor de fórmula compartida tiene su fórmula** (2.1). Se lee con la fórmula de la maestra trasladada a su propia celda, como `A2*2` bajo una maestra `A1*2`, donde 2.0 no devolvía `formula`. `Workbook` guarda cada seguidor como una fórmula normal.
+- **`ParsedSheet` y `ParsedWorkbook` tienen más campos** (2.1): `rowOutlineLevels`, `columnOutlineLevels`, `view` y `pageSetup` en una hoja, y `definedNames` en el libro. Solo aparecen cuando el archivo los define, pero las instantáneas de archivos leídos completos cambian.
+
+### Salida
+
+- **Los retornos de carro sobreviven un viaje de ida y vuelta** (desde 2.0.1). El escritor guarda `\r` como `_x000D_`, como hace Excel, así que `'a\r\nb'` ya no vuelve como `'a\nb'`.
+- **Los anchos de columna iguales y contiguos se escriben como un solo tramo `<col>`** (desde 2.0.1), y un hueco en `columnWidths` no escribe nada. Los archivos con esos anchos cambian de bytes, pero se abren igual.
+- **Los rangos de combinación, validación y formato condicional se escriben en su forma canónica** (desde 2.0.1), como `a1:b2` como `A1:B2`.
+- **Un viaje de ida y vuelta con `Workbook` conserva más** (2.1): niveles de esquema, la vista de la hoja, la configuración de página con área y títulos de impresión, y los nombres definidos, que 2.0 descartaba.
+
+### Tamaño y velocidad
+
+Tamaño del paquete, min+gzip, medido con la misma llamada de esbuild en cada versión:
+
+| Entrada | 2.0.0 | 2.0.1 | 2.1 |
+| --- | ---: | ---: | ---: |
+| `createExcelWorkbookStream` | 12.4 KB | 12.7 KB | 14.3 KB |
+| `ExcelWriter` | 12.9 KB | 13.4 KB | 14.6 KB |
+| `ExcelReader` | 9.9 KB | 10.1 KB | 12.0 KB |
+| `Workbook` | 22.0 KB | 22.6 KB | 27.3 KB |
+| `ExcelBridge` | 22.1 KB | 22.7 KB | 27.4 KB |
+| Todo | 25.8 KB | 26.5 KB | 40.9 KB |
+
+El escritor crece sobre todo por los niveles de esquema y los puntos de enganche de las opciones nuevas; el lector, porque vuelve a leer vistas de hoja, configuración de página, niveles de esquema y nombres definidos, y sigue las fórmulas compartidas. `sheetView`, `pageSetup`, `definedNames` e `image` se importan por separado y suman unos 0.2, 1.0, 0.4 y 1.2 KB sobre `ExcelWriter`, y las demás exportaciones nuevas, como `fillTemplate` o `readSheetWithSchema`, no añaden nada si no las importas. El `autoWidth` del escritor de streaming guarda en memoria las primeras `autoWidthRows` filas (1,000 por defecto) antes de escribirlas.
+
+Escribir 100,000 × 10 celdas que llevan todas un estilo con bordes tarda unos 2.1 a 2.6 s en lugar de 3.3 a 3.6 s, y unos 2.0 s en lugar de 4.2 a 4.5 s cuando la hoja también tiene un hipervínculo. Leer ese archivo tarda unos 2.0 s en lugar de 3.3 s. Se midió en una sola máquina con Node 22, antes y después del cambio.
+
+### Novedades
+
+- `view: sheetView({...})`, `pageSetup: pageSetup({...})`, `rowOutlineLevels` y `columnOutlineLevels` en una hoja, y `definedNames: definedNames([...])` en las opciones del escritor. Consulta [Define el diseño de las hojas](https://kevinarce98.github.io/excel-bridge/es/guide/layout/).
+- `image()` para imágenes PNG, JPEG y GIF.
+- `NUMBER_FORMATS` y `currencyFormat`.
+- `autoWidth` e `images` en el escritor de streaming.
+- `fillTemplate` y `patchWorkbook`, que cambian valores de celda y conservan todas las demás partes de un archivo.
+- `readSheetWithSchema`, `sheetToCsv`, `csvToRows` y `tableToSheet`.
+- `parseExcel`, `ExcelReader.parseFromBuffer` y `Workbook.fromBuffer` aceptan un `ArrayBuffer` (desde 2.0.1).
+
 ## De 1.x a 2.0
 
 La versión 2.0 cambia lo que significa una cadena simple, lo que devuelven el lector y `Workbook`, y lo que exporta el paquete. La mayoría del código necesita una búsqueda y unas pocas ediciones. Haz el primer paso en 1.6, antes de actualizar.

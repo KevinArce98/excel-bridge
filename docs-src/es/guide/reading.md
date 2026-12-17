@@ -112,6 +112,10 @@ sheet.validations;
 sheet.conditionalFormats;
 sheet.autoFilter;
 sheet.hyperlinks;
+sheet.rowOutlineLevels;
+sheet.columnOutlineLevels;
+sheet.view;
+sheet.pageSetup;
 metadata.creator;
 ```
 
@@ -119,6 +123,8 @@ metadata.creator;
 - **`styles`** asocia `"row-col"` con un `CellStyle`, el mismo tipo que recibe el escritor. En un estilo leído, `border` es `true` para un recuadro negro delgado en los cuatro lados y, en cualquier otro caso, un objeto con una entrada `{ style, color? }` por cada lado que tiene línea. Solo se leen los colores RGB y los formatos de número personalizados, además de los formatos integrados de fecha y hora.
 - **`rowHeights`, `hiddenRows` y `hiddenColumns`** aparecen solo en los archivos que los tienen.
 - **`hyperlinks`** se devuelven tal como están guardados, sea cual sea su esquema. Comprueba `url` antes de mostrarlo como un `<a href>`.
+- **`rowOutlineLevels`, `columnOutlineLevels`, `view` y `pageSetup`** usan las mismas formas que el escritor, descritas en [Define el diseño de las hojas](../layout/), y aparecen solo cuando el archivo los define. Los valores predeterminados de Excel, como la orientación vertical o el zoom al 100 %, se omiten.
+- **Los nombres definidos** están en el libro: `parseExcel(bytes).definedNames` enumera `{ name, refersTo, sheet?, hidden? }`. Las áreas y los títulos de impresión están en el `pageSetup` de cada hoja.
 
 ## Límites para archivos que no creaste tú
 

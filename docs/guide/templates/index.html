@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fill a template | excel-bridge docs</title>
+<meta name="description" content="Fill placeholders or patch cells in an existing .xlsx and keep its images, charts, pivots, print setup and styles." />
+<link rel="canonical" href="https://kevinarce98.github.io/excel-bridge/guide/templates/" />
+<link rel="alternate" hreflang="en" href="https://kevinarce98.github.io/excel-bridge/guide/templates/" />
+<link rel="alternate" hreflang="es" href="https://kevinarce98.github.io/excel-bridge/es/guide/templates/" />
+<link rel="alternate" hreflang="x-default" href="https://kevinarce98.github.io/excel-bridge/guide/templates/" />
+<meta property="og:type" content="article" />
+<meta property="og:title" content="Fill a template | excel-bridge docs" />
+<meta property="og:description" content="Fill placeholders or patch cells in an existing .xlsx and keep its images, charts, pivots, print setup and styles." />
+<meta property="og:url" content="https://kevinarce98.github.io/excel-bridge/guide/templates/" />
+<meta property="og:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="excel-bridge, the lightweight Excel toolkit for TypeScript" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Fill a template | excel-bridge docs" />
+<meta name="twitter:description" content="Fill placeholders or patch cells in an existing .xlsx and keep its images, charts, pivots, print setup and styles." />
+<meta name="twitter:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
+<meta name="theme-color" content="#0f172a" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B2336'/%3E%3Crect x='5' y='6' width='22' height='6' rx='2' fill='%2322C55E'/%3E%3Crect x='5' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='5' y='22' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='22' width='9' height='4' rx='1.5' fill='%2322C55E' fill-opacity='0.5'/%3E%3C/svg%3E" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="../../assets/docs.css" />
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="waybill">
+  <div class="waybill-in">
+    <a class="wordmark" href="../../" aria-label="excel-bridge"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="7" fill="#1B2336"/><rect x="5" y="6" width="22" height="6" rx="2" fill="#22C55E"/><rect x="5" y="15" width="9" height="4" rx="1.5" fill="#334155"/><rect x="18" y="15" width="9" height="4" rx="1.5" fill="#334155"/><rect x="5" y="22" width="9" height="4" rx="1.5" fill="#334155"/><rect x="18" y="22" width="9" height="4" rx="1.5" fill="#22C55E" fill-opacity="0.5"/></svg><span><span class="w-excel">excel</span><span class="w-dash">-</span><span class="w-bridge">bridge</span></span></a>
+    <span class="field"><span class="field-caption">Docs</span><span class="field-value">2.x</span></span>
+    <nav class="top-links" aria-label="Site">
+      <a href="../../#pack">Try it</a>
+      <a href="https://github.com/KevinArce98/excel-bridge" rel="noopener">GitHub</a>
+      <a href="https://www.npmjs.com/package/excel-bridge" rel="noopener">npm</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Language"><span class="lang-current" aria-current="true" lang="en">EN</span><a href="../../es/guide/templates/" hreflang="es" lang="es" aria-label="Español">ES</a></div>
+  </div>
+</header>
+<div class="shell">
+  <nav class="rail" aria-label="Docs">
+    <details class="rail-fold" open>
+      <summary>Contents</summary>
+      <section><p class="rail-group">Start</p><ul><li><a href="../../getting-started/">Getting started</a></li></ul></section>
+<section><p class="rail-group">Guide</p><ul><li><a href="../../guide/values/">Write values and formulas</a></li><li><a href="../../guide/styling/">Style cells</a></li><li><a href="../../guide/layout/">Lay out sheets</a></li><li><a href="../../guide/rules/">Add rules</a></li><li><a href="../../guide/images/">Add images</a></li><li><a href="../../guide/reading/">Read a workbook</a></li><li><a href="../../guide/objects/">Rows as objects</a></li><li><a href="../../guide/import-export/">Import and export</a></li><li><a href="../../guide/workbook/">Edit a workbook</a></li><li><a href="../../guide/templates/" aria-current="page">Fill a template</a></li><li><a href="../../guide/streaming/">Stream big exports</a></li><li><a href="../../guide/errors/">Handle errors and limits</a></li><li><a href="../../guide/recipes/">Framework recipes</a></li></ul></section>
+<section><p class="rail-group">Reference</p><ul><li><a href="../../api/">API reference</a></li><li><a href="../../performance/">Performance and size</a></li><li><a href="../../limitations/">Limits and alternatives</a></li><li><a href="../../upgrading/">Upgrading</a></li><li><a href="../../security/">Security</a></li><li><a href="../../faq/">FAQ</a></li></ul></section>
+<section><p class="rail-group">Migrate</p><ul><li><a href="../../migrate/exceljs/">Migrate from ExcelJS</a></li><li><a href="../../migrate/sheetjs/">Migrate from SheetJS</a></li><li><a href="../../migrate/write-excel-file/">Migrate from write-excel-file</a></li></ul></section>
+    </details>
+  </nav>
+  <main id="content" class="sheet">
+    <div class="sheet-rule" aria-hidden="true"></div>
+    <article class="prose">
+<h1 id="fill-a-template">Fill a template</h1>
+<p><code>fillTemplate</code> and <code>patchWorkbook</code> change cell values in an existing <code>.xlsx</code> and copy every other part of the file through unchanged. A template made in Excel keeps its logos, charts, pivot tables, comments, Excel tables, defined names, print setup, themes, macros and styles.</p>
+<p><code>Workbook</code> rebuilds a file from what the library models, so it drops those parts. Use these two functions when the file came from a designer and must stay as it is.</p>
+<figure class="code"><figcaption><span class="code-name">invoice.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> fs <span class="tk-k">from</span> <span class="tk-s">'node:fs'</span>;
+<span class="tk-k">import</span> { fillTemplate } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">const</span> template = fs.readFileSync('invoice-template.xlsx');
+<span class="tk-k">const</span> invoice = fillTemplate(template, {
+  customer: <span class="tk-s">'Acme Ltd'</span>,
+  issued: <span class="tk-k">new</span> <span class="tk-t">Date</span>(<span class="tk-n">2026</span>, <span class="tk-n">11</span>, <span class="tk-n">4</span>),
+  total: { formula: <span class="tk-s">'SUM(D8:D20)'</span> },
+  lines: [
+    ['<span class="tk-t">Laptop</span>', <span class="tk-n">2</span>, <span class="tk-n">999.99</span>],
+    ['<span class="tk-t">Dock</span>', <span class="tk-n">2</span>, <span class="tk-n">149.5</span>],
+  ],
+});
+fs.writeFileSync('invoice.xlsx', invoice);</code></pre></figure>
+<p>Both functions take a <code>Uint8Array</code> or an <code>ArrayBuffer</code> and return the new file as a <code>Uint8Array</code>. Pass <code>{ maxPartBytes, maxTotalBytes }</code> as the last argument to change the <a href="../errors/">reader limits</a>.</p>
+<h2 id="placeholders">Placeholders<a class="anchor" href="#placeholders" aria-label="Placeholders">#</a></h2>
+<p>Write <code>{{name}}</code> in a cell of the template. Spaces inside the braces are ignored, so <code>{{ name }}</code> works too. Placeholders are found in shared strings, inline strings and plain text cells, on every sheet.</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Placeholders"><table><thead><tr><th scope="col">The cell holds</th><th scope="col">The value</th><th scope="col">The cell becomes</th></tr></thead><tbody>
+<tr><td data-label="The cell holds">Only <code>{{total}}</code></td><td data-label="The value">A number, boolean, <code>{ formula }</code>, <code>{ error }</code> or <code>{ text }</code></td><td data-label="The cell becomes">That typed value, with the cell&#39;s style kept</td></tr>
+<tr><td data-label="The cell holds">Only <code>{{issued}}</code></td><td data-label="The value">A <code>Date</code></td><td data-label="The cell becomes">A date serial, with the cell&#39;s style kept. The style must have a date number format, or the call throws <code>INVALID_INPUT</code></td></tr>
+<tr><td data-label="The cell holds">Only <code>{{note}}</code></td><td data-label="The value"><code>null</code> or <code>undefined</code></td><td data-label="The cell becomes">An empty cell with the same style</td></tr>
+<tr><td data-label="The cell holds">Only <code>{{lines}}</code></td><td data-label="The value">A 2D array</td><td data-label="The cell becomes">A block of cells, described below</td></tr>
+<tr><td data-label="The cell holds"><code>Dear {{customer}},</code></td><td data-label="The value">Text, a number, a boolean or <code>null</code></td><td data-label="The cell becomes">Text with the placeholder replaced. Booleans become <code>TRUE</code> or <code>FALSE</code> and <code>null</code> becomes empty. Other values throw <code>INVALID_INPUT</code></td></tr>
+</tbody></table></div>
+<p>A placeholder whose name is not in the data stays as it is. New text is written as an inline string, so <code>xl/sharedStrings.xml</code> is not rewritten. A rich-text cell with a placeholder becomes plain text.</p>
+<h2 id="blocks-of-rows">Blocks of rows<a class="anchor" href="#blocks-of-rows" aria-label="Blocks of rows">#</a></h2>
+<p>A 2D array whose placeholder is alone in a cell fills a block that starts at that cell. Rows go downward and columns rightward.</p>
+<ul>
+<li>Each column takes the style of the cell in the placeholder&#39;s row and the same column, or the placeholder&#39;s style if that cell does not exist. Style the first row of the block in the template, including a date format for date columns.</li>
+<li>The block overwrites the cells under it. It does not insert rows, so leave enough empty rows below it.</li>
+<li>Two placeholders that would fill the same cell throw <code>INVALID_INPUT</code>.</li>
+<li>An empty array clears the placeholder cell.</li>
+</ul>
+<h2 id="patch-cells-directly">Patch cells directly<a class="anchor" href="#patch-cells-directly" aria-label="Patch cells directly">#</a></h2>
+<p><code>patchWorkbook</code> sets cells by sheet name and A1 reference. It needs no placeholders.</p>
+<figure class="code"><figcaption><span class="code-name">patch.ts</span><button type="button" class="copy" data-copy="Copy" data-copied="Copied">Copy</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> fs <span class="tk-k">from</span> <span class="tk-s">'node:fs'</span>;
+<span class="tk-k">import</span> { parseExcel, patchWorkbook } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">const</span> patched = patchWorkbook(fs.readFileSync('sales.xlsx'), [
+  { sheet: <span class="tk-s">'Sales'</span>, cell: <span class="tk-s">'B2'</span>, value: <span class="tk-n">42</span> },
+  { sheet: <span class="tk-s">'Sales'</span>, cell: <span class="tk-s">'C2'</span>, value: { formula: <span class="tk-s">'B2*2'</span> } },
+  { sheet: <span class="tk-s">'Sales'</span>, cell: <span class="tk-s">'A5'</span>, value: <span class="tk-s">'Checked'</span> },
+]);
+fs.writeFileSync('sales-checked.xlsx', patched);
+console.log(parseExcel(patched).sheets[<span class="tk-n">0</span>].data[<span class="tk-n">1</span>][<span class="tk-n">1</span>].value);</code></pre></figure>
+<p>An existing cell keeps its style. A cell that does not exist is created in its row, in column order, and the row is created in row order if needed. A new cell has no style, so a <code>Date</code> can only go into an existing cell formatted as a date. When two edits name the same cell, the last one wins. A sheet name that does not exist throws <code>INVALID_INPUT</code>.</p>
+<h2 id="what-changes-in-the-file">What changes in the file<a class="anchor" href="#what-changes-in-the-file" aria-label="What changes in the file">#</a></h2>
+<ul>
+<li>Only the worksheets with edits are rewritten, and only the edited <code>&lt;c&gt;</code> and <code>&lt;row&gt;</code> elements change. Everything else in those sheets, including elements this library does not know, stays byte for byte.</li>
+<li><code>xl/workbook.xml</code> gets <code>fullCalcOnLoad=&quot;1&quot;</code> on <code>&lt;calcPr&gt;</code>, so Excel recalculates every formula when it opens the file.</li>
+<li><code>xl/calcChain.xml</code> is removed, with its entry in <code>[Content_Types].xml</code> and its relationship in <code>xl/_rels/workbook.xml.rels</code>. Excel rebuilds it.</li>
+<li>Every other part is copied through with the same content. The zip itself is written again, so the compressed bytes and timestamps differ.</li>
+<li>A formula you set has no stored value unless you give it a <code>result</code>. Other formulas keep the value the file stored until Excel recalculates.</li>
+<li>When no placeholder matches, nothing is edited and every part keeps its content.</li>
+</ul>
+<aside class="callout callout-limit"><p class="callout-name">Limit</p><p>A cell that holds a shared formula other cells use, or that sits inside an array formula or a data table, throws <code>UNSUPPORTED</code>, because editing it would break those formulas. A cell that only follows a shared formula can be edited and becomes a plain value.</p>
+</aside>
+<aside class="callout callout-note"><p class="callout-name">Note</p><p>The output is not validated by opening it in Excel in CI. The tests check that every rewritten part is well-formed XML and that <code>parseExcel</code> reads the result.</p>
+</aside>
+
+    </article>
+    <nav class="stubs" aria-label="Previous and next"><a class="stub stub-prev" href="../../guide/workbook/"><span class="field-caption">Previous</span><span class="stub-title">Edit a workbook</span></a><a class="stub stub-next" href="../../guide/streaming/"><span class="field-caption">Next</span><span class="stub-title">Stream big exports</span></a></nav>
+    <p class="doc-foot"><a href="https://github.com/KevinArce98/excel-bridge/edit/main/docs-src/en/guide/templates.md" rel="noopener">Edit this page</a> · MIT licence · Microsoft Excel is a trademark of Microsoft; this project is not affiliated with Microsoft.</p>
+  </main>
+  <aside class="toc" aria-label="On this page">
+    <p class="field-caption">On this page</p>
+    <ul><li><a href="#placeholders">Placeholders</a></li><li><a href="#blocks-of-rows">Blocks of rows</a></li><li><a href="#patch-cells-directly">Patch cells directly</a></li><li><a href="#what-changes-in-the-file">What changes in the file</a></li></ul>
+  </aside>
+</div>
+<script src="../../assets/docs.js" defer></script>
+</body>
+</html>

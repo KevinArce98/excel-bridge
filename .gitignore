@@ -90,3 +90,5 @@ pids
 
 # DynamoDB Local files
 .dynamodb/
+tests/browser/__screenshots__/
+.vitest-attachments/

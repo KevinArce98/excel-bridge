@@ -26,7 +26,7 @@ const buildData = () => {
   return rows;
 };
 
-const median = (xs) => {
+const median = xs => {
   const s = [...xs].sort((a, b) => a - b);
   const m = Math.floor(s.length / 2);
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
@@ -46,8 +46,8 @@ const time = async (fn, runs = RUNS) => {
   return { ms: median(times), bytes };
 };
 
-const fmtMs = (ms) => `${ms.toFixed(0).padStart(6)} ms`;
-const fmtMB = (b) => `${(b / 1024 / 1024).toFixed(2).padStart(6)} MiB`;
+const fmtMs = ms => `${ms.toFixed(0).padStart(6)} ms`;
+const fmtMB = b => `${(b / 1024 / 1024).toFixed(2).padStart(6)} MiB`;
 
 const load = async (name, spec) => {
   try {
@@ -66,10 +66,7 @@ const main = async () => {
 
   const eb = await import(distEntry);
 
-  results.push([
-    'excel-bridge (write)',
-    await time(() => eb.ExcelBridge.writeBuffer(data)),
-  ]);
+  results.push(['excel-bridge (write)', await time(() => eb.ExcelBridge.writeBuffer(data))]);
 
   results.push([
     'excel-bridge (stream)',
@@ -132,7 +129,8 @@ const main = async () => {
   console.log('\nBundle (dist, shipped to consumers):');
   for (const file of ['index.js', 'index.mjs']) {
     const p = join(distDir, file);
-    if (existsSync(p)) console.log(`  ${file.padEnd(12)} ${(statSync(p).size / 1024).toFixed(1)} KB`);
+    if (existsSync(p))
+      console.log(`  ${file.padEnd(12)} ${(statSync(p).size / 1024).toFixed(1)} KB`);
   }
   console.log('');
 };

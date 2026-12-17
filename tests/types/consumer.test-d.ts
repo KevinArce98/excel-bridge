@@ -186,7 +186,9 @@ describe('2.0 object helpers and errors', () => {
 
   it('types the columns of objectsToSheet by the row type', () => {
     const rows: Person[] = [{ name: 'Ann', age: 3 }];
-    expectTypeOf(objectsToSheet(rows, [{ key: 'name' }, { key: 'age', numberFormat: '0' }])).toEqualTypeOf<ExcelData>();
+    expectTypeOf(
+      objectsToSheet(rows, [{ key: 'name' }, { key: 'age', numberFormat: '0' }])
+    ).toEqualTypeOf<ExcelData>();
     // @ts-expect-error nope is not a key of Person
     objectsToSheet(rows, [{ key: 'nope' }]);
     // @ts-expect-error a streaming sheet takes no column style
