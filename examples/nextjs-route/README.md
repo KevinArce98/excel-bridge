@@ -21,4 +21,4 @@ Open `http://localhost:3000/api/report` and the browser downloads `orders.xlsx`.
 - `createExcelWorkbookStream` yields the file as `Uint8Array` chunks while the rows are read.
 - `xlsxResponse` wraps the chunks in a `Response` with the `.xlsx` content type and a `Content-Disposition` header. It waits for the first chunk, so an invalid sheet name or style rejects before the response starts.
 
-To add the route to your own app, copy `route.ts` into any folder under `app/` and replace `loadOrders` with your data source. See [Stream big exports](https://kevinarce98.github.io/excel-bridge/guide/streaming/) and [Framework recipes](https://kevinarce98.github.io/excel-bridge/guide/recipes/).
+To add the route to your own app, copy `route.ts` into any folder under `app/` and replace `loadOrders` with your data source. See [Stream big exports](https://excel-bridge.kevinarias.dev/guide/streaming/) and [Framework recipes](https://excel-bridge.kevinarias.dev/guide/recipes/).

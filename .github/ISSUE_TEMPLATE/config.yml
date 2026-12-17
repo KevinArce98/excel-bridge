@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/KevinArce98/excel-bridge/security/advisories/new
     about: Report vulnerabilities privately, not in a public issue.
   - name: Documentation
-    url: https://kevinarce98.github.io/excel-bridge/getting-started/
+    url: https://excel-bridge.kevinarias.dev/getting-started/
     about: Guides, the API reference and the limits of the library.

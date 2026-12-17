@@ -1,0 +1,13 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+import { loadPages } from '../lib/docs.mjs';
+
+export function getStaticPaths() {
+  return loadPages()
+    .filter(page => page.lang === 'en' && page.slug !== 'index')
+    .map(page => ({ params: { slug: page.slug }, props: { page } }));
+}
+
+const { page } = Astro.props;
+---
+<DocsLayout page={page} />

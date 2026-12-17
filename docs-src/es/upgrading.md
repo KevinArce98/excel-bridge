@@ -22,7 +22,7 @@ Cada una de estas lanza un `ExcelBridgeError` con el código `INVALID_INPUT`, do
 - Un ancho de columna que es `NaN`, negativo o mayor que 255. Una entrada que falta (`undefined` o `null`) se omite, como antes los huecos.
 - Un `freezePane` con un `row` o un `col` negativo o fraccionario.
 - Un rango combinado que no es un rango válido, queda fuera de la hoja o se superpone con otro rango combinado.
-- Una validación o un formato condicional cuyo rango no es un rango válido o una lista de rangos, un `type` de validación que el escritor no conoce, o un operador fuera de los ocho que enumera [Agrega reglas](https://kevinarce98.github.io/excel-bridge/es/guide/rules/).
+- Una validación o un formato condicional cuyo rango no es un rango válido o una lista de rangos, un `type` de validación que el escritor no conoce, o un operador fuera de los ocho que enumera [Agrega reglas](https://excel-bridge.kevinarias.dev/es/guide/rules/).
 - `dataValidation.list` con una opción que contiene una coma, o con opciones que suman más de 255 caracteres. Pon esas opciones en celdas y pasa una fórmula de rango como `formula1: '$Z$1:$Z$80'`.
 
 ### Valores que devuelve el lector
@@ -61,7 +61,7 @@ Escribir 100,000 × 10 celdas que llevan todas un estilo con bordes tarda unos 2
 
 ### Novedades
 
-- `view: sheetView({...})`, `pageSetup: pageSetup({...})`, `rowOutlineLevels` y `columnOutlineLevels` en una hoja, y `definedNames: definedNames([...])` en las opciones del escritor. Consulta [Define el diseño de las hojas](https://kevinarce98.github.io/excel-bridge/es/guide/layout/).
+- `view: sheetView({...})`, `pageSetup: pageSetup({...})`, `rowOutlineLevels` y `columnOutlineLevels` en una hoja, y `definedNames: definedNames([...])` en las opciones del escritor. Consulta [Define el diseño de las hojas](https://excel-bridge.kevinarias.dev/es/guide/layout/).
 - `image()` para imágenes PNG, JPEG y GIF.
 - `NUMBER_FORMATS` y `currencyFormat`.
 - `autoWidth` e `images` en el escritor de streaming.

@@ -19,4 +19,4 @@ npm start
 
 Each README lists its own commands. The examples are not part of the library build, its tests or its lint and format checks.
 
-More snippets for Next.js, Express, Hono, React, Vue and Web Workers are in [Framework recipes](https://kevinarce98.github.io/excel-bridge/guide/recipes/).
+More snippets for Next.js, Express, Hono, React, Vue and Web Workers are in [Framework recipes](https://excel-bridge.kevinarias.dev/guide/recipes/).
