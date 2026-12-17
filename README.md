@@ -22,6 +22,14 @@ Import a class and your bundler ships only that part: the writer adds 14.6 KB mi
 
 </div>
 
+<!-- channel:prerelease -->
+> **This is the 2.2 release candidate.** Install it with `npm install excel-bridge@next`. A plain `npm install excel-bridge` still installs the stable 2.1.
+>
+> 2.2 has no breaking changes. What is new: [CHANGELOG](https://github.com/KevinArce98/excel-bridge/blob/next/CHANGELOG.md). The documentation website moves to 2.2 when 2.2.0 is released. Until then, read the pages in [docs-src](https://github.com/KevinArce98/excel-bridge/tree/next/docs-src/en).
+>
+> Found a problem? [Open an issue](https://github.com/KevinArce98/excel-bridge/issues/new).
+<!-- /channel:prerelease -->
+
 ---
 
 ## Why excel-bridge

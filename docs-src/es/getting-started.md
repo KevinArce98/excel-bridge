@@ -8,6 +8,11 @@ order: 1
 
 # Primeros pasos
 
+<!-- channel:prerelease -->
+> [!NOTE]
+> **Estás leyendo la documentación del release candidate de 2.2.** Instala la versión previa con `npm install excel-bridge@next`. Un `npm install excel-bridge` normal sigue instalando la 2.1 estable. 2.2 no tiene cambios incompatibles.
+<!-- /channel:prerelease -->
+
 Escribe una hoja de cálculo con estilos y léela de vuelta, en el navegador o en Node.js, con un solo paquete pequeño. Importa una clase y tu empaquetador incluye solo esa parte: el escritor suma 14.6 KB min+gzip.
 
 ## Instalación
