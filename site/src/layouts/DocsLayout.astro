@@ -1,0 +1,69 @@
+---
+import Base from './Base.astro';
+import '../styles/docs.css';
+import { COPY, LANGUAGES, DEFAULT_LANGUAGE, REPO, pagePath, pageUrl } from '../lib/site.mjs';
+import { loadPages, renderMarkdown, navGroups, orderedPages } from '../lib/docs.mjs';
+
+const { page } = Astro.props;
+const allPages = loadPages();
+const copy = COPY[page.lang];
+const { html, headings } = renderMarkdown(page.body, page.lang);
+const groups = navGroups(allPages, page.lang);
+const ordered = orderedPages(allPages, page.lang);
+const index = ordered.findIndex(entry => entry.slug === page.slug);
+const previous = ordered[index - 1];
+const next = ordered[index + 1];
+const translations = LANGUAGES.map(lang => allPages.find(entry => entry.lang === lang && entry.slug === page.slug)).filter(Boolean);
+const languages = translations.map(entry => ({ code: entry.lang, href: pagePath(entry.lang, entry.slug), label: COPY[entry.lang].langName }));
+const defaultEntry = translations.find(entry => entry.lang === DEFAULT_LANGUAGE);
+const alternates = [
+  ...translations.map(entry => ({ hreflang: entry.lang, href: pageUrl(entry.lang, entry.slug) })),
+  ...(defaultEntry ? [{ hreflang: 'x-default', href: pageUrl(DEFAULT_LANGUAGE, defaultEntry.slug) }] : []),
+];
+const toc = headings.filter(heading => heading.depth === 2);
+const title = `${page.title} | excel-bridge docs`;
+---
+<Base title={title} description={page.description} lang={page.lang} canonical={pageUrl(page.lang, page.slug)} alternates={alternates} ogType="article" current="docs" languages={languages} bodyClass="docs">
+  <div class="wrap docs-shell">
+    <nav class="rail" aria-label={copy.docs}>
+      <details class="rail-fold" open>
+        <summary><span class="engraved">{copy.contents}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></summary>
+        {groups.map(({ group, pages }) => (
+          <section>
+            <p class="rail-group engraved">{group}</p>
+            <ul>
+              {pages.map(entry => (
+                <li><a href={pagePath(entry.lang, entry.slug)} aria-current={entry.slug === page.slug ? 'page' : undefined}>{entry.navTitle ?? entry.title}</a></li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </details>
+    </nav>
+    <main id="content" class="sheet">
+      <article class="prose" data-pagefind-body set:html={html} />
+      <nav class="pager" aria-label={copy.pager}>
+        {previous ? (
+          <a class="stub stub-prev" href={pagePath(previous.lang, previous.slug)}><span class="engraved">{copy.previous}</span><span class="stub-title">{previous.title}</span></a>
+        ) : <span />}
+        {next ? (
+          <a class="stub stub-next" href={pagePath(next.lang, next.slug)}><span class="engraved">{copy.next}</span><span class="stub-title">{next.title}</span></a>
+        ) : <span />}
+      </nav>
+      <p class="doc-foot"><span class="tnum">{copy.updated} {page.lastModified}</span> · <a href={`${REPO}/edit/main/${page.file}`} rel="noopener">{copy.editPage}</a> · {copy.footerLicense}</p>
+    </main>
+    <aside class="toc" aria-label={copy.onThisPage}>
+      {toc.length > 0 && (
+        <>
+          <p class="engraved">{copy.onThisPage}</p>
+          <ol>
+            {toc.map(heading => <li><a href={`#${heading.id}`}>{heading.text}</a></li>)}
+          </ol>
+        </>
+      )}
+    </aside>
+  </div>
+  <script>
+    import '../scripts/docs.js';
+  </script>
+</Base>

@@ -1,0 +1,75 @@
+---
+import '../styles/global.css';
+import Masthead from '../components/Masthead.astro';
+import { COPY, SOCIAL_IMAGE, REPO, NPM } from '../lib/site.mjs';
+
+const {
+  title,
+  description,
+  lang = 'en',
+  canonical,
+  alternates = [],
+  ogType = 'website',
+  noindex = false,
+  current = 'home',
+  languages = [],
+  bodyClass = '',
+} = Astro.props;
+const copy = COPY[lang];
+const robots = noindex ? 'noindex' : undefined;
+---
+<!doctype html>
+<html lang={lang}>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{title}</title>
+<meta name="description" content={description} />
+{robots && <meta name="robots" content={robots} />}
+{canonical && <link rel="canonical" href={canonical} />}
+{alternates.map(({ hreflang, href }) => <link rel="alternate" hreflang={hreflang} href={href} />)}
+<meta property="og:type" content={ogType} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+{canonical && <meta property="og:url" content={canonical} />}
+<meta property="og:image" content={SOCIAL_IMAGE} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content={copy.socialImageAlt} />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<meta name="twitter:image" content={SOCIAL_IMAGE} />
+<meta name="theme-color" content="#f4f5f3" media="(prefers-color-scheme: light)" />
+<meta name="theme-color" content="#121416" media="(prefers-color-scheme: dark)" />
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<script is:inline>
+  (() => {
+    let stored = null;
+    try { stored = localStorage.getItem('excel-bridge:theme'); } catch {}
+    const theme = stored === 'light' || stored === 'dark' ? stored : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.dataset.theme = theme;
+  })();
+</script>
+<slot name="head" />
+</head>
+<body class={bodyClass}>
+<a class="skip" href="#content">{copy.skip}</a>
+<Masthead lang={lang} current={current} languages={languages} />
+<slot />
+<footer class="site-foot">
+  <div class="wrap">
+    <span>MIT © Kevin Arias · <a href="https://www.kevinarias.dev/" rel="author">kevinarias.dev</a></span>
+    <nav aria-label="Footer">
+      <a href={REPO} rel="noopener">GitHub</a>
+      <a href={NPM} rel="noopener">npm</a>
+      <a href={`${REPO}/blob/main/CHANGELOG.md`} rel="noopener">Changelog</a>
+      <a href={`${REPO}/issues`} rel="noopener">Issues</a>
+    </nav>
+  </div>
+</footer>
+<script>
+  import '../scripts/site.js';
+</script>
+</body>
+</html>
