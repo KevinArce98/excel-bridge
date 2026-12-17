@@ -3,6 +3,10 @@
 Notes for changes that can affect code written against an earlier version. The release notes list
 what changed; this file says what to do about it.
 
+## From 2.1 to 2.2
+
+Version 2.2 adds `streamSheetRows`, which reads one sheet a row at a time in a steady amount of memory. It changes no existing behaviour, so code written for 2.1 needs no change. See [Read a large file row by row](https://excel-bridge.kevinarias.dev/guide/reading/#read-a-large-file-row-by-row).
+
 ## From 2.0 to 2.1
 
 Version 2.1 adds features and reads one more case correctly. Most code needs no change. The 2.0.1 fix release, published before it, rejects input that used to produce files Excel had to repair, so check its list first if you upgrade straight from 2.0.0.

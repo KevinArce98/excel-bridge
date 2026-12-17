@@ -10,6 +10,10 @@ order: 4
 
 Notas sobre los cambios que pueden afectar al código escrito para una versión anterior. Las notas de la versión enumeran qué cambió; esta página dice qué hacer al respecto.
 
+## De 2.1 a 2.2
+
+La versión 2.2 añade `streamSheetRows`, que lee una hoja fila por fila con una cantidad de memoria estable. No cambia ningún comportamiento existente, así que el código escrito para 2.1 no necesita cambios. Consulta [Lee un archivo grande fila por fila](https://excel-bridge.kevinarias.dev/es/guide/reading/#lee-un-archivo-grande-fila-por-fila).
+
 ## De 2.0 a 2.1
 
 La versión 2.1 añade funciones y lee un caso más correctamente. La mayoría del código no necesita cambios. La versión de correcciones 2.0.1, publicada antes, rechaza entradas que antes producían archivos que Excel tenía que reparar, así que revisa primero su lista si actualizas directamente desde 2.0.0.
