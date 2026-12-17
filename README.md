@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/banner.svg" alt="excel-bridge — the lightweight Excel toolkit for TypeScript" width="100%" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/banner-dark.png" />
+  <img src="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/banner-light.png" alt="excel-bridge: read and write styled .xlsx in the browser and Node. The ExcelWriter import weighs 14.6 KB min+gzip." width="100%" />
+</picture>
 
 <br />
 
@@ -10,10 +13,10 @@ Import a class and your bundler ships only that part: the writer adds 14.6 KB mi
 
 <br />
 
-[![Live demo](https://img.shields.io/badge/demo-live-22c55e?labelColor=1e293b)](https://excel-bridge.kevinarias.dev/)
+[![Live demo](https://img.shields.io/badge/demo-live-22c55e?labelColor=16191c)](https://excel-bridge.kevinarias.dev/)
 [![npm version](https://img.shields.io/npm/v/excel-bridge?logo=npm&label=npm&color=22c55e)](https://www.npmjs.com/package/excel-bridge)
 [![npm downloads](https://img.shields.io/npm/dm/excel-bridge?label=downloads&color=22c55e)](https://www.npmjs.com/package/excel-bridge)
-[![ExcelWriter size](https://img.shields.io/badge/ExcelWriter-14.6%20KB%20min%2Bgzip-22c55e?labelColor=1e293b)](https://excel-bridge.kevinarias.dev/performance/)
+[![ExcelWriter size](https://img.shields.io/badge/ExcelWriter-14.6%20KB%20min%2Bgzip-22c55e?labelColor=16191c)](https://excel-bridge.kevinarias.dev/performance/)
 [![CI](https://img.shields.io/github/actions/workflow/status/KevinArce98/excel-bridge/ci.yml?branch=main&label=CI&logo=github)](https://github.com/KevinArce98/excel-bridge/actions)
 [![types](https://img.shields.io/npm/types/excel-bridge?color=22c55e)](https://www.npmjs.com/package/excel-bridge)
 [![license](https://img.shields.io/npm/l/excel-bridge?color=22c55e)](./LICENSE)

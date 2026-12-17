@@ -56,6 +56,7 @@
     "docs:check": "node scripts/build-redirects.mjs --check",
     "site:dev": "pnpm --dir site dev",
     "site:build": "pnpm --dir site build",
+    "brand:images": "node scripts/render-brand-images.mjs",
     "docs:examples": "node scripts/check-docs-examples.mjs"
   },
   "dependencies": {
