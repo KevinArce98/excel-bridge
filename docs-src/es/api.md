@@ -34,10 +34,11 @@ Todo viene de la raíz del paquete: `import { ExcelWriter } from 'excel-bridge'`
 | --- | --- | --- |
 | `ExcelReader` | `new ExcelReader(options?)` | `parseFromBuffer(bytes): ParsedWorkbook`, `parseFromFile(file): Promise<ParsedWorkbook>`. |
 | `parseExcel` | `(bytes, options?) => ParsedWorkbook` | Lo mismo que `parseFromBuffer`, como función. `bytes` es un `Uint8Array` o un `ArrayBuffer`. |
+| `streamSheetRows` | `(input, options?) => AsyncGenerator<StreamedRow>` | Una hoja, fila por fila, para archivos grandes. `input` es un `Uint8Array`, un `ArrayBuffer` o un `Blob`. Consulta [Lee un archivo grande fila por fila](../guide/reading/#lee-un-archivo-grande-fila-por-fila). |
 | `sheetToObjects` | `(sheet, options?) => Row[]` | Una hoja como objetos con tipo. Consulta [Filas como objetos](../guide/objects/). |
 | `isExcelErrorValue` | `(value) => value is ExcelErrorValue` | Verdadero para los siete valores de error clásicos. |
 
-`ExcelReaderOptions` es `{ maxCells?, maxPartBytes?, maxTotalBytes?, maxSheets? }`. Consulta [Maneja errores y límites](../guide/errors/).
+`ExcelReaderOptions` es `{ maxCells?, maxPartBytes?, maxTotalBytes?, maxSheets? }`. Consulta [Maneja errores y límites](../guide/errors/). `StreamSheetRowsOptions` es `{ sheet?, maxPartBytes? }`, y un `StreamedRow` es `{ index, cells }`.
 
 ## Editar
 

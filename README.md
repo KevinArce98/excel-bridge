@@ -26,11 +26,11 @@ Import a class and your bundler ships only that part: the writer adds 14.6 KB mi
 
 ## Why excel-bridge
 
-- **Small and tree-shakeable.** `ExcelWriter` adds 14.6 KB and `ExcelReader` 12.0 KB min+gzip. Import only the class you need. ESM and CJS builds.
+- **Small and tree-shakeable.** `ExcelWriter` adds 14.6 KB and `ExcelReader` 11.9 KB min+gzip. Import only the class you need. ESM and CJS builds.
 - **Read and write.** Cell styles with per-side borders, formulas with stored results, dates, merged cells, freeze panes, row heights, conditional formatting, data validation, autofilters, hyperlinks, hidden sheets and multi-sheet workbooks.
 - **One API for the browser and Node.js.** `Blob` and `File` in the browser, `Uint8Array` in Node.js.
 - **TypeScript-first.** Typed cells, typed styles and typed errors.
-- **Built for large files.** A streaming writer for million-row exports, and reader limits for files you did not make.
+- **Built for large files.** A streaming writer for million-row exports, a row-by-row reader for large uploads, and reader limits for files you did not make.
 - **One dependency.** `fflate`. The reader has its own small XML tokenizer.
 - **Signed releases.** Releases from 1.2.0 on are published to npm with [provenance](https://docs.npmjs.com/generating-provenance-statements).
 
@@ -90,7 +90,7 @@ The full documentation, in English and Spanish, is at **[kevinarce98.github.io/e
 excel-bridge writes reports and reads them back. It is not the right tool for:
 
 - **Images, charts, comments, pivot tables or editing a file while keeping everything you did not touch.** ExcelJS and hucre cover many of these.
-- **Very large files you must read without loading them whole.** `ExcelReader` has no streaming mode. hucre has `streamXlsxRows`.
+- **Very large files you must read from a one-way stream, or with their styles.** [`streamSheetRows`](https://kevinarce98.github.io/excel-bridge/guide/reading/#read-a-large-file-row-by-row) reads values row by row from bytes or a `Blob`, not from a one-way `ReadableStream`.
 - **CSV, ODS or legacy `.xls`.** Use hucre or SheetJS.
 
 It is not the smallest on every row of the [size comparison](https://kevinarce98.github.io/excel-bridge/performance/), and CI opens its output in LibreOffice but not in Excel or Google Sheets. [Limits and alternatives](https://kevinarce98.github.io/excel-bridge/limitations/) has the full list.

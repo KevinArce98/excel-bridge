@@ -126,6 +126,32 @@ metadata.creator;
 - **`rowOutlineLevels`, `columnOutlineLevels`, `view` y `pageSetup`** usan las mismas formas que el escritor, descritas en [Define el diseño de las hojas](../layout/), y aparecen solo cuando el archivo los define. Los valores predeterminados de Excel, como la orientación vertical o el zoom al 100 %, se omiten.
 - **Los nombres definidos** están en el libro: `parseExcel(bytes).definedNames` enumera `{ name, refersTo, sheet?, hidden? }`. Las áreas y los títulos de impresión están en el `pageSetup` de cada hoja.
 
+## Lee un archivo grande fila por fila
+
+`streamSheetRows` lee una hoja fila por fila. Mantiene en memoria las cadenas compartidas y la fila actual, no todo el XML de la hoja ni un `ParsedSheet`, así que una hoja de un millón de filas se lee con una cantidad de memoria estable.
+
+```ts title="stream-rows.ts"
+import fs from 'node:fs';
+import { streamSheetRows } from 'excel-bridge';
+
+const blob = await fs.openAsBlob('data.xlsx');
+
+let numbers = 0;
+for await (const row of streamSheetRows(blob, { sheet: 0 })) {
+  numbers += row.cells.filter(cell => cell.type === 'number').length;
+}
+console.log(numbers);
+```
+
+- **La entrada** es un `Uint8Array`, un `ArrayBuffer` o un `Blob`. Un `File` del navegador es un `Blob`. En Node.js, `fs.openAsBlob(path)` lee el archivo del disco por partes en lugar de cargarlo completo.
+- **`sheet`** es el nombre de una hoja o una posición desde 0, y por defecto es la primera hoja. Un nombre que no está en el libro lanza un error `INVALID_INPUT` que enumera los nombres de las hojas.
+- **Cada fila** es `{ index, cells }`. `index` es la posición de la fila desde 0. `cells` es un `ParsedRow` con las celdas que lee `parseExcel`, rellenado con celdas `empty`. Las filas sin celdas se omiten, así que usa `index` para encontrar huecos.
+- **Solo valores.** Las fechas, las fórmulas, las fórmulas compartidas y los valores de error se leen igual que con `ExcelReader`. Los estilos, las combinaciones, las validaciones, los hipervínculos y el diseño de la hoja no se leen.
+- **`maxPartBytes`** (256 MiB por defecto) limita cada parte que se lee completa, como `xl/styles.xml`, y cada fila. No hay límite de celdas.
+- **Detente antes** con `break`. El resto de la hoja no se lee.
+
+Un `ReadableStream` de una sola pasada, como una subida que todavía no guardaste, no está soportado, porque el lector necesita primero el final del archivo ZIP. Guarda la subida en un archivo o en un `Blob`. Los archivos ZIP64 (de más de 4 GB) lanzan un error `UNSUPPORTED`.
+
 ## Límites para archivos que no creaste tú
 
 `new ExcelReader({ maxCells, maxPartBytes, maxTotalBytes, maxSheets })` define límites para archivos que no creaste tú. Los límites de tamaño y `maxSheets` se comprueban antes de descomprimir las hojas. `maxCells` se comprueba mientras se analiza una hoja, después de descomprimir su XML, así que usa `maxPartBytes` para acotar la memoria. Consulta [Maneja errores y límites](../errors/).

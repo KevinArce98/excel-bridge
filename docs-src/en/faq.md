@@ -56,7 +56,7 @@ Yes. [`sheetToCsv`](../guide/import-export/) turns a read sheet into RFC 4180 CS
 
 ## Can it read a huge file without loading it whole?
 
-No. `ExcelReader` holds the whole file in memory and has no streaming mode. hucre has `streamXlsxRows`. Writing is different: the [streaming writer](../guide/streaming/) produces million-row files without holding them in memory.
+Yes, the values of one sheet. [`streamSheetRows`](../guide/reading/#read-a-large-file-row-by-row) reads it row by row from bytes or a `Blob`, such as `fs.openAsBlob(path)` in Node.js, and does not read styles or layout. `ExcelReader` holds the whole file in memory. For writing, the [streaming writer](../guide/streaming/) produces million-row files without holding them in memory.
 
 ## Why is `error instanceof ExcelBridgeError` false?
 

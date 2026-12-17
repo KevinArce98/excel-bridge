@@ -56,7 +56,7 @@ Sí. [`sheetToCsv`](../guide/import-export/) convierte una hoja leída en CSV RF
 
 ## ¿Puede leer un archivo enorme sin cargarlo completo?
 
-No. `ExcelReader` mantiene todo el archivo en memoria y no tiene modo de streaming. hucre tiene `streamXlsxRows`. La escritura es distinta: el [escritor de streaming](../guide/streaming/) produce archivos de un millón de filas sin mantenerlos en memoria.
+Sí, los valores de una hoja. [`streamSheetRows`](../guide/reading/#lee-un-archivo-grande-fila-por-fila) la lee fila por fila desde bytes o un `Blob`, como `fs.openAsBlob(path)` en Node.js, y no lee estilos ni diseño. `ExcelReader` mantiene todo el archivo en memoria. Para escribir, el [escritor de streaming](../guide/streaming/) produce archivos de un millón de filas sin mantenerlos en memoria.
 
 ## ¿Por qué `error instanceof ExcelBridgeError` es falso?
 

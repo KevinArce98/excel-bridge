@@ -61,7 +61,7 @@
 <ul>
 <li><strong>Crear gráficos, comentarios, tablas de Excel, tablas dinámicas, texto enriquecido, bordes diagonales.</strong> El escritor y <code>Workbook</code> no los soportan. ExcelJS y hucre cubren muchos de ellos. Para conservar los que ya tiene una plantilla, mira el punto siguiente. Las imágenes se escriben con <a href="../guide/images/"><code>image()</code></a> pero no se leen.</li>
 <li><strong>Editar un archivo más allá de los valores de celda y conservar todo lo que no tocaste.</strong> <code>Workbook</code> reconstruye el archivo a partir de lo que modela, así que todo lo demás se descarta. <a href="../guide/templates/"><code>fillTemplate</code> y <code>patchWorkbook</code></a> conservan todas las demás partes, incluidos gráficos, imágenes, tablas dinámicas y macros, pero solo cambian valores de celda: no insertan filas, no añaden estilos ni editan hojas. <code>openXlsx</code> y <code>saveXlsx</code> de hucre conservan las partes que no modelan.</li>
-<li><strong>Leer archivos muy grandes sin cargarlos completos.</strong> <code>ExcelReader</code> no tiene modo de streaming. hucre tiene <code>streamXlsxRows</code>.</li>
+<li><strong>Leer un archivo muy grande desde un stream de una sola pasada, o con sus estilos.</strong> <a href="../guide/reading/#lee-un-archivo-grande-fila-por-fila"><code>streamSheetRows</code></a> lee valores fila por fila desde bytes o un <code>Blob</code>, pero no desde un <code>ReadableStream</code> de una sola pasada, y no lee estilos ni diseño.</li>
 <li><strong>ODS o los antiguos <code>.xls</code> y <code>.xlsb</code>.</strong> Usa hucre o SheetJS. El CSV lo cubren <a href="../guide/import-export/"><code>sheetToCsv</code> y <code>csvToRows</code></a>.</li>
 </ul>
 <h2 id="donde-se-ha-probado">Dónde se ha probado<a class="anchor" href="#donde-se-ha-probado" aria-label="Dónde se ha probado">#</a></h2>
@@ -84,7 +84,7 @@
 <li><strong>El escritor de streaming</strong> no admite <code>validations</code>, <code>conditionalFormats</code>, <code>sharedStrings</code> ni un <code>state</code> de hoja, y siempre escribe las cadenas en línea. Su <code>autoWidth</code> mide solo las primeras <code>autoWidthRows</code> filas.</li>
 </ul>
 <h2 id="lectura">Lectura<a class="anchor" href="#lectura" aria-label="Lectura">#</a></h2>
-<p>El lector no está reforzado para archivos no confiables más allá de sus <a href="../guide/errors/">límites</a>. Mantiene todo el archivo en memoria.</p>
+<p>El lector no está reforzado para archivos no confiables más allá de sus <a href="../guide/errors/">límites</a>. <code>ExcelReader</code> mantiene todo el archivo en memoria. <a href="../guide/reading/#lee-un-archivo-grande-fila-por-fila"><code>streamSheetRows</code></a> mantiene las cadenas compartidas y una fila.</p>
 <p>Un seguidor de fórmula compartida se lee con la fórmula de la maestra trasladada a su propia celda, como la muestra Excel. Las imágenes no se leen.</p>
 <h2 id="lo-que-no-afirma">Lo que no afirma<a class="anchor" href="#lo-que-no-afirma" aria-label="Lo que no afirma">#</a></h2>
 <ul>

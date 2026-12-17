@@ -61,7 +61,7 @@
 <ul>
 <li><strong>Creating charts, comments, Excel tables, pivot tables, rich text, diagonal borders.</strong> The writer and <code>Workbook</code> do not support them. ExcelJS and hucre cover many of them. To keep the ones a template already has, see below. Images are written with <a href="../guide/images/"><code>image()</code></a> but not read back.</li>
 <li><strong>Editing a file beyond cell values while keeping everything you did not touch.</strong> <code>Workbook</code> rebuilds the file from what it models, so anything else is dropped. <a href="../guide/templates/"><code>fillTemplate</code> and <code>patchWorkbook</code></a> keep every other part, including charts, images, pivots and macros, but they only change cell values: they do not insert rows, add styles or edit sheets. hucre&#39;s <code>openXlsx</code> and <code>saveXlsx</code> keep the parts they do not model.</li>
-<li><strong>Reading very large files without loading them whole.</strong> <code>ExcelReader</code> has no streaming mode. hucre has <code>streamXlsxRows</code>.</li>
+<li><strong>Reading a very large file from a one-way stream, or with its styles.</strong> <a href="../guide/reading/#read-a-large-file-row-by-row"><code>streamSheetRows</code></a> reads values row by row from bytes or a <code>Blob</code>, but not from a one-way <code>ReadableStream</code>, and it does not read styles or layout.</li>
 <li><strong>ODS or legacy <code>.xls</code> and <code>.xlsb</code>.</strong> Use hucre or SheetJS. CSV is covered by <a href="../guide/import-export/"><code>sheetToCsv</code> and <code>csvToRows</code></a>.</li>
 </ul>
 <h2 id="where-it-has-been-tested">Where it has been tested<a class="anchor" href="#where-it-has-been-tested" aria-label="Where it has been tested">#</a></h2>
@@ -84,7 +84,7 @@
 <li><strong>The streaming writer</strong> does not support <code>validations</code>, <code>conditionalFormats</code>, <code>sharedStrings</code> or a sheet <code>state</code>, and it always writes strings inline. Its <code>autoWidth</code> measures only the first <code>autoWidthRows</code> rows.</li>
 </ul>
 <h2 id="reading">Reading<a class="anchor" href="#reading" aria-label="Reading">#</a></h2>
-<p>The reader is not hardened for untrusted files beyond its <a href="../guide/errors/">limits</a>. It holds the whole file in memory.</p>
+<p>The reader is not hardened for untrusted files beyond its <a href="../guide/errors/">limits</a>. <code>ExcelReader</code> holds the whole file in memory. <a href="../guide/reading/#read-a-large-file-row-by-row"><code>streamSheetRows</code></a> holds the shared strings and one row.</p>
 <p>A shared-formula follower is read with the master&#39;s formula moved to its own cell, as Excel shows it. Images are not read.</p>
 <h2 id="what-it-does-not-claim">What it does not claim<a class="anchor" href="#what-it-does-not-claim" aria-label="What it does not claim">#</a></h2>
 <ul>

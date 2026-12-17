@@ -14,7 +14,7 @@ excel-bridge writes reports and reads them back. It does not cover everything, a
 
 - **Creating charts, comments, Excel tables, pivot tables, rich text, diagonal borders.** The writer and `Workbook` do not support them. ExcelJS and hucre cover many of them. To keep the ones a template already has, see below. Images are written with [`image()`](../guide/images/) but not read back.
 - **Editing a file beyond cell values while keeping everything you did not touch.** `Workbook` rebuilds the file from what it models, so anything else is dropped. [`fillTemplate` and `patchWorkbook`](../guide/templates/) keep every other part, including charts, images, pivots and macros, but they only change cell values: they do not insert rows, add styles or edit sheets. hucre's `openXlsx` and `saveXlsx` keep the parts they do not model.
-- **Reading very large files without loading them whole.** `ExcelReader` has no streaming mode. hucre has `streamXlsxRows`.
+- **Reading a very large file from a one-way stream, or with its styles.** [`streamSheetRows`](../guide/reading/#read-a-large-file-row-by-row) reads values row by row from bytes or a `Blob`, but not from a one-way `ReadableStream`, and it does not read styles or layout.
 - **ODS or legacy `.xls` and `.xlsb`.** Use hucre or SheetJS. CSV is covered by [`sheetToCsv` and `csvToRows`](../guide/import-export/).
 
 ## Where it has been tested
@@ -40,7 +40,7 @@ excel-bridge writes reports and reads them back. It does not cover everything, a
 
 ## Reading
 
-The reader is not hardened for untrusted files beyond its [limits](../guide/errors/). It holds the whole file in memory.
+The reader is not hardened for untrusted files beyond its [limits](../guide/errors/). `ExcelReader` holds the whole file in memory. [`streamSheetRows`](../guide/reading/#read-a-large-file-row-by-row) holds the shared strings and one row.
 
 A shared-formula follower is read with the master's formula moved to its own cell, as Excel shows it. Images are not read.
 

@@ -18,16 +18,17 @@ Bundlers keep the exports you import and drop the rest. This is what each entry 
 | --- | ---: |
 | `createExcelWorkbookStream` | 14.3 KB |
 | `ExcelWriter` | 14.6 KB |
-| `ExcelReader` | 12.0 KB |
-| `Workbook` (reader + writer) | 27.3 KB |
-| `ExcelBridge` (convenience object) | 27.4 KB |
+| `ExcelReader` | 11.9 KB |
+| `streamSheetRows` (without `ExcelReader`) | 8.9 KB |
+| `Workbook` (reader + writer) | 27.2 KB |
+| `ExcelBridge` (convenience object) | 27.3 KB |
 | `readSheetWithSchema` (without the reader) | 2.6 KB |
 | `tableToSheet` (without the writer) | 1.0 KB |
 | `sheetToCsv` (without the reader) | 0.9 KB |
 | `csvToRows` | 1.0 KB |
 | `fillTemplate` (without the reader or writer) | 14.2 KB |
 | `patchWorkbook` (without the reader or writer) | 13.7 KB |
-| Everything | 40.9 KB |
+| Everything | 43.5 KB |
 
 The same measurement for other libraries (2026-10-07):
 
@@ -45,7 +46,7 @@ The same measurement for other libraries (2026-10-07):
 
 **excel-bridge is not the smallest on every row.** `ExcelWriter` writes styles, borders, conditional formatting, data validation, autofilters and hyperlinks in 14.6 KB. Some libraries are smaller for one job, or give up a feature to get there: the `excelents` entry has no conditional formatting at 1.0.1, and reads and writes in less than the whole of excel-bridge. Compare what you get for the bytes, not the bytes alone.
 
-Tree-shaking uses the ESM build, which bundlers pick for `import`. `require('excel-bridge')` loads the whole CommonJS build. `ExcelBridge` is 27.4 KB against 14.6 KB for `ExcelWriter`, because bundlers keep an object whole: even one `ExcelBridge.write` call ships the reader too.
+Tree-shaking uses the ESM build, which bundlers pick for `import`. `require('excel-bridge')` loads the whole CommonJS build. `ExcelBridge` is 27.3 KB against 14.6 KB for `ExcelWriter`, because bundlers keep an object whole: even one `ExcelBridge.write` call ships the reader too.
 
 **How these numbers were measured**
 
@@ -107,4 +108,16 @@ Reading a file that excel-bridge wrote, 50,000 rows × 10 columns and 200,000 ro
 
 Version 2.0 reads about 4.5 to 5.6 times faster and peaks at about half to two thirds of the memory. The reader parses the XML with its own small tokenizer instead of a general-purpose parser, which is also why `ExcelReader` went from 28.8 to 9.9 KB in 2.0.0.
 
-The peak memory is that of the benchmark process, which also builds the file to read. The reader holds the whole file in memory and has no streaming mode. Reproduce the figures with `node --expose-gc benchmarks/bench-read.mjs`.
+The peak memory is that of the benchmark process, which also builds the file to read. `ExcelReader` holds the whole file in memory. Reproduce the figures with `node --expose-gc benchmarks/bench-read.mjs`.
+
+## Read a sheet row by row
+
+[`streamSheetRows`](../guide/reading/#read-a-large-file-row-by-row) reads one sheet without holding its XML or a `ParsedSheet`. Reading a file from disk that the streaming writer wrote, one run of each in its own process (Node 22.23, Apple M4, 2026-12-17; `parseExcel` reads the bytes from `fs.readFileSync`, `streamSheetRows` a `Blob` from `fs.openAsBlob`):
+
+| Rows × 10 columns | File | `parseExcel` | Peak memory | `streamSheetRows` | Peak memory |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 50,000 | 2.4 MiB | 416 ms | 350 MiB | 455 ms | 128 MiB |
+| 200,000 | 9.7 MiB | 1673 ms | 1013 MiB | 1627 ms | 159 MiB |
+| 1,000,000 | 48.6 MiB | refused | – | 7996 ms | 142 MiB |
+
+The peak memory of `streamSheetRows` stays about the same as the sheet grows, and its time stays close to that of `parseExcel`. The 1,000,000-row sheet inflates to 503 MB of XML, over the default `maxPartBytes` of 256 MiB, so `parseExcel` refuses it. Reproduce the figures with `node benchmarks/bench-stream-read.mjs`.

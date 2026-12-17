@@ -62,16 +62,17 @@
 <div class="table-scroll" role="region" tabindex="0" aria-label="Tamaño del paquete"><table><thead><tr><th scope="col">Importar desde <code>excel-bridge</code></th><th scope="col" class="a-right">min+gzip</th></tr></thead><tbody>
 <tr><td data-label="Importar desde `excel-bridge`"><code>createExcelWorkbookStream</code></td><td class="a-right" data-label="min+gzip">14.3 KB</td></tr>
 <tr><td data-label="Importar desde `excel-bridge`"><code>ExcelWriter</code></td><td class="a-right" data-label="min+gzip">14.6 KB</td></tr>
-<tr><td data-label="Importar desde `excel-bridge`"><code>ExcelReader</code></td><td class="a-right" data-label="min+gzip">12.0 KB</td></tr>
-<tr><td data-label="Importar desde `excel-bridge`"><code>Workbook</code> (lector + escritor)</td><td class="a-right" data-label="min+gzip">27.3 KB</td></tr>
-<tr><td data-label="Importar desde `excel-bridge`"><code>ExcelBridge</code> (objeto de conveniencia)</td><td class="a-right" data-label="min+gzip">27.4 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>ExcelReader</code></td><td class="a-right" data-label="min+gzip">11.9 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>streamSheetRows</code> (sin <code>ExcelReader</code>)</td><td class="a-right" data-label="min+gzip">8.9 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>Workbook</code> (lector + escritor)</td><td class="a-right" data-label="min+gzip">27.2 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`"><code>ExcelBridge</code> (objeto de conveniencia)</td><td class="a-right" data-label="min+gzip">27.3 KB</td></tr>
 <tr><td data-label="Importar desde `excel-bridge`"><code>readSheetWithSchema</code> (sin el lector)</td><td class="a-right" data-label="min+gzip">2.6 KB</td></tr>
 <tr><td data-label="Importar desde `excel-bridge`"><code>tableToSheet</code> (sin el escritor)</td><td class="a-right" data-label="min+gzip">1.0 KB</td></tr>
 <tr><td data-label="Importar desde `excel-bridge`"><code>sheetToCsv</code> (sin el lector)</td><td class="a-right" data-label="min+gzip">0.9 KB</td></tr>
 <tr><td data-label="Importar desde `excel-bridge`"><code>csvToRows</code></td><td class="a-right" data-label="min+gzip">1.0 KB</td></tr>
 <tr><td data-label="Importar desde `excel-bridge`"><code>fillTemplate</code> (sin el lector ni el escritor)</td><td class="a-right" data-label="min+gzip">14.2 KB</td></tr>
 <tr><td data-label="Importar desde `excel-bridge`"><code>patchWorkbook</code> (sin el lector ni el escritor)</td><td class="a-right" data-label="min+gzip">13.7 KB</td></tr>
-<tr><td data-label="Importar desde `excel-bridge`">Todo</td><td class="a-right" data-label="min+gzip">40.9 KB</td></tr>
+<tr><td data-label="Importar desde `excel-bridge`">Todo</td><td class="a-right" data-label="min+gzip">43.5 KB</td></tr>
 </tbody></table></div>
 <p>La misma medición para otras bibliotecas (2026-10-07):</p>
 <div class="table-scroll" role="region" tabindex="0" aria-label="Tamaño del paquete"><table><thead><tr><th scope="col">Biblioteca</th><th scope="col">Importación</th><th scope="col" class="a-right">min+gzip</th></tr></thead><tbody>
@@ -86,7 +87,7 @@
 <tr><td data-label="Biblioteca">ExcelJS 4.4.0</td><td data-label="Importación">compilación de navegador predeterminada, no admite tree-shaking</td><td class="a-right" data-label="min+gzip">272.1 KB</td></tr>
 </tbody></table></div>
 <p><strong>excel-bridge no es el más pequeño en cada fila.</strong> <code>ExcelWriter</code> escribe estilos, bordes, formato condicional, validación de datos, autofiltros e hipervínculos en 14.6 KB. Algunas bibliotecas son más pequeñas para una sola tarea, o renuncian a una función para lograrlo: la entrada de <code>excelents</code> no tiene formato condicional en 1.0.1, y lee y escribe en menos espacio que todo excel-bridge. Compara lo que obtienes por los bytes, no solo los bytes.</p>
-<p>El tree-shaking usa la compilación ESM, que los empaquetadores eligen para <code>import</code>. <code>require('excel-bridge')</code> carga la compilación CommonJS completa. <code>ExcelBridge</code> pesa 27.4 KB frente a 14.6 KB de <code>ExcelWriter</code>, porque los empaquetadores conservan un objeto completo: incluso una sola llamada a <code>ExcelBridge.write</code> incluye también el lector.</p>
+<p>El tree-shaking usa la compilación ESM, que los empaquetadores eligen para <code>import</code>. <code>require('excel-bridge')</code> carga la compilación CommonJS completa. <code>ExcelBridge</code> pesa 27.3 KB frente a 14.6 KB de <code>ExcelWriter</code>, porque los empaquetadores conservan un objeto completo: incluso una sola llamada a <code>ExcelBridge.write</code> incluye también el lector.</p>
 <p><strong>Cómo se midieron estos números</strong></p>
 <ul>
 <li><strong>Herramientas:</strong> esbuild 0.28.2 (<code>--bundle --minify --platform=browser --format=esm</code>). Las filas de excel-bridge se midieron el 2026-12-04 y las de las demás bibliotecas el 2026-10-07.</li>
@@ -136,7 +137,15 @@
 <tr><td data-label="Archivo">200,000 × 10</td><td class="a-right" data-label="1.6.0">6521 ms</td><td class="a-right" data-label="2.0">1435 ms</td><td class="a-right" data-label="Pico de memoria 1.6.0">2679 MiB</td><td class="a-right" data-label="Pico de memoria 2.0">1611 MiB</td></tr>
 </tbody></table></div>
 <p>La versión 2.0 lee entre 4.5 y 5.6 veces más rápido y alcanza un pico de entre la mitad y dos tercios de la memoria. El lector analiza el XML con su propio tokenizador pequeño en lugar de un analizador de uso general, y esa es también la razón por la que <code>ExcelReader</code> pasó de 28.8 a 9.9 KB en 2.0.0.</p>
-<p>El pico de memoria es el del proceso del benchmark, que también construye el archivo que se lee. El lector mantiene todo el archivo en memoria y no tiene modo de streaming. Reproduce las cifras con <code>node --expose-gc benchmarks/bench-read.mjs</code>.</p>
+<p>El pico de memoria es el del proceso del benchmark, que también construye el archivo que se lee. <code>ExcelReader</code> mantiene todo el archivo en memoria. Reproduce las cifras con <code>node --expose-gc benchmarks/bench-read.mjs</code>.</p>
+<h2 id="lee-una-hoja-fila-por-fila">Lee una hoja fila por fila<a class="anchor" href="#lee-una-hoja-fila-por-fila" aria-label="Lee una hoja fila por fila">#</a></h2>
+<p><a href="../guide/reading/#lee-un-archivo-grande-fila-por-fila"><code>streamSheetRows</code></a> lee una hoja sin mantener su XML ni un <code>ParsedSheet</code>. Lectura desde disco de un archivo que escribió el escritor de streaming, una ejecución de cada uno en su propio proceso (Node 22.23, Apple M4, 2026-12-17; <code>parseExcel</code> lee los bytes de <code>fs.readFileSync</code> y <code>streamSheetRows</code> un <code>Blob</code> de <code>fs.openAsBlob</code>):</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Lee una hoja fila por fila"><table><thead><tr><th scope="col" class="a-right">Filas × 10 columnas</th><th scope="col" class="a-right">Archivo</th><th scope="col" class="a-right"><code>parseExcel</code></th><th scope="col" class="a-right">Pico de memoria</th><th scope="col" class="a-right"><code>streamSheetRows</code></th><th scope="col" class="a-right">Pico de memoria</th></tr></thead><tbody>
+<tr><td class="a-right" data-label="Filas × 10 columnas">50,000</td><td class="a-right" data-label="Archivo">2.4 MiB</td><td class="a-right" data-label="`parseExcel`">416 ms</td><td class="a-right" data-label="Pico de memoria">350 MiB</td><td class="a-right" data-label="`streamSheetRows`">455 ms</td><td class="a-right" data-label="Pico de memoria">128 MiB</td></tr>
+<tr><td class="a-right" data-label="Filas × 10 columnas">200,000</td><td class="a-right" data-label="Archivo">9.7 MiB</td><td class="a-right" data-label="`parseExcel`">1673 ms</td><td class="a-right" data-label="Pico de memoria">1013 MiB</td><td class="a-right" data-label="`streamSheetRows`">1627 ms</td><td class="a-right" data-label="Pico de memoria">159 MiB</td></tr>
+<tr><td class="a-right" data-label="Filas × 10 columnas">1,000,000</td><td class="a-right" data-label="Archivo">48.6 MiB</td><td class="a-right" data-label="`parseExcel`">rechazado</td><td class="a-right" data-label="Pico de memoria">–</td><td class="a-right" data-label="`streamSheetRows`">7996 ms</td><td class="a-right" data-label="Pico de memoria">142 MiB</td></tr>
+</tbody></table></div>
+<p>El pico de memoria de <code>streamSheetRows</code> se mantiene casi igual a medida que crece la hoja, y su tiempo se mantiene cerca del de <code>parseExcel</code>. La hoja de 1,000,000 filas se descomprime en 503 MB de XML, por encima del <code>maxPartBytes</code> predeterminado de 256 MiB, así que <code>parseExcel</code> la rechaza. Reproduce las cifras con <code>node benchmarks/bench-stream-read.mjs</code>.</p>
 
     </article>
     <nav class="stubs" aria-label="Anterior y siguiente"><a class="stub stub-prev" href="../../es/api/"><span class="field-caption">Anterior</span><span class="stub-title">Referencia de la API</span></a><a class="stub stub-next" href="../../es/limitations/"><span class="field-caption">Siguiente</span><span class="stub-title">Límites y alternativas</span></a></nav>
@@ -144,7 +153,7 @@
   </main>
   <aside class="toc" aria-label="En esta página">
     <p class="field-caption">En esta página</p>
-    <ul><li><a href="#tamano-del-paquete">Tamaño del paquete</a></li><li><a href="#como-se-compara">Cómo se compara</a></li><li><a href="#velocidad-de-escritura">Velocidad de escritura</a></li><li><a href="#velocidad-de-lectura">Velocidad de lectura</a></li></ul>
+    <ul><li><a href="#tamano-del-paquete">Tamaño del paquete</a></li><li><a href="#como-se-compara">Cómo se compara</a></li><li><a href="#velocidad-de-escritura">Velocidad de escritura</a></li><li><a href="#velocidad-de-lectura">Velocidad de lectura</a></li><li><a href="#lee-una-hoja-fila-por-fila">Lee una hoja fila por fila</a></li></ul>
   </aside>
 </div>
 <script src="../../assets/docs.js" defer></script>

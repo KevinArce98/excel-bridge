@@ -12,6 +12,8 @@ export type {
   ParsedSheet,
   ParsedWorkbook,
 } from './reader';
+export { streamSheetRows } from './reader/stream';
+export type { StreamedRow, StreamSheetRowsOptions } from './reader/stream';
 export { Workbook } from './workbook';
 export type { WorkbookMetadata } from './workbook';
 export { fillTemplate, patchWorkbook } from './template';

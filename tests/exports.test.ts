@@ -45,6 +45,7 @@ const RUNTIME_EXPORTS = [
   'sheetToCsv',
   'sheetToObjects',
   'sheetView',
+  'streamSheetRows',
   'streamToBuffer',
   'tableToSheet',
   'toReadableStream',

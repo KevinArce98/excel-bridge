@@ -152,6 +152,27 @@ metadata.creator;</code></pre></figure>
 <li><strong><code>rowOutlineLevels</code>, <code>columnOutlineLevels</code>, <code>view</code> y <code>pageSetup</code></strong> usan las mismas formas que el escritor, descritas en <a href="../layout/">Define el diseño de las hojas</a>, y aparecen solo cuando el archivo los define. Los valores predeterminados de Excel, como la orientación vertical o el zoom al 100 %, se omiten.</li>
 <li><strong>Los nombres definidos</strong> están en el libro: <code>parseExcel(bytes).definedNames</code> enumera <code>{ name, refersTo, sheet?, hidden? }</code>. Las áreas y los títulos de impresión están en el <code>pageSetup</code> de cada hoja.</li>
 </ul>
+<h2 id="lee-un-archivo-grande-fila-por-fila">Lee un archivo grande fila por fila<a class="anchor" href="#lee-un-archivo-grande-fila-por-fila" aria-label="Lee un archivo grande fila por fila">#</a></h2>
+<p><code>streamSheetRows</code> lee una hoja fila por fila. Mantiene en memoria las cadenas compartidas y la fila actual, no todo el XML de la hoja ni un <code>ParsedSheet</code>, así que una hoja de un millón de filas se lee con una cantidad de memoria estable.</p>
+<figure class="code"><figcaption><span class="code-name">stream-rows.ts</span><button type="button" class="copy" data-copy="Copiar" data-copied="Copiado">Copiar</button></figcaption><pre tabindex="0"><code><span class="tk-k">import</span> fs <span class="tk-k">from</span> <span class="tk-s">'node:fs'</span>;
+<span class="tk-k">import</span> { streamSheetRows } <span class="tk-k">from</span> <span class="tk-s">'excel-bridge'</span>;
+
+<span class="tk-k">const</span> blob = <span class="tk-k">await</span> fs.openAsBlob('data.xlsx');
+
+<span class="tk-k">let</span> numbers = <span class="tk-n">0</span>;
+<span class="tk-k">for</span> <span class="tk-k">await</span> (<span class="tk-k">const</span> row <span class="tk-k">of</span> streamSheetRows(blob, { sheet: <span class="tk-n">0</span> })) {
+  numbers += row.cells.filter(cell =&gt; cell.<span class="tk-k">type</span> === <span class="tk-s">'number'</span>).length;
+}
+console.log(numbers);</code></pre></figure>
+<ul>
+<li><strong>La entrada</strong> es un <code>Uint8Array</code>, un <code>ArrayBuffer</code> o un <code>Blob</code>. Un <code>File</code> del navegador es un <code>Blob</code>. En Node.js, <code>fs.openAsBlob(path)</code> lee el archivo del disco por partes en lugar de cargarlo completo.</li>
+<li><strong><code>sheet</code></strong> es el nombre de una hoja o una posición desde 0, y por defecto es la primera hoja. Un nombre que no está en el libro lanza un error <code>INVALID_INPUT</code> que enumera los nombres de las hojas.</li>
+<li><strong>Cada fila</strong> es <code>{ index, cells }</code>. <code>index</code> es la posición de la fila desde 0. <code>cells</code> es un <code>ParsedRow</code> con las celdas que lee <code>parseExcel</code>, rellenado con celdas <code>empty</code>. Las filas sin celdas se omiten, así que usa <code>index</code> para encontrar huecos.</li>
+<li><strong>Solo valores.</strong> Las fechas, las fórmulas, las fórmulas compartidas y los valores de error se leen igual que con <code>ExcelReader</code>. Los estilos, las combinaciones, las validaciones, los hipervínculos y el diseño de la hoja no se leen.</li>
+<li><strong><code>maxPartBytes</code></strong> (256 MiB por defecto) limita cada parte que se lee completa, como <code>xl/styles.xml</code>, y cada fila. No hay límite de celdas.</li>
+<li><strong>Detente antes</strong> con <code>break</code>. El resto de la hoja no se lee.</li>
+</ul>
+<p>Un <code>ReadableStream</code> de una sola pasada, como una subida que todavía no guardaste, no está soportado, porque el lector necesita primero el final del archivo ZIP. Guarda la subida en un archivo o en un <code>Blob</code>. Los archivos ZIP64 (de más de 4 GB) lanzan un error <code>UNSUPPORTED</code>.</p>
 <h2 id="limites-para-archivos-que-no-creaste-tu">Límites para archivos que no creaste tú<a class="anchor" href="#limites-para-archivos-que-no-creaste-tu" aria-label="Límites para archivos que no creaste tú">#</a></h2>
 <p><code>new ExcelReader({ maxCells, maxPartBytes, maxTotalBytes, maxSheets })</code> define límites para archivos que no creaste tú. Los límites de tamaño y <code>maxSheets</code> se comprueban antes de descomprimir las hojas. <code>maxCells</code> se comprueba mientras se analiza una hoja, después de descomprimir su XML, así que usa <code>maxPartBytes</code> para acotar la memoria. Consulta <a href="../errors/">Maneja errores y límites</a>.</p>
 <h2 id="filas-como-objetos">Filas como objetos<a class="anchor" href="#filas-como-objetos" aria-label="Filas como objetos">#</a></h2>
@@ -163,7 +184,7 @@ metadata.creator;</code></pre></figure>
   </main>
   <aside class="toc" aria-label="En esta página">
     <p class="field-caption">En esta página</p>
-    <ul><li><a href="#las-celdas-se-tipan-con-type">Las celdas se tipan con type</a></li><li><a href="#las-filas-se-indexan-por-posicion">Las filas se indexan por posición</a></li><li><a href="#estilos-combinaciones-y-diseno">Estilos, combinaciones y diseño</a></li><li><a href="#limites-para-archivos-que-no-creaste-tu">Límites para archivos que no creaste tú</a></li><li><a href="#filas-como-objetos">Filas como objetos</a></li></ul>
+    <ul><li><a href="#las-celdas-se-tipan-con-type">Las celdas se tipan con type</a></li><li><a href="#las-filas-se-indexan-por-posicion">Las filas se indexan por posición</a></li><li><a href="#estilos-combinaciones-y-diseno">Estilos, combinaciones y diseño</a></li><li><a href="#lee-un-archivo-grande-fila-por-fila">Lee un archivo grande fila por fila</a></li><li><a href="#limites-para-archivos-que-no-creaste-tu">Límites para archivos que no creaste tú</a></li><li><a href="#filas-como-objetos">Filas como objetos</a></li></ul>
   </aside>
 </div>
 <script src="../../../assets/docs.js" defer></script>

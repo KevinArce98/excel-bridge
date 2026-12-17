@@ -6,7 +6,9 @@ import {
   XLSX_CONTENT_TYPE,
   downloadXlsx,
   parseExcel,
+  streamSheetRows,
 } from '../../src';
+import type { StreamedRow } from '../../src';
 
 const writeReport = () =>
   new ExcelWriter().createWorkbookBuffer([
@@ -63,6 +65,17 @@ describe('excel-bridge in a real browser', () => {
     const file = new File([writeReport() as BlobPart], 'report.xlsx', { type: XLSX_CONTENT_TYPE });
     const workbook = await new ExcelReader().parseFromFile(file);
     expect(workbook.sheets[0].data[0][0].value).toBe('item');
+  });
+
+  it('streams the rows of a File with streamSheetRows', async () => {
+    const file = new File([writeReport() as BlobPart], 'report.xlsx', { type: XLSX_CONTENT_TYPE });
+    const rows: StreamedRow[] = [];
+    for await (const row of streamSheetRows(file)) rows.push(row);
+    expect(rows).toEqual(
+      parseExcel(writeReport())
+        .sheets[0].data.map((cells, index) => ({ index, cells }))
+        .filter(row => row.cells !== undefined)
+    );
   });
 
   it('round trips a Workbook through a Blob', async () => {
