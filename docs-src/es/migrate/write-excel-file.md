@@ -103,8 +103,8 @@ La lista completa está en [Límites y alternativas](../../limitations/). Quéda
 ## Por qué cambiar
 
 - **Lectura y escritura en un solo paquete.** `ExcelReader` lee celdas con tipo, estilos, combinaciones y diseño, y `Workbook` carga un archivo, lo edita y lo guarda.
-- **Tamaño.** Escribir con `ExcelWriter` agrega 14.6 KB min+gzip a un paquete de navegador, frente a 19.8 KB de `write-excel-file/universal`. Leer con `ExcelReader` agrega 12.0 KB. Consulta [Rendimiento y tamaño](../../performance/).
+- **Tamaño.** Escribir con `ExcelWriter` agrega 14.6 KB min+gzip a un paquete de navegador, frente a 19.8 KB de `write-excel-file/universal`. Leer con `ExcelReader` agrega 11.9 KB. Consulta [Rendimiento y tamaño](../../performance/).
 - **Validación de datos, hipervínculos, autofiltros y un escritor de streaming** que toma las filas de cualquier iterable síncrono o asíncrono.
 - **Una sola dependencia en tiempo de ejecución**, `fflate`, y compilaciones ESM y CommonJS con tree-shaking y tipos para cada exportación.
 - **Versiones firmadas.** Las versiones desde la 1.2.0 se publican en npm con procedencia (provenance).
-- **Las mismas llamadas en el navegador, Node.js, Bun y Deno.** El paquete empaquetado se somete a una prueba de humo en Node 22, Bun 1.x y Deno 2.x en CI. Los navegadores no se ejecutan en CI.
+- **Las mismas llamadas en el navegador, Node.js, Bun y Deno.** El paquete empaquetado se somete a una prueba de humo en Node 22, Bun 1.x y Deno 2.x en CI. CI también ejecuta una prueba básica en Chromium sin interfaz.

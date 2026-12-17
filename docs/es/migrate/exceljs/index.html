@@ -80,6 +80,7 @@
 <tr><td data-label="Tarea">Fórmulas</td><td data-label="ExcelJS"><code>{ formula: 'A1+A2', result: 7 }</code></td><td data-label="excel-bridge">La misma forma: <code>{ formula: 'A1+A2', result: 7 }</code></td></tr>
 <tr><td data-label="Tarea">Leer un archivo</td><td data-label="ExcelJS"><code>await workbook.xlsx.load(data)</code>, <code>await workbook.xlsx.readFile(filename)</code></td><td data-label="excel-bridge"><code>new ExcelReader().parseFromBuffer(bytes)</code>, síncrono; <code>await reader.parseFromFile(file)</code> en el navegador</td></tr>
 <tr><td data-label="Tarea">Exportar archivos grandes con streaming</td><td data-label="ExcelJS"><code>new ExcelJS.stream.xlsx.WorkbookWriter({ filename })</code>, <code>row.commit()</code>, <code>await workbook.commit()</code></td><td data-label="excel-bridge"><code>createExcelWorkbookStream([{ name, rows }])</code>, con filas de cualquier iterable</td></tr>
+<tr><td data-label="Tarea">Leer archivos grandes fila por fila</td><td data-label="ExcelJS"><code>new ExcelJS.stream.xlsx.WorkbookReader(filename)</code>, y luego <code>for await</code> sobre sus hojas y filas</td><td data-label="excel-bridge"><code>for await (const row of streamSheetRows(blob, { sheet }))</code>. Consulta <a href="../../guide/reading/#lee-un-archivo-grande-fila-por-fila">Lee un archivo grande fila por fila</a></td></tr>
 <tr><td data-label="Tarea">Descargar en el navegador</td><td data-label="ExcelJS"><code>await workbook.xlsx.writeBuffer()</code>, y luego tu propio <code>Blob</code> y enlace</td><td data-label="excel-bridge"><code>downloadXlsx(new ExcelWriter().createWorkbook(sheets), 'report')</code></td></tr>
 <tr><td data-label="Tarea">Enviar desde un servidor</td><td data-label="ExcelJS"><code>await workbook.xlsx.writeBuffer()</code></td><td data-label="excel-bridge"><code>createWorkbookBuffer(sheets)</code> devuelve un <code>Uint8Array</code>; <code>xlsxResponse(body, 'report')</code> devuelve una <code>Response</code></td></tr>
 </tbody></table></div>
@@ -127,17 +128,17 @@ fs.writeFileSync('sales.xlsx', <span class="tk-k">new</span> <span class="tk-t">
 <ul>
 <li>Crear gráficos, comentarios, tablas de Excel, tablas dinámicas, texto enriquecido y bordes diagonales. Las imágenes (<a href="../../guide/images/"><code>image()</code></a>) y la configuración de impresión (<a href="../../guide/layout/#impresion"><code>pageSetup()</code></a>) sí están soportadas.</li>
 <li>Editar un archivo más allá de los valores de celda y conservar todo lo demás. <a href="../../guide/templates/"><code>fillTemplate</code> y <code>patchWorkbook</code></a> conservan gráficos y macros, pero solo cambian valores de celda; <code>Workbook</code> puede editar más, pero descarta lo que no modela.</li>
-<li>Leer un archivo muy grande sin cargarlo completo. <code>ExcelReader</code> no tiene modo de streaming.</li>
+<li>Leer un archivo muy grande desde un stream de una sola pasada, o con sus estilos. <a href="../../guide/reading/#lee-un-archivo-grande-fila-por-fila"><code>streamSheetRows</code></a> lee valores fila por fila desde bytes o un <code>Blob</code>.</li>
 <li>Los criterios de filtro y el estado de ordenación, y los mensajes de entrada y de error de una regla de validación de datos.</li>
 <li>El escritor de streaming no admite <code>validations</code>, <code>conditionalFormats</code> ni un <code>state</code> de hoja.</li>
 </ul>
 <h2 id="por-que-cambiar">Por qué cambiar<a class="anchor" href="#por-que-cambiar" aria-label="Por qué cambiar">#</a></h2>
 <ul>
-<li><strong>Tamaño.</strong> Escribir un archivo con <code>ExcelWriter</code> agrega 14.6 KB min+gzip a un paquete de navegador, frente a 272.1 KB de la compilación predeterminada de ExcelJS para navegador, que no admite tree-shaking. Leer con <code>ExcelReader</code> agrega 12.0 KB. Consulta <a href="../../performance/">Rendimiento y tamaño</a> para ver el método.</li>
+<li><strong>Tamaño.</strong> Escribir un archivo con <code>ExcelWriter</code> agrega 14.6 KB min+gzip a un paquete de navegador, frente a 272.1 KB de la compilación predeterminada de ExcelJS para navegador, que no admite tree-shaking. Leer con <code>ExcelReader</code> agrega 11.9 KB. Consulta <a href="../../performance/">Rendimiento y tamaño</a> para ver el método.</li>
 <li><strong>Una sola dependencia en tiempo de ejecución</strong>, <code>fflate</code>, frente a las 9 que declara <code>exceljs@4.4.0</code>.</li>
 <li><strong>Compilaciones ESM y CommonJS con tree-shaking</strong>, con tipos para cada exportación.</li>
 <li><strong>Versiones firmadas.</strong> Las versiones desde la 1.2.0 se publican en npm con procedencia (provenance).</li>
-<li><strong>Una API síncrona</strong> para los bytes que ya tienes, y las mismas llamadas en el navegador, Node.js, Bun y Deno. El paquete empaquetado se somete a una prueba de humo en Node 22, Bun 1.x y Deno 2.x en CI. Los navegadores no se ejecutan en CI.</li>
+<li><strong>Una API síncrona</strong> para los bytes que ya tienes, y las mismas llamadas en el navegador, Node.js, Bun y Deno. El paquete empaquetado se somete a una prueba de humo en Node 22, Bun 1.x y Deno 2.x en CI. CI también ejecuta una prueba básica en Chromium sin interfaz.</li>
 </ul>
 
     </article>

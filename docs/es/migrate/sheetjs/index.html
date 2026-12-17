@@ -4,14 +4,14 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Migra desde SheetJS | excel-bridge docs</title>
-<meta name="description" content="Equivalencias entre las llamadas de SheetJS (xlsx) y excel-bridge, tarea por tarea, y qué funciones de SheetJS no tienen equivalente." />
+<meta name="description" content="Qué hacer cuando npm audit marca xlsx 0.18.5, equivalencias entre las llamadas de SheetJS (xlsx) y excel-bridge tarea por tarea, y qué funciones de SheetJS no tienen equivalente." />
 <link rel="canonical" href="https://kevinarce98.github.io/excel-bridge/es/migrate/sheetjs/" />
 <link rel="alternate" hreflang="en" href="https://kevinarce98.github.io/excel-bridge/migrate/sheetjs/" />
 <link rel="alternate" hreflang="es" href="https://kevinarce98.github.io/excel-bridge/es/migrate/sheetjs/" />
 <link rel="alternate" hreflang="x-default" href="https://kevinarce98.github.io/excel-bridge/migrate/sheetjs/" />
 <meta property="og:type" content="article" />
 <meta property="og:title" content="Migra desde SheetJS | excel-bridge docs" />
-<meta property="og:description" content="Equivalencias entre las llamadas de SheetJS (xlsx) y excel-bridge, tarea por tarea, y qué funciones de SheetJS no tienen equivalente." />
+<meta property="og:description" content="Qué hacer cuando npm audit marca xlsx 0.18.5, equivalencias entre las llamadas de SheetJS (xlsx) y excel-bridge tarea por tarea, y qué funciones de SheetJS no tienen equivalente." />
 <meta property="og:url" content="https://kevinarce98.github.io/excel-bridge/es/migrate/sheetjs/" />
 <meta property="og:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
 <meta property="og:image:width" content="1200" />
@@ -19,7 +19,7 @@
 <meta property="og:image:alt" content="excel-bridge, el kit ligero de Excel para TypeScript" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Migra desde SheetJS | excel-bridge docs" />
-<meta name="twitter:description" content="Equivalencias entre las llamadas de SheetJS (xlsx) y excel-bridge, tarea por tarea, y qué funciones de SheetJS no tienen equivalente." />
+<meta name="twitter:description" content="Qué hacer cuando npm audit marca xlsx 0.18.5, equivalencias entre las llamadas de SheetJS (xlsx) y excel-bridge tarea por tarea, y qué funciones de SheetJS no tienen equivalente." />
 <meta name="twitter:image" content="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png" />
 <meta name="theme-color" content="#0f172a" />
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231B2336'/%3E%3Crect x='5' y='6' width='22' height='6' rx='2' fill='%2322C55E'/%3E%3Crect x='5' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='15' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='5' y='22' width='9' height='4' rx='1.5' fill='%23334155'/%3E%3Crect x='18' y='22' width='9' height='4' rx='1.5' fill='%2322C55E' fill-opacity='0.5'/%3E%3C/svg%3E" />
@@ -58,6 +58,18 @@
 <h1 id="migra-desde-sheetjs">Migra desde SheetJS</h1>
 <p>SheetJS convierte entre muchos formatos de archivo a través de un único objeto de hoja, con las celdas como <code>ws[&quot;A1&quot;]</code> y la configuración de la hoja en claves como <code>&quot;!merges&quot;</code> y <code>&quot;!cols&quot;</code>. excel-bridge maneja solo <code>.xlsx</code> y describe cada hoja como datos simples: filas de valores, estilos con <code>&quot;&lt;fila&gt;-&lt;columna&gt;&quot;</code> como clave y unos pocos campos hermanos.</p>
 <p>Las llamadas de SheetJS de esta página provienen de la <a href="https://docs.sheetjs.com/" rel="noopener">documentación de SheetJS</a> y se aplican a la Community Edition.</p>
+<h2 id="si-npm-audit-marca-xlsx">Si <code>npm audit</code> marca <code>xlsx</code><a class="anchor" href="#si-npm-audit-marca-xlsx" aria-label="Si npm audit marca xlsx">#</a></h2>
+<p><code>npm audit</code> informa dos avisos de severidad alta para <code>xlsx@0.18.5</code>, la última versión en npm (comprobado el 2026-12-17):</p>
+<div class="table-scroll" role="region" tabindex="0" aria-label="Si npm audit marca xlsx"><table><thead><tr><th scope="col">Aviso</th><th scope="col">Problema</th><th scope="col">Corregido en</th></tr></thead><tbody>
+<tr><td data-label="Aviso"><a href="https://github.com/advisories/GHSA-4r6h-8v6p-xvw6" rel="noopener">GHSA-4r6h-8v6p-xvw6</a> (CVE-2023-30533)</td><td data-label="Problema">Contaminación de prototipos (prototype pollution) al leer un archivo manipulado</td><td data-label="Corregido en">0.19.3</td></tr>
+<tr><td data-label="Aviso"><a href="https://github.com/advisories/GHSA-5pgg-2g8v-p4x9" rel="noopener">GHSA-5pgg-2g8v-p4x9</a> (CVE-2024-22363)</td><td data-label="Problema">Denegación de servicio por expresión regular (ReDoS)</td><td data-label="Corregido en">0.20.2</td></tr>
+</tbody></table></div>
+<p>Ninguna de las versiones corregidas está en npm. SheetJS las publica en <a href="https://cdn.sheetjs.com/" rel="noopener">su propio CDN</a>.</p>
+<ul>
+<li><strong>A quién afecta.</strong> El aviso de contaminación de prototipos afecta a la lectura de archivos y dice que los flujos que solo exportan datos no están afectados. El aviso de ReDoS no dice qué llamadas están afectadas.</li>
+<li><strong>Para seguir con SheetJS,</strong> instala la Community Edition desde su CDN. La última versión allí es la 0.20.3: <code>npm install https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz</code>. <code>npm update</code> y Dependabot no actualizan una URL de tarball, así que sigue el sitio de SheetJS para ver las versiones nuevas.</li>
+<li><strong>Para cambiar a excel-bridge,</strong> el resto de esta página da el equivalente de cada llamada de SheetJS. excel-bridge se publica en npm con procedencia (provenance) y tiene una sola dependencia en tiempo de ejecución. Su lector tiene <a href="../../guide/errors/">límites</a> para archivos que no creaste tú, pero no está reforzado para archivos no confiables más allá de ellos. Consulta <a href="../../security/">Seguridad</a>.</li>
+</ul>
 <h2 id="instalacion">Instalación<a class="anchor" href="#instalacion" aria-label="Instalación">#</a></h2>
 <figure class="code" data-tab="npm"><figcaption><span class="code-name">BASH</span><button type="button" class="copy" data-copy="Copiar" data-copied="Copiado">Copiar</button></figcaption><pre tabindex="0"><code><span class="tk-k">npm</span> install excel-bridge</code></pre></figure>
 <figure class="code" data-tab="pnpm"><figcaption><span class="code-name">BASH</span><button type="button" class="copy" data-copy="Copiar" data-copied="Copiado">Copiar</button></figcaption><pre tabindex="0"><code><span class="tk-k">pnpm</span> add excel-bridge</code></pre></figure>
@@ -126,15 +138,15 @@ fs.writeFileSync('sales.xlsx', bytes);</code></pre></figure>
 <li>ODS y los antiguos formatos <code>.xls</code> y <code>.xlsb</code>. excel-bridge lee y escribe <code>.xlsx</code>, y convierte CSV con <a href="../../guide/import-export/"><code>sheetToCsv</code> y <code>csvToRows</code></a>.</li>
 <li>Crear gráficos, comentarios, tablas de Excel, tablas dinámicas y texto enriquecido. Las imágenes (<a href="../../guide/images/"><code>image()</code></a>) y la configuración de impresión (<a href="../../guide/layout/#impresion"><code>pageSetup()</code></a>) sí están soportadas.</li>
 <li>Editar un archivo más allá de los valores de celda y conservar todo lo demás. <a href="../../guide/templates/"><code>fillTemplate</code> y <code>patchWorkbook</code></a> conservan las demás partes, pero solo cambian valores de celda; <code>Workbook</code> puede editar más, pero descarta lo que no modela.</li>
-<li>Leer un archivo muy grande sin cargarlo completo. <code>ExcelReader</code> no tiene modo de streaming.</li>
+<li>Leer un archivo muy grande desde un stream de una sola pasada, o con sus estilos. <a href="../../guide/reading/#lee-un-archivo-grande-fila-por-fila"><code>streamSheetRows</code></a> lee valores fila por fila desde bytes o un <code>Blob</code>.</li>
 </ul>
 <h2 id="por-que-cambiar">Por qué cambiar<a class="anchor" href="#por-que-cambiar" aria-label="Por qué cambiar">#</a></h2>
 <ul>
-<li><strong>Tamaño.</strong> Escribir un archivo con <code>ExcelWriter</code> agrega 14.6 KB min+gzip a un paquete de navegador, frente a 95.8 KB de <code>utils</code> + <code>write</code> de SheetJS desde <code>xlsx@0.18.5</code> en npm. Leer con <code>ExcelReader</code> agrega 12.0 KB. Las compilaciones más recientes de SheetJS desde su CDN no se midieron. Consulta <a href="../../performance/">Rendimiento y tamaño</a>.</li>
+<li><strong>Tamaño.</strong> Escribir un archivo con <code>ExcelWriter</code> agrega 14.6 KB min+gzip a un paquete de navegador, frente a 95.8 KB de <code>utils</code> + <code>write</code> de SheetJS desde <code>xlsx@0.18.5</code> en npm. Leer con <code>ExcelReader</code> agrega 11.9 KB. Las compilaciones más recientes de SheetJS desde su CDN no se midieron. Consulta <a href="../../performance/">Rendimiento y tamaño</a>.</li>
 <li><strong>Estilos, paneles inmovilizados, formato condicional y un escritor de streaming</strong> en el paquete con licencia MIT.</li>
 <li><strong>Una sola dependencia en tiempo de ejecución</strong>, <code>fflate</code>, frente a las 7 que declara <code>xlsx@0.18.5</code>.</li>
 <li><strong>Versiones firmadas en npm.</strong> Las versiones desde la 1.2.0 se publican con procedencia (provenance). <code>xlsx@0.18.5</code>, la última versión en npm, tiene avisos de seguridad conocidos.</li>
-<li><strong>Una API síncrona</strong> para los bytes que ya tienes, y las mismas llamadas en el navegador, Node.js, Bun y Deno. El paquete empaquetado se somete a una prueba de humo en Node 22, Bun 1.x y Deno 2.x en CI. Los navegadores no se ejecutan en CI.</li>
+<li><strong>Una API síncrona</strong> para los bytes que ya tienes, y las mismas llamadas en el navegador, Node.js, Bun y Deno. El paquete empaquetado se somete a una prueba de humo en Node 22, Bun 1.x y Deno 2.x en CI. CI también ejecuta una prueba básica en Chromium sin interfaz.</li>
 </ul>
 
     </article>
@@ -143,7 +155,7 @@ fs.writeFileSync('sales.xlsx', bytes);</code></pre></figure>
   </main>
   <aside class="toc" aria-label="En esta página">
     <p class="field-caption">En esta página</p>
-    <ul><li><a href="#instalacion">Instalación</a></li><li><a href="#tarea-por-tarea">Tarea por tarea</a></li><li><a href="#la-misma-exportacion-de-las-dos-formas">La misma exportación, de las dos formas</a></li><li><a href="#lo-que-funciona-distinto">Lo que funciona distinto</a></li><li><a href="#lo-que-excel-bridge-no-hace">Lo que excel-bridge no hace</a></li><li><a href="#por-que-cambiar">Por qué cambiar</a></li></ul>
+    <ul><li><a href="#si-npm-audit-marca-xlsx">Si npm audit marca xlsx</a></li><li><a href="#instalacion">Instalación</a></li><li><a href="#tarea-por-tarea">Tarea por tarea</a></li><li><a href="#la-misma-exportacion-de-las-dos-formas">La misma exportación, de las dos formas</a></li><li><a href="#lo-que-funciona-distinto">Lo que funciona distinto</a></li><li><a href="#lo-que-excel-bridge-no-hace">Lo que excel-bridge no hace</a></li><li><a href="#por-que-cambiar">Por qué cambiar</a></li></ul>
   </aside>
 </div>
 <script src="../../../assets/docs.js" defer></script>

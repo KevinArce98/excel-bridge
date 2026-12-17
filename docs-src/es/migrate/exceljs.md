@@ -44,6 +44,7 @@ Mantén `exceljs` instalado hasta que nada lo importe, y luego elimínalo.
 | Fórmulas | `{ formula: 'A1+A2', result: 7 }` | La misma forma: `{ formula: 'A1+A2', result: 7 }` |
 | Leer un archivo | `await workbook.xlsx.load(data)`, `await workbook.xlsx.readFile(filename)` | `new ExcelReader().parseFromBuffer(bytes)`, síncrono; `await reader.parseFromFile(file)` en el navegador |
 | Exportar archivos grandes con streaming | `new ExcelJS.stream.xlsx.WorkbookWriter({ filename })`, `row.commit()`, `await workbook.commit()` | `createExcelWorkbookStream([{ name, rows }])`, con filas de cualquier iterable |
+| Leer archivos grandes fila por fila | `new ExcelJS.stream.xlsx.WorkbookReader(filename)`, y luego `for await` sobre sus hojas y filas | `for await (const row of streamSheetRows(blob, { sheet }))`. Consulta [Lee un archivo grande fila por fila](../../guide/reading/#lee-un-archivo-grande-fila-por-fila) |
 | Descargar en el navegador | `await workbook.xlsx.writeBuffer()`, y luego tu propio `Blob` y enlace | `downloadXlsx(new ExcelWriter().createWorkbook(sheets), 'report')` |
 | Enviar desde un servidor | `await workbook.xlsx.writeBuffer()` | `createWorkbookBuffer(sheets)` devuelve un `Uint8Array`; `xlsxResponse(body, 'report')` devuelve una `Response` |
 
@@ -103,14 +104,14 @@ Quédate con ExcelJS si dependes de alguno de estos puntos. La lista completa es
 
 - Crear gráficos, comentarios, tablas de Excel, tablas dinámicas, texto enriquecido y bordes diagonales. Las imágenes ([`image()`](../../guide/images/)) y la configuración de impresión ([`pageSetup()`](../../guide/layout/#impresion)) sí están soportadas.
 - Editar un archivo más allá de los valores de celda y conservar todo lo demás. [`fillTemplate` y `patchWorkbook`](../../guide/templates/) conservan gráficos y macros, pero solo cambian valores de celda; `Workbook` puede editar más, pero descarta lo que no modela.
-- Leer un archivo muy grande sin cargarlo completo. `ExcelReader` no tiene modo de streaming.
+- Leer un archivo muy grande desde un stream de una sola pasada, o con sus estilos. [`streamSheetRows`](../../guide/reading/#lee-un-archivo-grande-fila-por-fila) lee valores fila por fila desde bytes o un `Blob`.
 - Los criterios de filtro y el estado de ordenación, y los mensajes de entrada y de error de una regla de validación de datos.
 - El escritor de streaming no admite `validations`, `conditionalFormats` ni un `state` de hoja.
 
 ## Por qué cambiar
 
-- **Tamaño.** Escribir un archivo con `ExcelWriter` agrega 14.6 KB min+gzip a un paquete de navegador, frente a 272.1 KB de la compilación predeterminada de ExcelJS para navegador, que no admite tree-shaking. Leer con `ExcelReader` agrega 12.0 KB. Consulta [Rendimiento y tamaño](../../performance/) para ver el método.
+- **Tamaño.** Escribir un archivo con `ExcelWriter` agrega 14.6 KB min+gzip a un paquete de navegador, frente a 272.1 KB de la compilación predeterminada de ExcelJS para navegador, que no admite tree-shaking. Leer con `ExcelReader` agrega 11.9 KB. Consulta [Rendimiento y tamaño](../../performance/) para ver el método.
 - **Una sola dependencia en tiempo de ejecución**, `fflate`, frente a las 9 que declara `exceljs@4.4.0`.
 - **Compilaciones ESM y CommonJS con tree-shaking**, con tipos para cada exportación.
 - **Versiones firmadas.** Las versiones desde la 1.2.0 se publican en npm con procedencia (provenance).
-- **Una API síncrona** para los bytes que ya tienes, y las mismas llamadas en el navegador, Node.js, Bun y Deno. El paquete empaquetado se somete a una prueba de humo en Node 22, Bun 1.x y Deno 2.x en CI. Los navegadores no se ejecutan en CI.
+- **Una API síncrona** para los bytes que ya tienes, y las mismas llamadas en el navegador, Node.js, Bun y Deno. El paquete empaquetado se somete a una prueba de humo en Node 22, Bun 1.x y Deno 2.x en CI. CI también ejecuta una prueba básica en Chromium sin interfaz.

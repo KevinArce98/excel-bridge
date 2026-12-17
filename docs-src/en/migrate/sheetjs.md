@@ -1,6 +1,6 @@
 ---
 title: Migrate from SheetJS
-description: Map SheetJS (xlsx) calls to excel-bridge, task by task, and see which SheetJS features have no equivalent.
+description: What to do when npm audit flags xlsx 0.18.5, how SheetJS (xlsx) calls map to excel-bridge task by task, and which SheetJS features have no equivalent.
 group: Migrate
 groupOrder: 4
 order: 2
@@ -11,6 +11,21 @@ order: 2
 SheetJS converts between many file formats through one worksheet object, with cells addressed as `ws["A1"]` and sheet settings in keys such as `"!merges"` and `"!cols"`. excel-bridge handles `.xlsx` only, and describes each sheet as plain data: rows of values, styles keyed by `"<row>-<col>"` and a few sibling fields.
 
 The SheetJS calls on this page come from the [SheetJS documentation](https://docs.sheetjs.com/) and apply to the Community Edition.
+
+## If `npm audit` flags `xlsx`
+
+`npm audit` reports two high-severity advisories for `xlsx@0.18.5`, the last version on npm (checked 2026-12-17):
+
+| Advisory | Issue | Fixed in |
+| --- | --- | --- |
+| [GHSA-4r6h-8v6p-xvw6](https://github.com/advisories/GHSA-4r6h-8v6p-xvw6) (CVE-2023-30533) | Prototype pollution when reading a crafted file | 0.19.3 |
+| [GHSA-5pgg-2g8v-p4x9](https://github.com/advisories/GHSA-5pgg-2g8v-p4x9) (CVE-2024-22363) | Regular expression denial of service (ReDoS) | 0.20.2 |
+
+Neither fixed version is on npm. SheetJS publishes them on [its own CDN](https://cdn.sheetjs.com/).
+
+- **Who is affected.** The prototype pollution advisory affects reading files and says that workflows which only export data are not affected. The ReDoS advisory does not say which calls are affected.
+- **To stay on SheetJS,** install the Community Edition from its CDN. The latest version there is 0.20.3: `npm install https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`. A tarball URL is not updated by `npm update` or Dependabot, so watch the SheetJS site for new versions.
+- **To switch to excel-bridge,** the rest of this page maps each SheetJS call. excel-bridge is published to npm with provenance and has one runtime dependency. Its reader has [limits](../../guide/errors/) for files you did not make, but it is not hardened for untrusted files beyond them. See [Security](../../security/).
 
 ## Install
 
@@ -101,12 +116,12 @@ Stay on SheetJS if you depend on any of these. The full list is in [Limits and a
 - ODS and the legacy `.xls` and `.xlsb` formats. excel-bridge reads and writes `.xlsx`, and converts CSV with [`sheetToCsv` and `csvToRows`](../../guide/import-export/).
 - Creating charts, comments, Excel tables, pivot tables and rich text. Images ([`image()`](../../guide/images/)) and print setup ([`pageSetup()`](../../guide/layout/#printing)) are supported.
 - Editing a file beyond cell values while keeping everything else. [`fillTemplate` and `patchWorkbook`](../../guide/templates/) keep the other parts but only change cell values; `Workbook` can edit more but drops what it does not model.
-- Reading a very large file without loading it whole. `ExcelReader` has no streaming mode.
+- Reading a very large file from a one-way stream, or with its styles. [`streamSheetRows`](../../guide/reading/#read-a-large-file-row-by-row) reads values row by row from bytes or a `Blob`.
 
 ## Why switch
 
-- **Size.** Writing a file with `ExcelWriter` adds 14.6 KB min+gzip to a browser bundle, against 95.8 KB for SheetJS `utils` + `write` from npm `xlsx@0.18.5`. Reading with `ExcelReader` adds 12.0 KB. Newer SheetJS builds from its CDN were not measured. See [Performance and size](../../performance/).
+- **Size.** Writing a file with `ExcelWriter` adds 14.6 KB min+gzip to a browser bundle, against 95.8 KB for SheetJS `utils` + `write` from npm `xlsx@0.18.5`. Reading with `ExcelReader` adds 11.9 KB. Newer SheetJS builds from its CDN were not measured. See [Performance and size](../../performance/).
 - **Styling, freeze panes, conditional formatting and a streaming writer** in the MIT-licensed package.
 - **One runtime dependency**, `fflate`, against 7 declared by `xlsx@0.18.5`.
 - **Signed releases on npm.** Releases from 1.2.0 on are published with provenance. `xlsx@0.18.5`, the last version on npm, has known security advisories.
-- **A synchronous API** for bytes you already have, and the same calls in the browser, Node.js, Bun and Deno. The packed package is smoke-tested on Node 22, Bun 1.x and Deno 2.x in CI. Browsers are not run in CI.
+- **A synchronous API** for bytes you already have, and the same calls in the browser, Node.js, Bun and Deno. The packed package is smoke-tested on Node 22, Bun 1.x and Deno 2.x in CI. CI also runs a browser smoke test in headless Chromium.

@@ -28,7 +28,7 @@ Yes, with [`fillTemplate`](../guide/templates/), which replaces `{{placeholders}
 
 ## How big is it?
 
-It depends on what you import. `ExcelWriter` adds 14.6 KB min+gzip to a browser bundle, `ExcelReader` 12.0 KB, `createExcelWorkbookStream` 14.3 KB and everything 40.9 KB. It is not the smallest on every row of the comparison. See [Performance and size](../performance/).
+It depends on what you import. `ExcelWriter` adds 14.6 KB min+gzip to a browser bundle, `ExcelReader` 11.9 KB, `streamSheetRows` 8.9 KB, `createExcelWorkbookStream` 14.3 KB and everything 43.5 KB. It is not the smallest on every row of the comparison. See [Performance and size](../performance/).
 
 ## Is it the fastest?
 
@@ -37,6 +37,10 @@ No. Writing 50,000 rows × 10 columns took about 560 ms, against about 390 ms fo
 ## Does it work in Bun, Deno and Cloudflare Workers?
 
 The packed package is smoke-tested on Node 22, Bun 1.x and Deno 2.x in CI. `xlsxResponse` is written for fetch-style servers such as Cloudflare Workers, Deno, Bun, Next.js route handlers and Hono, but CI does not run on Workers. CI runs a smoke test in headless Chromium; Firefox and Safari are not tested. See [where it has been tested](../limitations/#where-it-has-been-tested).
+
+## `npm audit` flags `xlsx`. What are my options?
+
+`xlsx@0.18.5`, the last SheetJS version on npm, has two high-severity advisories: prototype pollution when reading a crafted file, fixed in 0.19.3, and a ReDoS, fixed in 0.20.2. Neither fix is on npm. You can install the SheetJS Community Edition from its own CDN, or move to excel-bridge with a call-by-call map. See [If `npm audit` flags `xlsx`](../migrate/sheetjs/#if-npm-audit-flags-xlsx).
 
 ## Is it safe to read files from untrusted users?
 

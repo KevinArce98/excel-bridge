@@ -44,6 +44,7 @@ Keep `exceljs` installed until nothing imports it, then remove it.
 | Formulas | `{ formula: 'A1+A2', result: 7 }` | The same shape: `{ formula: 'A1+A2', result: 7 }` |
 | Read a file | `await workbook.xlsx.load(data)`, `await workbook.xlsx.readFile(filename)` | `new ExcelReader().parseFromBuffer(bytes)`, synchronous; `await reader.parseFromFile(file)` in the browser |
 | Stream large exports | `new ExcelJS.stream.xlsx.WorkbookWriter({ filename })`, `row.commit()`, `await workbook.commit()` | `createExcelWorkbookStream([{ name, rows }])`, rows from any iterable |
+| Read large files row by row | `new ExcelJS.stream.xlsx.WorkbookReader(filename)`, then `for await` over its worksheets and rows | `for await (const row of streamSheetRows(blob, { sheet }))`. See [Read a large file row by row](../../guide/reading/#read-a-large-file-row-by-row) |
 | Download in the browser | `await workbook.xlsx.writeBuffer()`, then your own `Blob` and link | `downloadXlsx(new ExcelWriter().createWorkbook(sheets), 'report')` |
 | Send from a server | `await workbook.xlsx.writeBuffer()` | `createWorkbookBuffer(sheets)` returns a `Uint8Array`; `xlsxResponse(body, 'report')` returns a `Response` |
 
@@ -103,14 +104,14 @@ Stay on ExcelJS if you depend on any of these. The full list is in [Limits and a
 
 - Creating charts, comments, Excel tables, pivot tables, rich text and diagonal borders. Images ([`image()`](../../guide/images/)) and print setup ([`pageSetup()`](../../guide/layout/#printing)) are supported.
 - Editing a file beyond cell values while keeping everything else. [`fillTemplate` and `patchWorkbook`](../../guide/templates/) keep charts and macros but only change cell values; `Workbook` can edit more but drops what it does not model.
-- Reading a very large file without loading it whole. `ExcelReader` has no streaming mode.
+- Reading a very large file from a one-way stream, or with its styles. [`streamSheetRows`](../../guide/reading/#read-a-large-file-row-by-row) reads values row by row from bytes or a `Blob`.
 - Filter criteria and sort state, and the input and error messages of a data validation rule.
 - The streaming writer does not support `validations`, `conditionalFormats` or a sheet `state`.
 
 ## Why switch
 
-- **Size.** Writing a file with `ExcelWriter` adds 14.6 KB min+gzip to a browser bundle, against 272.1 KB for ExcelJS's default browser build, which is not tree-shakeable. Reading with `ExcelReader` adds 12.0 KB. See [Performance and size](../../performance/) for the method.
+- **Size.** Writing a file with `ExcelWriter` adds 14.6 KB min+gzip to a browser bundle, against 272.1 KB for ExcelJS's default browser build, which is not tree-shakeable. Reading with `ExcelReader` adds 11.9 KB. See [Performance and size](../../performance/) for the method.
 - **One runtime dependency**, `fflate`, against 9 declared by `exceljs@4.4.0`.
 - **Tree-shakeable ESM and CommonJS builds**, with types for every export.
 - **Signed releases.** Releases from 1.2.0 on are published to npm with provenance.
-- **A synchronous API** for bytes you already have, and the same calls in the browser, Node.js, Bun and Deno. The packed package is smoke-tested on Node 22, Bun 1.x and Deno 2.x in CI. Browsers are not run in CI.
+- **A synchronous API** for bytes you already have, and the same calls in the browser, Node.js, Bun and Deno. The packed package is smoke-tested on Node 22, Bun 1.x and Deno 2.x in CI. CI also runs a browser smoke test in headless Chromium.

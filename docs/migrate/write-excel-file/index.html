@@ -129,11 +129,11 @@ fs.writeFileSync('sales.xlsx', bytes);</code></pre></figure>
 <h2 id="why-switch">Why switch<a class="anchor" href="#why-switch" aria-label="Why switch">#</a></h2>
 <ul>
 <li><strong>Reading and writing in one package.</strong> <code>ExcelReader</code> reads typed cells, styles, merges and layout, and <code>Workbook</code> loads a file, edits it and saves it.</li>
-<li><strong>Size.</strong> Writing with <code>ExcelWriter</code> adds 14.6 KB min+gzip to a browser bundle, against 19.8 KB for <code>write-excel-file/universal</code>. Reading with <code>ExcelReader</code> adds 12.0 KB. See <a href="../../performance/">Performance and size</a>.</li>
+<li><strong>Size.</strong> Writing with <code>ExcelWriter</code> adds 14.6 KB min+gzip to a browser bundle, against 19.8 KB for <code>write-excel-file/universal</code>. Reading with <code>ExcelReader</code> adds 11.9 KB. See <a href="../../performance/">Performance and size</a>.</li>
 <li><strong>Data validation, hyperlinks, autofilters and a streaming writer</strong> that takes rows from any sync or async iterable.</li>
 <li><strong>One runtime dependency</strong>, <code>fflate</code>, and tree-shakeable ESM and CommonJS builds with types for every export.</li>
 <li><strong>Signed releases.</strong> Releases from 1.2.0 on are published to npm with provenance.</li>
-<li><strong>The same calls in the browser, Node.js, Bun and Deno.</strong> The packed package is smoke-tested on Node 22, Bun 1.x and Deno 2.x in CI. Browsers are not run in CI.</li>
+<li><strong>The same calls in the browser, Node.js, Bun and Deno.</strong> The packed package is smoke-tested on Node 22, Bun 1.x and Deno 2.x in CI. CI also runs a browser smoke test in headless Chromium.</li>
 </ul>
 
     </article>

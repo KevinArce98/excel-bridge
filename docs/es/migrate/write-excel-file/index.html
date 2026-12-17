@@ -129,11 +129,11 @@ fs.writeFileSync('sales.xlsx', bytes);</code></pre></figure>
 <h2 id="por-que-cambiar">Por qué cambiar<a class="anchor" href="#por-que-cambiar" aria-label="Por qué cambiar">#</a></h2>
 <ul>
 <li><strong>Lectura y escritura en un solo paquete.</strong> <code>ExcelReader</code> lee celdas con tipo, estilos, combinaciones y diseño, y <code>Workbook</code> carga un archivo, lo edita y lo guarda.</li>
-<li><strong>Tamaño.</strong> Escribir con <code>ExcelWriter</code> agrega 14.6 KB min+gzip a un paquete de navegador, frente a 19.8 KB de <code>write-excel-file/universal</code>. Leer con <code>ExcelReader</code> agrega 12.0 KB. Consulta <a href="../../performance/">Rendimiento y tamaño</a>.</li>
+<li><strong>Tamaño.</strong> Escribir con <code>ExcelWriter</code> agrega 14.6 KB min+gzip a un paquete de navegador, frente a 19.8 KB de <code>write-excel-file/universal</code>. Leer con <code>ExcelReader</code> agrega 11.9 KB. Consulta <a href="../../performance/">Rendimiento y tamaño</a>.</li>
 <li><strong>Validación de datos, hipervínculos, autofiltros y un escritor de streaming</strong> que toma las filas de cualquier iterable síncrono o asíncrono.</li>
 <li><strong>Una sola dependencia en tiempo de ejecución</strong>, <code>fflate</code>, y compilaciones ESM y CommonJS con tree-shaking y tipos para cada exportación.</li>
 <li><strong>Versiones firmadas.</strong> Las versiones desde la 1.2.0 se publican en npm con procedencia (provenance).</li>
-<li><strong>Las mismas llamadas en el navegador, Node.js, Bun y Deno.</strong> El paquete empaquetado se somete a una prueba de humo en Node 22, Bun 1.x y Deno 2.x en CI. Los navegadores no se ejecutan en CI.</li>
+<li><strong>Las mismas llamadas en el navegador, Node.js, Bun y Deno.</strong> El paquete empaquetado se somete a una prueba de humo en Node 22, Bun 1.x y Deno 2.x en CI. CI también ejecuta una prueba básica en Chromium sin interfaz.</li>
 </ul>
 
     </article>

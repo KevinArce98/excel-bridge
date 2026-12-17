@@ -32,6 +32,8 @@ Import a class and your bundler ships only that part: the writer adds 14.6 KB mi
 
 ---
 
+> **Coming from SheetJS?** If `npm audit` flags `xlsx@0.18.5`, see [your options and a call-by-call migration](https://kevinarce98.github.io/excel-bridge/migrate/sheetjs/#if-npm-audit-flags-xlsx).
+
 ## Why excel-bridge
 
 - **Small and tree-shakeable.** `ExcelWriter` adds 14.6 KB and `ExcelReader` 11.9 KB min+gzip. Import only the class you need. ESM and CJS builds.

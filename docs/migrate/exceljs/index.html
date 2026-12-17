@@ -80,6 +80,7 @@
 <tr><td data-label="Task">Formulas</td><td data-label="ExcelJS"><code>{ formula: 'A1+A2', result: 7 }</code></td><td data-label="excel-bridge">The same shape: <code>{ formula: 'A1+A2', result: 7 }</code></td></tr>
 <tr><td data-label="Task">Read a file</td><td data-label="ExcelJS"><code>await workbook.xlsx.load(data)</code>, <code>await workbook.xlsx.readFile(filename)</code></td><td data-label="excel-bridge"><code>new ExcelReader().parseFromBuffer(bytes)</code>, synchronous; <code>await reader.parseFromFile(file)</code> in the browser</td></tr>
 <tr><td data-label="Task">Stream large exports</td><td data-label="ExcelJS"><code>new ExcelJS.stream.xlsx.WorkbookWriter({ filename })</code>, <code>row.commit()</code>, <code>await workbook.commit()</code></td><td data-label="excel-bridge"><code>createExcelWorkbookStream([{ name, rows }])</code>, rows from any iterable</td></tr>
+<tr><td data-label="Task">Read large files row by row</td><td data-label="ExcelJS"><code>new ExcelJS.stream.xlsx.WorkbookReader(filename)</code>, then <code>for await</code> over its worksheets and rows</td><td data-label="excel-bridge"><code>for await (const row of streamSheetRows(blob, { sheet }))</code>. See <a href="../../guide/reading/#read-a-large-file-row-by-row">Read a large file row by row</a></td></tr>
 <tr><td data-label="Task">Download in the browser</td><td data-label="ExcelJS"><code>await workbook.xlsx.writeBuffer()</code>, then your own <code>Blob</code> and link</td><td data-label="excel-bridge"><code>downloadXlsx(new ExcelWriter().createWorkbook(sheets), 'report')</code></td></tr>
 <tr><td data-label="Task">Send from a server</td><td data-label="ExcelJS"><code>await workbook.xlsx.writeBuffer()</code></td><td data-label="excel-bridge"><code>createWorkbookBuffer(sheets)</code> returns a <code>Uint8Array</code>; <code>xlsxResponse(body, 'report')</code> returns a <code>Response</code></td></tr>
 </tbody></table></div>
@@ -127,17 +128,17 @@ fs.writeFileSync('sales.xlsx', <span class="tk-k">new</span> <span class="tk-t">
 <ul>
 <li>Creating charts, comments, Excel tables, pivot tables, rich text and diagonal borders. Images (<a href="../../guide/images/"><code>image()</code></a>) and print setup (<a href="../../guide/layout/#printing"><code>pageSetup()</code></a>) are supported.</li>
 <li>Editing a file beyond cell values while keeping everything else. <a href="../../guide/templates/"><code>fillTemplate</code> and <code>patchWorkbook</code></a> keep charts and macros but only change cell values; <code>Workbook</code> can edit more but drops what it does not model.</li>
-<li>Reading a very large file without loading it whole. <code>ExcelReader</code> has no streaming mode.</li>
+<li>Reading a very large file from a one-way stream, or with its styles. <a href="../../guide/reading/#read-a-large-file-row-by-row"><code>streamSheetRows</code></a> reads values row by row from bytes or a <code>Blob</code>.</li>
 <li>Filter criteria and sort state, and the input and error messages of a data validation rule.</li>
 <li>The streaming writer does not support <code>validations</code>, <code>conditionalFormats</code> or a sheet <code>state</code>.</li>
 </ul>
 <h2 id="why-switch">Why switch<a class="anchor" href="#why-switch" aria-label="Why switch">#</a></h2>
 <ul>
-<li><strong>Size.</strong> Writing a file with <code>ExcelWriter</code> adds 14.6 KB min+gzip to a browser bundle, against 272.1 KB for ExcelJS&#39;s default browser build, which is not tree-shakeable. Reading with <code>ExcelReader</code> adds 12.0 KB. See <a href="../../performance/">Performance and size</a> for the method.</li>
+<li><strong>Size.</strong> Writing a file with <code>ExcelWriter</code> adds 14.6 KB min+gzip to a browser bundle, against 272.1 KB for ExcelJS&#39;s default browser build, which is not tree-shakeable. Reading with <code>ExcelReader</code> adds 11.9 KB. See <a href="../../performance/">Performance and size</a> for the method.</li>
 <li><strong>One runtime dependency</strong>, <code>fflate</code>, against 9 declared by <code>exceljs@4.4.0</code>.</li>
 <li><strong>Tree-shakeable ESM and CommonJS builds</strong>, with types for every export.</li>
 <li><strong>Signed releases.</strong> Releases from 1.2.0 on are published to npm with provenance.</li>
-<li><strong>A synchronous API</strong> for bytes you already have, and the same calls in the browser, Node.js, Bun and Deno. The packed package is smoke-tested on Node 22, Bun 1.x and Deno 2.x in CI. Browsers are not run in CI.</li>
+<li><strong>A synchronous API</strong> for bytes you already have, and the same calls in the browser, Node.js, Bun and Deno. The packed package is smoke-tested on Node 22, Bun 1.x and Deno 2.x in CI. CI also runs a browser smoke test in headless Chromium.</li>
 </ul>
 
     </article>
