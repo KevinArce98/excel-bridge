@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, next]
+    branches: [main]
   pull_request:
     branches: [main, next]
 
@@ -14,8 +14,69 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: changes (code or docs only)
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+
+    steps:
+      - name: Classify the changed files
+        id: classify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          code=true
+          if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ]; then
+            if compare="$(gh api "repos/$GITHUB_REPOSITORY/compare/$BASE...$HEAD" --jq '[(.files | length), (.files[].filename)] | .[]')"; then
+              count="$(printf '%s\n' "$compare" | head -n 1)"
+              if [ "$count" -gt 0 ] && [ "$count" -lt 300 ]; then
+                code=false
+                while IFS= read -r file; do
+                  case "$file" in
+                    docs/* | docs-src/* | assets/* | *.md | .github/ISSUE_TEMPLATE/*) ;;
+                    *) code=true ;;
+                  esac
+                done < <(printf '%s\n' "$compare" | tail -n +2)
+              fi
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Code changed: $code"
+
+  lint:
+    name: lint and format
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.x
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: Format check
+        run: pnpm run format:check
+
   test:
     name: test (node ${{ matrix.node-version }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
 
     strategy:
@@ -40,47 +101,27 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Lint
-        run: pnpm run lint
-
-      - name: Format check
-        run: pnpm run format:check
-
       - name: Build
         run: pnpm run build
 
       - name: Test
+        if: matrix.node-version != '22.x'
         run: pnpm run test:run
 
+      - name: Test with coverage thresholds
+        if: matrix.node-version == '22.x'
+        run: pnpm run test:coverage
+
       - name: Test in a negative UTC offset
+        if: matrix.node-version == '22.x'
         run: pnpm run test:run
         env:
           TZ: America/Los_Angeles
 
-  coverage:
-    name: coverage
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22.x
-          cache: 'pnpm'
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Test with coverage thresholds
-        run: pnpm run test:coverage
-
   browser:
     name: browser (chromium)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -106,6 +147,8 @@ jobs:
 
   libreoffice:
     name: libreoffice (open, convert and read back)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
 
     steps:
@@ -173,6 +216,8 @@ jobs:
 
   smoke:
     name: smoke (packed tarball on node, bun, deno)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
 
     steps:
