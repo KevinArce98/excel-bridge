@@ -72,9 +72,9 @@ jobs:
         run: pnpm run check:package
 
       - name: Release
-        run: pnpm exec semantic-release
+        run: GITHUB_REF="refs/heads/$RELEASE_BRANCH" GITHUB_SHA="$RELEASE_SHA" pnpm exec semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REF: refs/heads/${{ github.event.workflow_run.head_branch }}
-          GITHUB_SHA: ${{ github.event.workflow_run.head_sha }}
+          RELEASE_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
           NPM_CONFIG_PROVENANCE: 'true'
