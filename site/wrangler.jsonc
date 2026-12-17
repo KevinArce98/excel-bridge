@@ -9,13 +9,5 @@
   },
   "workers_dev": false,
   "preview_urls": false,
-  "routes": [{ "pattern": "excel-bridge.kevinarias.dev", "custom_domain": true }],
-  "env": {
-    "next": {
-      "name": "excel-bridge-site-next",
-      "workers_dev": false,
-      "preview_urls": false,
-      "routes": [{ "pattern": "next.excel-bridge.kevinarias.dev", "custom_domain": true }]
-    }
-  }
+  "routes": [{ "pattern": "excel-bridge.kevinarias.dev", "custom_domain": true }]
 }

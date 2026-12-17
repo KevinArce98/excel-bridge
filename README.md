@@ -1,8 +1,8 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/banner-dark.png" />
-  <img src="https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/banner-light.png" alt="excel-bridge: read and write styled .xlsx in the browser and Node. The ExcelWriter import weighs 14.6 KB min+gzip." width="100%" />
+  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png" />
+  <img src="assets/banner-light.png" alt="excel-bridge: read and write styled .xlsx in the browser and Node. The ExcelWriter import weighs 14.6 KB min+gzip." width="100%" />
 </picture>
 
 <br />

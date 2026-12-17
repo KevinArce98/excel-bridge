@@ -249,23 +249,6 @@ button {
   border-top: 1px solid var(--steel);
 }
 
-.channel-note {
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--ink-2);
-  border-bottom: 1px solid var(--steel);
-  background: var(--amber-wash);
-}
-
-.channel-note .wrap {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  min-height: 34px;
-}
-
 .primary-nav {
   display: flex;
   align-items: center;

@@ -46,7 +46,7 @@ To run the browser test locally, install Chromium once with `pnpm exec playwrigh
 
 The documentation is written in `docs-src/en` and `docs-src/es`. The website in `site/` (Astro)
 builds the landing page and every docs page from it and is served by Cloudflare Workers at
-https://excel-bridge.kevinarias.dev (`main`) and https://next.excel-bridge.kevinarias.dev (`next`).
+https://excel-bridge.kevinarias.dev from `main`.
 Change both languages in the same pull request: each Spanish page has the same headings, at the same
 levels, as its English page.
 
