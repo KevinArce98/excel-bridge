@@ -1,20 +1,20 @@
 ---
-title: Recetas por framework
-description: Código de excel-bridge listo para copiar en Next.js, Express, Hono en Cloudflare Workers, React, Vue, un Web Worker y un script de Node.js.
-group: Guía
+title: Framework recipes
+description: Copy-ready excel-bridge code for Next.js, Express, Hono on Cloudflare Workers, React, Vue, a Web Worker and a Node.js script.
+group: Guide
 groupOrder: 2
 order: 10
 ---
 
-# Recetas por framework
+# Framework recipes
 
-Cada receta es el código mínimo que funciona en un framework. Las llamadas son las mismas en todas partes; solo cambia la forma en que los bytes llegan al usuario. Los proyectos ejecutables están en [`examples/`](https://github.com/KevinArce98/excel-bridge/tree/main/examples), cada uno con un enlace a StackBlitz.
+Each recipe is the smallest code that works in one framework. The calls are the same everywhere; only the way the bytes reach the user changes.
 
-Los fragmentos que importan un framework o usan JSX se muestran tal como se escriben para ese framework y no se comprueban con estos docs, porque el framework no está instalado aquí.
+Snippets that import a framework or use JSX are shown as written for that framework and are not type-checked with these docs, because the framework is not installed here.
 
 ## Next.js App Router
 
-Un route handler devuelve la `Response` de `xlsxResponse`. Pásale el stream y espera el primer fragmento, así que un nombre de hoja o un estilo incorrecto se rechaza antes de que exista la respuesta.
+A route handler returns the `Response` from `xlsxResponse`. Give it the stream and it waits for the first chunk, so a bad sheet name or style still rejects before the response exists.
 
 ```ts title="app/api/report/route.ts" run=false
 import { createExcelWorkbookStream, objectsToStreamingSheet, xlsxResponse } from 'excel-bridge';
@@ -43,11 +43,9 @@ export async function GET() {
 }
 ```
 
-Ejemplo: [`examples/nextjs-route`](https://github.com/KevinArce98/excel-bridge/tree/main/examples/nextjs-route).
-
 ## Express
 
-Los escritores devuelven un `Uint8Array` simple, no un `Buffer`. Express 4 envía un `Uint8Array` como JSON, así que envuélvelo con `Buffer.from` antes de `res.send`. Para una exportación grande, conecta el stream con `pipe`.
+The writers return a plain `Uint8Array`, not a `Buffer`. Express 4 sends a `Uint8Array` as JSON, so wrap it with `Buffer.from` before `res.send`. For a large export, pipe the stream instead.
 
 ```ts title="server.ts" check=false
 import express from 'express';
@@ -79,11 +77,9 @@ app.get('/big.xlsx', (req, res) => {
 app.listen(3000);
 ```
 
-Ejemplo: [`examples/express`](https://github.com/KevinArce98/excel-bridge/tree/main/examples/express).
+## Hono on Cloudflare Workers
 
-## Hono en Cloudflare Workers
-
-Un handler de Hono puede devolver cualquier `Response`, así que `xlsxResponse` funciona tal cual. `ExcelWriter` mantiene todo el archivo en memoria; para exportaciones grandes en Workers, devuelve el stream como en la receta de Next.js.
+A Hono handler can return any `Response`, so `xlsxResponse` works as it is. `ExcelWriter` keeps the whole file in memory; for large exports on Workers, return the stream as in the Next.js recipe.
 
 ```ts title="src/index.ts" check=false
 import { Hono } from 'hono';
@@ -101,11 +97,11 @@ app.get('/report.xlsx', () => {
 export default app;
 ```
 
-[Exporta archivos grandes con streaming](../streaming/) incluye Cloudflare Workers entre los servidores de estilo fetch para los que está escrito `xlsxResponse`. CI no ejecuta excel-bridge en Workers; consulta [dónde se ha probado](../../limitations/#donde-se-ha-probado).
+[Stream big exports](../streaming/) lists Cloudflare Workers among the fetch-style servers `xlsxResponse` is written for. CI does not run excel-bridge on Workers; see where it [has been tested](../../limitations/#where-it-has-been-tested).
 
-## React: un botón de descarga
+## React: a download button
 
-`createWorkbook` devuelve un `Blob`, y `downloadXlsx` inicia la descarga. Construye el archivo en el handler del clic, para que nada se ejecute mientras el componente se renderiza.
+`createWorkbook` returns a `Blob`, and `downloadXlsx` starts the download. Build the file in the click handler, so nothing runs while the component renders.
 
 ```tsx title="DownloadButton.tsx" check=false
 import { ExcelWriter, downloadXlsx } from 'excel-bridge';
@@ -130,9 +126,9 @@ export function DownloadButton({ products }: { products: Product[] }) {
 }
 ```
 
-## Vue: lee un archivo subido
+## Vue: read an upload
 
-`ExcelReader.parseFromFile` recibe el `File` de un `<input type="file">`. Define límites del lector para los archivos que no creaste tú.
+`ExcelReader.parseFromFile` takes the `File` from an `<input type="file">`. Set reader limits for files you did not make.
 
 ```vue title="UploadSheet.vue"
 <script setup lang="ts">
@@ -163,9 +159,9 @@ async function onChange(event: Event) {
 </template>
 ```
 
-## Un Web Worker para cargas no confiables
+## A Web Worker for untrusted uploads
 
-Para cargas públicas, [Seguridad](../../security/) recomienda limitar el tamaño de la carga, bajar los límites del lector y analizar en un worker que se pueda reiniciar. El worker analiza; la página limita el tamaño, envía los bytes y termina el worker cuando tarda demasiado.
+For public uploads, [Security](../../security/) recommends capping the upload size, lowering the reader limits and parsing in a worker that can be restarted. The worker parses; the page caps the size, sends the bytes and terminates the worker when it takes too long.
 
 ```ts title="parse-upload.worker.ts" run=false
 import { ExcelReader, isExcelBridgeError, sheetToObjects } from 'excel-bridge';
@@ -219,11 +215,11 @@ export async function parseUpload(upload: File): Promise<Record<string, unknown>
 }
 ```
 
-Cada carga recibe un worker nuevo, así que un archivo que agota la memoria solo tumba ese worker. Comprueba `url` en cualquier hipervínculo que leas antes de mostrarlo como enlace.
+Each upload gets a fresh worker, so a file that exhausts memory takes down only that worker. Check `url` on any hyperlink you read before you render it as a link.
 
-## Node.js: exporta con streaming a un archivo
+## Node.js: stream an export to a file
 
-`createExcelWorkbookStream` produce fragmentos a medida que llegan las filas, así que una exportación grande nunca está completa en memoria.
+`createExcelWorkbookStream` yields chunks as rows arrive, so a large export never sits in memory whole.
 
 ```ts title="export.ts"
 import fs from 'node:fs';
@@ -250,6 +246,4 @@ for await (const chunk of createExcelWorkbookStream([sheet])) {
 out.end();
 ```
 
-El escritor de streaming no admite `autoWidth`, `validations`, `conditionalFormats`, `sharedStrings` ni un `state` de hoja. Consulta [Exporta archivos grandes con streaming](../streaming/).
-
-Ejemplo: [`examples/node-export`](https://github.com/KevinArce98/excel-bridge/tree/main/examples/node-export) escribe un informe con estilos con `ExcelWriter`, y [`examples/browser-vite`](https://github.com/KevinArce98/excel-bridge/tree/main/examples/browser-vite) descarga y lee archivos en el navegador.
+The streaming writer does not support `autoWidth`, `validations`, `conditionalFormats`, `sharedStrings` or a sheet `state`. See [Stream big exports](../streaming/).

@@ -5,7 +5,7 @@ import { Marked } from 'marked';
 import { COPY, LANGUAGES } from './site.mjs';
 
 export const repoRoot = resolve(process.cwd(), '..');
-const sourceDir = join(repoRoot, 'docs-src');
+const sourceDir = join(repoRoot, 'site', 'content');
 
 export const escapeHtml = text =>
   String(text)

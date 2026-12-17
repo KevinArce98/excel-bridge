@@ -36,7 +36,7 @@ jobs:
                 code=false
                 while IFS= read -r file; do
                   case "$file" in
-                    docs/* | docs-src/* | site/* | assets/* | *.md | .github/ISSUE_TEMPLATE/*) ;;
+                    docs/* | site/* | assets/* | *.md | .github/ISSUE_TEMPLATE/*) ;;
                     *) code=true ;;
                   esac
                 done < <(printf '%s\n' "$compare" | tail -n +2)

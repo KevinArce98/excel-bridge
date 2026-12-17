@@ -28,7 +28,7 @@ Import a class and your bundler ships only that part: the writer adds 14.6 KB mi
 <!-- channel:prerelease -->
 > **This is the 2.2 release candidate.** Install it with `npm install excel-bridge@next`. A plain `npm install excel-bridge` still installs the stable 2.1.
 >
-> 2.2 has no breaking changes. What is new: [CHANGELOG](https://github.com/KevinArce98/excel-bridge/blob/next/CHANGELOG.md). The documentation website moves to 2.2 when 2.2.0 is released. Until then, read the pages in [docs-src](https://github.com/KevinArce98/excel-bridge/tree/next/docs-src/en).
+> 2.2 has no breaking changes. What is new: [CHANGELOG](https://github.com/KevinArce98/excel-bridge/blob/next/CHANGELOG.md). The documentation website moves to 2.2 when 2.2.0 is released. Until then, read the pages in [site/content](https://github.com/KevinArce98/excel-bridge/tree/next/site/content/en).
 >
 > Found a problem? [Open an issue](https://github.com/KevinArce98/excel-bridge/issues/new).
 <!-- /channel:prerelease -->
@@ -96,7 +96,6 @@ The full documentation, in English and Spanish, is at **[excel-bridge.kevinarias
 - **Migrate:** [from ExcelJS](https://excel-bridge.kevinarias.dev/migrate/exceljs/) · [from SheetJS](https://excel-bridge.kevinarias.dev/migrate/sheetjs/) · [from write-excel-file](https://excel-bridge.kevinarias.dev/migrate/write-excel-file/)
 - **[Framework recipes](https://excel-bridge.kevinarias.dev/guide/recipes/):** Next.js, Express, Hono on Cloudflare Workers, React, Vue, a Web Worker for untrusted uploads and a Node.js streaming export.
 - **[FAQ](https://excel-bridge.kevinarias.dev/faq/):** dates, `res.send`, charts, size, runtimes, untrusted files and CSV.
-- **[Examples](./examples/):** runnable Node.js, Express, Next.js and Vite projects, each with a StackBlitz link.
 
 ## When another library fits better
 

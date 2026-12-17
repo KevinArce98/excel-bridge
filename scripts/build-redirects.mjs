@@ -11,7 +11,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const sourceDir = join(root, 'docs-src');
+const sourceDir = join(root, 'site', 'content');
 const outputDir = join(root, 'docs');
 const SITE = 'https://excel-bridge.kevinarias.dev';
 const OLD_BASE = '/excel-bridge';
@@ -169,7 +169,9 @@ const main = () => {
       );
       process.exit(1);
     }
-    console.log(`docs ok: ${files.size} redirect files match docs-src; en and es headings match`);
+    console.log(
+      `docs ok: ${files.size} redirect files match site/content; en and es headings match`
+    );
     return;
   }
   rmSync(outputDir, { recursive: true, force: true });

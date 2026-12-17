@@ -103,8 +103,8 @@ const benchmarkRowPattern = names =>
 const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const SIZE_TABLES = [
-  ['docs-src/en/performance.md', tableRowPattern],
-  ['docs-src/es/performance.md', tableRowPattern],
+  ['site/content/en/performance.md', tableRowPattern],
+  ['site/content/es/performance.md', tableRowPattern],
   ['benchmarks/README.md', benchmarkRowPattern],
 ];
 
@@ -118,49 +118,49 @@ const SIZE_MENTIONS = [
     'the README highlights',
   ],
   [
-    'docs-src/en/getting-started.md',
+    'site/content/en/getting-started.md',
     /the writer adds ([\d.]+) KB min\+gzip/,
     ['ExcelWriter'],
     'the English getting started page',
   ],
   [
-    'docs-src/es/getting-started.md',
+    'site/content/es/getting-started.md',
     /el escritor suma ([\d.]+) KB min\+gzip/,
     ['ExcelWriter'],
     'the Spanish getting started page',
   ],
   [
-    'docs-src/en/performance.md',
+    'site/content/en/performance.md',
     /`ExcelBridge` is\s+([\d.]+) KB against\s+([\d.]+) KB for `ExcelWriter`/,
     ['ExcelBridge', 'ExcelWriter'],
     'the English note on the ExcelBridge object',
   ],
   [
-    'docs-src/en/performance.md',
+    'site/content/en/performance.md',
     /hyperlinks\s+in\s+([\d.]+) KB/,
     ['ExcelWriter'],
     'the English paragraph on what ExcelWriter covers',
   ],
   [
-    'docs-src/en/performance.md',
+    'site/content/en/performance.md',
     /\| Bundle size to write a file ¹ \| \*\*([\d.]+) KB\*\*/,
     ['ExcelWriter'],
     'the English comparison table',
   ],
   [
-    'docs-src/es/performance.md',
+    'site/content/es/performance.md',
     /`ExcelBridge` pesa\s+([\d.]+) KB frente a\s+([\d.]+) KB/,
     ['ExcelBridge', 'ExcelWriter'],
     'the Spanish note on the ExcelBridge object',
   ],
   [
-    'docs-src/es/performance.md',
+    'site/content/es/performance.md',
     /hipervínculos\s+en\s+([\d.]+) KB/,
     ['ExcelWriter'],
     'the Spanish paragraph on what ExcelWriter covers',
   ],
   [
-    'docs-src/es/performance.md',
+    'site/content/es/performance.md',
     /\| Tamaño del paquete para escribir un archivo ¹ \| \*\*([\d.]+) KB\*\*/,
     ['ExcelWriter'],
     'the Spanish comparison table',
