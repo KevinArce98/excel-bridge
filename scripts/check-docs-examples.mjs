@@ -15,7 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { transformSync } from 'esbuild';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const sourceDir = join(root, 'docs-src');
+const sourceDir = join(root, 'site', 'content');
 const typesEntry = join(root, 'dist', 'index.d.mts');
 const runtimeEntry = pathToFileURL(join(root, 'dist', 'index.mjs')).href;
 

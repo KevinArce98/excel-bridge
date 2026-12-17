@@ -8,10 +8,10 @@ const MARKER = 'channel:prerelease';
 const INSTALL_COMMAND = 'excel-bridge@next';
 const BANNER_FILES = [
   'README.md',
-  'docs-src/en/getting-started.md',
-  'docs-src/es/getting-started.md',
+  'site/content/en/getting-started.md',
+  'site/content/es/getting-started.md',
 ];
-const SCANNED = ['README.md', 'UPGRADING.md', 'docs-src', 'docs'];
+const SCANNED = ['README.md', 'UPGRADING.md', 'site/content', 'docs'];
 const TEXT_FILE = /\.(md|html)$/;
 
 const argument = process.argv.find(value => value.startsWith('--channel='));

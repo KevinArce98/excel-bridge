@@ -117,7 +117,7 @@ pnpm run build && pnpm run size:check
 
 It measures only the excel-bridge entries and exits with an error when:
 
-- a row of the bundle size tables in `docs-src/en/performance.md`, `docs-src/es/performance.md` or
+- a row of the bundle size tables in `site/content/en/performance.md`, `site/content/es/performance.md` or
   this file differs by more than 100 bytes from the build;
 - a size mentioned in prose differs from the build by more than 0.05 KB: the README badge, tagline
   and highlights, both getting started pages, and the `ExcelWriter` and `ExcelBridge` sentences and
