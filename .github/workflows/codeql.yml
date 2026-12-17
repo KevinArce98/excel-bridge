@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths-ignore:
       - 'docs/**'
-      - 'docs-src/**'
+      - 'site/content/**'
       - 'assets/**'
       - '**/*.md'
       - '.github/ISSUE_TEMPLATE/**'
@@ -13,7 +13,7 @@ on:
     branches: [main, next]
     paths-ignore:
       - 'docs/**'
-      - 'docs-src/**'
+      - 'site/content/**'
       - 'assets/**'
       - '**/*.md'
       - '.github/ISSUE_TEMPLATE/**'

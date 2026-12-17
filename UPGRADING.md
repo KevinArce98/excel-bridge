@@ -3,6 +3,10 @@
 Notes for changes that can affect code written against an earlier version. The release notes list
 what changed; this file says what to do about it.
 
+## From 2.1 to 2.2
+
+Version 2.2 adds `streamSheetRows`, which reads one sheet a row at a time in a steady amount of memory. It changes no existing behaviour, so code written for 2.1 needs no change. See [Read a large file row by row](https://excel-bridge.kevinarias.dev/guide/reading/#read-a-large-file-row-by-row).
+
 ## From 2.0 to 2.1
 
 Version 2.1 adds features and reads one more case correctly. Most code needs no change. The 2.0.1 fix release, published before it, rejects input that used to produce files Excel had to repair, so check its list first if you upgrade straight from 2.0.0.
@@ -15,7 +19,7 @@ Each of these throws `ExcelBridgeError` with code `INVALID_INPUT`, where 2.0.0 w
 - A column width that is `NaN`, negative or over 255. A missing entry (`undefined` or `null`) is skipped, as before for holes.
 - A `freezePane` with a negative or fractional `row` or `col`.
 - A merge range that is not a valid range, lies outside the sheet, or overlaps another merge range.
-- A validation or conditional format whose range is not a valid range or list of ranges, a validation `type` the writer does not know, or an operator outside the eight listed in [Add rules](https://kevinarce98.github.io/excel-bridge/guide/rules/).
+- A validation or conditional format whose range is not a valid range or list of ranges, a validation `type` the writer does not know, or an operator outside the eight listed in [Add rules](https://excel-bridge.kevinarias.dev/guide/rules/).
 - `dataValidation.list` with an option that contains a comma, or with options longer than 255 characters together. Put such options in cells and pass a range formula such as `formula1: '$Z$1:$Z$80'`.
 
 ### Values the reader returns
@@ -54,7 +58,7 @@ Writing 100,000 × 10 cells that all carry a style with borders takes about 2.1 
 
 ### New
 
-- `view: sheetView({...})`, `pageSetup: pageSetup({...})`, `rowOutlineLevels` and `columnOutlineLevels` on a sheet, and `definedNames: definedNames([...])` in the writer options. See [Lay out sheets](https://kevinarce98.github.io/excel-bridge/guide/layout/).
+- `view: sheetView({...})`, `pageSetup: pageSetup({...})`, `rowOutlineLevels` and `columnOutlineLevels` on a sheet, and `definedNames: definedNames([...])` in the writer options. See [Lay out sheets](https://excel-bridge.kevinarias.dev/guide/layout/).
 - `image()` for PNG, JPEG and GIF images.
 - `NUMBER_FORMATS` and `currencyFormat`.
 - `autoWidth` and `images` in the streaming writer.

@@ -1,3 +1,15 @@
+# [2.2.0-rc.1](https://github.com/KevinArce98/excel-bridge/compare/v2.1.0...v2.2.0-rc.1) (2026-12-17)
+
+
+### Features
+
+* **reader:** add streamSheetRows to read a sheet row by row ([c0720a0](https://github.com/KevinArce98/excel-bridge/commit/c0720a00cf9a6b2af083840139df948df3d99b3a))
+
+
+### Reverts
+
+* undo the 2.2.0-rc.1 release commit that npm rejected ([87046e3](https://github.com/KevinArce98/excel-bridge/commit/87046e38c0755523849253ace1047ded720edfb7))
+
 # [2.1.0](https://github.com/KevinArce98/excel-bridge/compare/v2.0.1...v2.1.0) (2026-12-05)
 
 

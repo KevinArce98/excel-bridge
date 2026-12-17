@@ -8,10 +8,10 @@ const MARKER = 'channel:prerelease';
 const INSTALL_COMMAND = 'excel-bridge@next';
 const BANNER_FILES = [
   'README.md',
-  'docs-src/en/getting-started.md',
-  'docs-src/es/getting-started.md',
+  'site/content/en/getting-started.md',
+  'site/content/es/getting-started.md',
 ];
-const SCANNED = ['README.md', 'UPGRADING.md', 'docs-src', 'docs'];
+const SCANNED = ['README.md', 'UPGRADING.md', 'site/content', 'docs'];
 const TEXT_FILE = /\.(md|html)$/;
 
 const argument = process.argv.find(value => value.startsWith('--channel='));
@@ -35,6 +35,16 @@ const textFilesUnder = path => {
 };
 
 const problems = [];
+const version = JSON.parse(readFileSync('package.json', 'utf8')).version;
+const isPrerelease = version.includes('-');
+const bannerFileHasMarker = BANNER_FILES.some(file => readFileSync(file, 'utf8').includes(MARKER));
+
+if (channel === 'next' && !isPrerelease && !bannerFileHasMarker) {
+  console.log(
+    `Release channel "next" is at the stable version ${version}. No prerelease banner is needed yet.`
+  );
+  process.exit(0);
+}
 
 if (channel === 'next') {
   for (const file of BANNER_FILES) {

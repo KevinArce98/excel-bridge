@@ -15,7 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { transformSync } from 'esbuild';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const sourceDir = join(root, 'docs-src');
+const sourceDir = join(root, 'site', 'content');
 const typesEntry = join(root, 'dist', 'index.d.mts');
 const runtimeEntry = pathToFileURL(join(root, 'dist', 'index.mjs')).href;
 
@@ -67,7 +67,7 @@ try {
   mkdirSync(join(work, 'src'));
   writeFileSync(
     join(work, 'shim.d.ts'),
-    `declare module 'node:fs' {\n  const fs: {\n    readFileSync(path: string): Uint8Array;\n    writeFileSync(path: string, data: Uint8Array | string): void;\n    createWriteStream(path: string): { write(chunk: Uint8Array): void; end(): void };\n  };\n  export default fs;\n}\n`
+    `declare module 'node:fs' {\n  const fs: {\n    readFileSync(path: string): Uint8Array;\n    writeFileSync(path: string, data: Uint8Array | string): void;\n    createWriteStream(path: string): { write(chunk: Uint8Array): void; end(): void };\n    openAsBlob(path: string): Promise<Blob>;\n  };\n  export default fs;\n}\n`
   );
   const files = checked.map(block => {
     const name = `src/${block.id}.ts`;

@@ -1,0 +1,491 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/landing.css';
+import { LIVE_VERSION, NPM, REPO, SITE } from '../lib/site.mjs';
+import { tokenize } from '../lib/docs.mjs';
+
+const keys = [
+  { id: 'ExcelWriter', label: 'ExcelWriter', kb: '14.6', imports: '{ ExcelWriter }' },
+  { id: 'ExcelReader', label: 'ExcelReader', kb: '11.9', imports: '{ ExcelReader }' },
+  { id: 'Workbook', label: 'Workbook', kb: '27.2', imports: '{ Workbook }' },
+  { id: 'Stream', label: 'Stream', kb: '14.3', imports: '{ createExcelWorkbookStream }' },
+  { id: 'Everything', label: 'Everything', kb: '43.5', imports: '* as excelBridge' },
+];
+
+const weights = [
+  { name: 'excel-bridge', detail: 'ExcelWriter', kb: 14.6, us: true },
+  { name: 'SheetJS', detail: 'utils + write', kb: 95.8 },
+  { name: 'ExcelJS', detail: 'browser build', kb: 272.1 },
+].map(weight => ({ ...weight, scale: Math.cbrt(weight.kb).toFixed(3) }));
+
+const certificate = [
+  ['Package', `excel-bridge ${LIVE_VERSION}`],
+  ['Method', 'min+gzip'],
+  ['Bundler', 'esbuild 0.28.2'],
+  ['Measured', '2026-12-17'],
+  ['ExcelWriter', '14.6 KB'],
+  ['createExcelWorkbookStream', '14.3 KB'],
+  ['ExcelReader', '11.9 KB'],
+  ['streamSheetRows', '8.9 KB'],
+  ['Workbook', '27.2 KB'],
+  ['ExcelBridge', '27.3 KB'],
+  ['Everything', '43.5 KB'],
+  ['Runtime deps', 'fflate'],
+  ['Licence', 'MIT'],
+];
+
+const imports = [
+  { name: 'createExcelWorkbookStream', kb: 14.3 },
+  { name: 'ExcelWriter', kb: 14.6 },
+  { name: 'ExcelReader', kb: 11.9 },
+  { name: 'streamSheetRows', kb: 8.9, note: 'row by row, without ExcelReader' },
+  { name: 'Workbook', kb: 27.2, note: 'reader + writer' },
+  { name: 'ExcelBridge', kb: 27.3, note: 'convenience object' },
+  { name: 'Everything', kb: 43.5, plain: true },
+];
+const others = [
+  { name: 'SheetJS utils + write', kb: 95.8, note: 'xlsx 0.18.5 on npm' },
+  { name: 'ExcelJS 4.4.0', kb: 272.1, note: 'default browser build' },
+];
+
+const contents = [
+  ['Read & write', 'Styling, fonts, per-side borders, formulas, dates, merged cells, freeze panes, row heights, conditional formatting, data validation, autofilters and hyperlinks, parsed back by the reader.', '12', '14.6 KB write · 11.9 KB read'],
+  ['Runtime dependencies', 'fflate, for the zip container. The XML is read by the library itself. No ExcelJS or SheetJS inside.', '1', '—'],
+  ['Runtimes', 'File/Blob in the browser, Uint8Array in Node.js, one API.', '2', '—'],
+  ['Streaming writer', 'Million-row exports from a sync or async iterable, never held whole in memory.', '1M rows', '14.3 KB'],
+  ['Row-by-row reader', 'streamSheetRows reads one sheet a row at a time from a Uint8Array, ArrayBuffer or Blob, values only, so a sheet of a million rows reads in a steady amount of memory.', '1 function', '8.9 KB'],
+  ['Workbook API', 'Load a workbook, edit cells, styles, merges, freeze panes, filters, links, print setup and names, then save it back. Content it does not model is dropped.', '1 class', '27.2 KB'],
+  ['Templates', 'fillTemplate and patchWorkbook change cell values and copy every other part through: charts, images, pivots and macros survive.', '2 functions', '14.2 KB'],
+  ['Opt-in sheet extras', 'image() for PNG, JPEG and GIF, pageSetup() for printing, sheetView() and definedNames(). Shipped only when imported.', '4 helpers', '+0.2–1.2 KB each'],
+  ['Import & export', 'readSheetWithSchema for typed rows with an error per bad cell, CSV in and out, and HTML tables to sheets.', '4 functions', '0.9–2.6 KB'],
+  ['TypeScript types', 'IntelliSense for every export, in both ESM and CJS builds.', 'all exports', '0 KB at runtime'],
+  ['Signed releases', 'Releases from 1.2.0 on are published to npm with build provenance.', 'since 1.2.0', '—'],
+];
+
+const comparison = [
+  ['Read .xlsx', 'yes', 'yes', 'yes'],
+  ['Write .xlsx', 'yes', 'yes', 'yes'],
+  ['Cell styling (color, font, per-side borders)', 'yes', 'yes', 'pro'],
+  ['Conditional formatting', 'yes', 'yes', 'pro'],
+  ['Formulas', 'yes', 'yes', 'yes'],
+  ['Merged cells', 'yes', 'yes', 'yes'],
+  ['Freeze panes', 'yes', 'yes', 'no'],
+  ['Images', 'yes', 'yes', 'pro'],
+  ['Edit a template and keep its charts', 'yes', 'no', 'pro'],
+  ['Streaming writer', 'yes', 'yes', 'pro'],
+  ['First-class TypeScript types', 'yes', 'yes', 'yes'],
+  ['ESM & CJS, tree-shakeable', 'yes', 'cjs', 'yes'],
+  ['Direct runtime dependencies', '1', '9', '7'],
+  ['Bundle size to write a file ¹', '14.6 KB', '272.1 KB', '95.8 KB'],
+];
+
+const benchmark = [
+  { name: 'excel-bridge', ms: 560, size: '2.41 MiB', ratio: '1×', us: true },
+  { name: 'exceljs', ms: 1430, size: '2.82 MiB', ratio: '2.6×' },
+  { name: 'xlsx / SheetJS', ms: 510, size: '18.23 MiB', ratio: '0.9×' },
+];
+
+const samples = [
+  {
+    id: 'write',
+    file: 'write.ts',
+    code: `import { ExcelWriter, hyperlink } from 'excel-bridge';
+
+const writer = new ExcelWriter({ creator: 'My App' });
+
+const blob = writer.createWorkbook([{
+  data: [
+    ['Product', 'Q1', 'Q2', 'Q3', 'Total'],
+    ['Laptops', 45000, 52000, 48000, { formula: 'SUM(B2:D2)' }],
+    ['Monitors', 18000, 21000, 19500, { formula: 'SUM(B3:D3)' }],
+    ['Made with', 'excel-bridge'],
+  ],
+  styles: {
+    '0-0': { background: '#22C55E', color: '#08260F', bold: true },
+  },
+  conditionalFormats: [
+    { type: 'colorScale', range: 'B2:D3',
+      colors: ['#F8696B', '#FFEB84', '#63BE7B'] },
+  ],
+  hyperlinks: [
+    hyperlink.url('B4', 'https://github.com/KevinArce98/excel-bridge'),
+  ],
+  options: {
+    name: 'Sales',
+    freezePane: { row: 1 },
+    autoFilter: { range: 'A1:E3' },
+    autoWidth: true,
+  },
+}]);
+
+// browser: a Blob you can download. Node: writer.createWorkbookBuffer(...)`,
+  },
+  {
+    id: 'read',
+    file: 'read.ts',
+    code: `import { ExcelReader } from 'excel-bridge';
+
+const reader = new ExcelReader();
+
+// Browser — from a file <input>
+const workbook = await reader.parseFromFile(file);
+
+// Node.js — from a Buffer (synchronous)
+// const workbook = reader.parseFromBuffer(fs.readFileSync('data.xlsx'));
+
+workbook.sheets[0].data.forEach(row => {
+  row.forEach(cell => {
+    console.log(cell.coordinate, cell.type, cell.value, cell.formula ?? '');
+    // "B2" "number" 45000 ""
+    // "E2" "empty"  null  "SUM(B2:D2)"
+  });
+});`,
+  },
+  {
+    id: 'workbook',
+    file: 'edit.ts',
+    code: `import { Workbook } from 'excel-bridge';
+
+// Load, edit and save a workbook this library wrote.
+const wb = Workbook.fromBuffer(fs.readFileSync('sales.xlsx'));
+
+wb.setCellValue('Sales', 1, 1, 899.99);
+wb.setCellStyle('Sales', 0, 0, { bold: true, background: '#4472C4', color: '#FFFFFF' });
+wb.setFreezePane('Sales', { row: 1 });
+wb.setAutoFilter('Sales', { range: 'A1:E5' });
+
+fs.writeFileSync('sales.xlsx', wb.toBuffer()); // or wb.toBlob() in the browser`,
+  },
+  {
+    id: 'stream',
+    file: 'stream.ts',
+    code: `import { createExcelWorkbookStream } from 'excel-bridge';
+
+function* generateRows() {
+  yield ['Id', 'Name', 'Value'];
+  for (let i = 1; i <= 1_000_000; i++) yield [i, \`Row \${i}\`, i * 2];
+}
+
+const out = fs.createWriteStream('big.xlsx');
+for await (const chunk of createExcelWorkbookStream([
+  { name: 'Data', rows: generateRows() },
+])) {
+  out.write(chunk); // nothing is buffered whole
+}
+out.end();`,
+  },
+].map(sample => ({ ...sample, html: tokenize(sample.code, 'ts') }));
+
+const managers = ['npm', 'pnpm', 'yarn', 'bun'];
+const maxImport = 272.1;
+const maxMs = Math.max(...benchmark.map(row => row.ms));
+const title = 'excel-bridge — read & write .xlsx, without the weight';
+const description = 'Read and write styled .xlsx in the browser and Node.js. The excel-bridge writer adds 14.6 KB to your bundle, where SheetJS adds 95.8 KB and ExcelJS 272.1 KB.';
+---
+<Base title={title} description={description} lang="en" canonical={`${SITE}/`} current="home" bodyClass="home">
+  <main id="content" data-live-version={LIVE_VERSION}>
+    <section class="bench" aria-labelledby="hero-title">
+      <div class="wrap bench-grid">
+        <div class="bench-copy">
+          <h1 id="hero-title">Read and write styled <code>.xlsx</code> in the browser and Node.</h1>
+          <p class="lede">Import one class and your bundler ships only that part.</p>
+          <div class="install" data-install>
+            <div class="pm" role="radiogroup" aria-label="Package manager">
+              {managers.map((manager, index) => (
+                <label><input type="radio" name="pm-hero" value={manager} checked={index === 0} /><span>{manager}</span></label>
+              ))}
+            </div>
+            <div class="install-line">
+              <code class="install-cmd"><span class="verb">npm i</span> excel-bridge</code>
+              <button class="install-copy" type="button" data-copy="npm i excel-bridge" aria-label="Copy install command">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#weigh">Weigh a workbook</a>
+            <a class="btn btn-line" href="/getting-started/">Read the docs</a>
+          </div>
+        </div>
+
+        <figure class="balance" aria-labelledby="balance-caption">
+          <figcaption id="balance-caption" class="sr-only">Bundle weight of each excel-bridge import, min+gzip</figcaption>
+          <div class="display">
+            <span class="indicator" data-indicator><i aria-hidden="true"></i><span data-indicator-text>Stable</span></span>
+            <p class="reading" aria-hidden="true"><span class="digits tnum" data-reading>14.6</span><span class="unit">KB</span></p>
+            <p class="sr-only" aria-live="polite" data-reading-live>ExcelWriter weighs 14.6 KB, min+gzip.</p>
+            <p class="display-method">min+gzip · esbuild 0.28.2 · <code data-reading-import>import {'{ ExcelWriter }'}</code></p>
+          </div>
+          <div class="keys" role="radiogroup" aria-label="Import to weigh">
+            {keys.map((key, index) => (
+              <label class="key">
+                <input type="radio" name="weigh-import" value={key.id} data-kb={key.kb} data-imports={key.imports} data-label={key.label} checked={index === 0} />
+                <span class="key-name">{key.label}</span>
+                <span class="key-kb tnum">{key.kb}</span>
+              </label>
+            ))}
+          </div>
+        </figure>
+      </div>
+
+      <div class="wrap weights-row">
+        <ol class="weights" aria-label="Bundle weight to write an .xlsx, min+gzip">
+          {weights.map(weight => (
+            <li class:list={['weight', { us: weight.us }]} style={`--s: ${weight.scale}`}>
+              <svg viewBox="0 0 100 108" aria-hidden="true" preserveAspectRatio="xMidYMax meet">
+                <rect class="w-knob" x="29" y="0" width="42" height="21" rx="9" />
+                <rect class="w-neck" x="37" y="19" width="26" height="11" />
+                <rect class="w-body" x="0" y="28" width="100" height="80" rx="7" />
+                <rect class="w-shine" x="18" y="34" width="9" height="68" rx="4.5" />
+              </svg>
+              <span class="weight-name">{weight.name}</span>
+              <span class="weight-kb tnum">{weight.kb.toFixed(1)} KB</span>
+              <span class="sr-only">, {weight.detail}</span>
+            </li>
+          ))}
+        </ol>
+        <p class="weights-note">Each weight's volume is its measured min+gzip size to write an <code>.xlsx</code>. Same bundler, same method, all three. <a href="#compare">Method</a></p>
+      </div>
+
+      <div class="certificate" role="note" aria-label="Certificate of measurement">
+        <div class="wrap">
+          <dl>
+            <div class="cert-title"><dt>Certificate of measurement</dt></div>
+            {certificate.map(([term, value]) => (
+              <div><dt>{term}</dt><dd class="tnum">{value}</dd></div>
+            ))}
+          </dl>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="weigh" aria-labelledby="weigh-title">
+      <div class="wrap">
+        <header class="section-head">
+          <h2 id="weigh-title">Weigh a workbook</h2>
+          <p>Edit any cell, then weigh it. The page builds a real <code>.xlsx</code> with the live library and hands you the file: open it in your spreadsheet app to check the styling, formulas, color scale, filter dropdowns and link.</p>
+        </header>
+        <div class="weigh-grid">
+          <div class="sheet-shell">
+            <div class="sheet-bar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
+              <span><b>sales-report.xlsx</b> · Sales</span>
+              <span class="lib-status" data-status>loading excel-bridge@{LIVE_VERSION}</span>
+            </div>
+            <div class="grid-scroll">
+              <table class="xl" id="writeGrid" aria-label="Editable sample spreadsheet"></table>
+            </div>
+          </div>
+
+          <div class="scale-side">
+            <div class="display display-small">
+              <span class="indicator" data-file-indicator><i aria-hidden="true"></i><span>Empty</span></span>
+              <p class="reading"><span class="digits tnum" data-file-reading>0.0</span><span class="unit">KB</span></p>
+              <p class="display-method">sales-report.xlsx · weight on disk</p>
+            </div>
+            <div class="slip-slot" aria-live="polite" data-slip>
+              <p class="slip-empty">Edit the sheet, then weigh it. The balance prints a slip with the real file's name, weight and contents.</p>
+            </div>
+            <div class="weigh-actions">
+              <button class="btn btn-primary" id="downloadBtn" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+                Weigh &amp; download .xlsx
+              </button>
+              <button class="btn btn-quiet" id="resetBtn" type="button">Reset data</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="read" aria-labelledby="read-title">
+      <div class="wrap">
+        <header class="section-head">
+          <h2 id="read-title">Read a workbook</h2>
+          <p>Drop any <code>.xlsx</code> on the pan and excel-bridge unpacks it in your browser: values, cell types, formulas, styles, filters and links. Nothing is uploaded to a server.</p>
+        </header>
+        <div class="read-grid">
+          <div class="read-side">
+            <div class="pan" id="drop" role="button" tabindex="0" aria-label="Drop an .xlsx file here or press Enter to browse">
+              <svg viewBox="0 0 120 44" aria-hidden="true"><ellipse cx="60" cy="14" rx="54" ry="9"/><path d="M60 23v13"/><path d="M38 38h44"/></svg>
+              <span class="pan-title">Drop an .xlsx on the pan</span>
+              <span class="pan-sub">or <span class="browse">browse your files</span></span>
+              <input type="file" id="fileInput" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="sr-only" tabindex="-1" />
+            </div>
+            <button class="btn btn-line" id="roundtripBtn" type="button" disabled>Read the file you just weighed</button>
+            <p class="aside-note">Weigh a workbook above first, then read the same file straight back, all client-side.</p>
+          </div>
+          <div class="read-out" id="readOut" aria-live="polite">
+            <p class="read-empty">Read cells appear here.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="imports" aria-labelledby="imports-title">
+      <div class="wrap">
+        <header class="section-head">
+          <h2 id="imports-title">Pay only for what you import</h2>
+          <p>Bundlers keep the exports you import and drop the rest. Each entry point is weighed on its own, against the same scale as the other libraries.</p>
+        </header>
+        <div class="table-frame" tabindex="0" role="region" aria-label="Bundle weight per import">
+          <table class="calibration">
+            <thead>
+              <tr><th scope="col">Import</th><th scope="col" class="num">Weight</th><th scope="col" class="bar-col"><span class="sr-only">On the scale</span></th></tr>
+            </thead>
+            <tbody>
+              {imports.map(row => (
+                <tr>
+                  <th scope="row">{row.plain ? row.name : <code>{row.name}</code>}{row.note && <span class="note">{row.note}</span>}</th>
+                  <td class="num tnum">{row.kb.toFixed(1)} KB</td>
+                  <td class="bar-col"><span class="bar" style={`--w: ${((row.kb / maxImport) * 100).toFixed(1)}%`}></span></td>
+                </tr>
+              ))}
+            </tbody>
+            <tbody class="others">
+              {others.map(row => (
+                <tr>
+                  <th scope="row">{row.name}<span class="note">{row.note}</span></th>
+                  <td class="num tnum">{row.kb.toFixed(1)} KB</td>
+                  <td class="bar-col"><span class="bar" style={`--w: ${((row.kb / maxImport) * 100).toFixed(1)}%`}></span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="method-note">Measured 2026-12-17 on the excel-bridge 2.2.0 build (SheetJS and ExcelJS on 2026-10-07): each row bundles a one-line <code>export {'{ … }'}</code> entry with esbuild 0.28.2 (<code>--bundle --minify --platform=browser --format=esm</code>) and gzips it with Node's zlib; 1 KB = 1,000 bytes. Reproduce with <code>pnpm run size</code>.</p>
+
+        <h3 class="sub-head">What the package contains</h3>
+        <div class="table-frame" tabindex="0" role="region" aria-label="What the package contains">
+          <table class="contents">
+            <thead>
+              <tr><th scope="col">Contents</th><th scope="col" class="num">Qty</th><th scope="col" class="num">Net weight</th></tr>
+            </thead>
+            <tbody>
+              {contents.map(([name, text, qty, kb]) => (
+                <tr>
+                  <th scope="row"><b>{name}</b><span>{text}</span></th>
+                  <td class="num tnum" data-label="Qty">{qty}</td>
+                  <td class="num tnum" data-label="Net weight">{kb}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="method-note">Net weight is the min+gzip cost of the matching import above; types are erased at build time.</p>
+      </div>
+    </section>
+
+    <section class="section" id="compare" aria-labelledby="compare-title">
+      <div class="wrap">
+        <header class="section-head">
+          <h2 id="compare-title">How it compares</h2>
+          <p>The same common case, styled multi-sheet reports read and written from typed data, while staying small enough for a front-end bundle.</p>
+        </header>
+        <div class="table-frame" tabindex="0" role="region" aria-label="Capability comparison">
+          <table class="compare">
+            <thead>
+              <tr><th scope="col">Capability</th><th scope="col" class="center us">excel-bridge</th><th scope="col" class="center">ExcelJS</th><th scope="col" class="center">SheetJS (community)</th></tr>
+            </thead>
+            <tbody>
+              {comparison.map(([label, ...values]) => (
+                <tr>
+                  <th scope="row">{label}</th>
+                  {values.map((value, index) => (
+                    <td class:list={['center', { us: index === 0 }]} data-label={['excel-bridge', 'ExcelJS', 'SheetJS'][index]}>
+                      {value === 'yes' ? (
+                        <span class="mark-yes" role="img" aria-label="Yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>
+                      ) : value === 'pro' ? (
+                        <span class="mark-limited">Pro only</span>
+                      ) : value === 'cjs' ? (
+                        <span class="mark-limited">CJS-first</span>
+                      ) : value === 'no' ? (
+                        <span class="mark-no">No</span>
+                      ) : (
+                        <span class="tnum mark-value">{value}</span>
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="method-note">¹ Min+gzip of what a browser bundle needs to write an .xlsx: <code>ExcelWriter</code>, ExcelJS's default browser build (not tree-shakeable), and SheetJS <code>utils</code> + <code>write</code> from npm <code>xlsx@0.18.5</code>. Bundled with esbuild 0.28.2 and gzipped on 2026-12-17 for excel-bridge 2.2.0 and on 2026-10-07 for the others; reproduce with <code>pnpm run size</code>. Reading adds the reader, which parses the XML with its own small tokenizer: <code>ExcelReader</code> is 11.9 KB and the whole library 43.5 KB. Bundlephobia measures whole packages with its own toolchain: <a href="https://bundlephobia.com/package/excel-bridge" rel="noopener">excel-bridge</a> · <a href="https://bundlephobia.com/package/exceljs" rel="noopener">exceljs</a> · <a href="https://bundlephobia.com/package/xlsx" rel="noopener">xlsx</a>.</p>
+
+        <h3 class="sub-head">Write time</h3>
+        <div class="table-frame" tabindex="0" role="region" aria-label="Write benchmark, 50,000 rows by 10 columns">
+          <table class="calibration timing">
+            <thead>
+              <tr><th scope="col">Library</th><th scope="col" class="num">Write time</th><th scope="col" class="bar-col"><span class="sr-only">Relative write time</span></th><th scope="col" class="num">Output</th><th scope="col" class="num">vs excel-bridge</th></tr>
+            </thead>
+            <tbody>
+              {benchmark.map(row => (
+                <tr class:list={{ us: row.us }}>
+                  <th scope="row">{row.name}</th>
+                  <td class="num tnum">{row.ms} ms</td>
+                  <td class="bar-col"><span class="bar" style={`--w: ${((row.ms / maxMs) * 100).toFixed(0)}%`}></span></td>
+                  <td class="num tnum">{row.size}</td>
+                  <td class="num tnum">{row.ratio}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="method-note">Writing 50,000 rows × 10 columns, median of 5 runs (excel-bridge 2.0, Node 24.19, Apple M4, 2026-10-08). Numbers vary by machine; reproduce them with <code>pnpm run bench</code>. SheetJS is fast to write but its default output is far larger.</p>
+      </div>
+    </section>
+
+    <section class="section" id="code" aria-labelledby="code-title">
+      <div class="wrap code-grid">
+        <header class="section-head stacked">
+          <h2 id="code-title">The calls behind the demo</h2>
+          <p>Typed from the first import. Write, read, edit and stream with the same package.</p>
+          <a class="btn btn-line" href="/getting-started/">Getting started</a>
+        </header>
+        <div class="code-window">
+          <div class="code-top">
+            <div class="code-tabs" role="tablist" aria-label="Code examples">
+              {samples.map((sample, index) => (
+                <button type="button" role="tab" id={`sample-tab-${sample.id}`} aria-controls={`sample-${sample.id}`} aria-selected={index === 0 ? 'true' : 'false'} tabindex={index === 0 ? 0 : -1}>{sample.file}</button>
+              ))}
+            </div>
+            <button class="copy" type="button" data-copy-sample>Copy</button>
+          </div>
+          {samples.map((sample, index) => (
+            <pre id={`sample-${sample.id}`} role="tabpanel" aria-labelledby={`sample-tab-${sample.id}`} tabindex="0" hidden={index !== 0}><code set:html={sample.html} /></pre>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section class="close" aria-labelledby="close-title">
+      <div class="wrap close-grid">
+        <div>
+          <h2 id="close-title">Put it on your pan.</h2>
+          <p>The lightweight, tree-shakeable <code>.xlsx</code> toolkit for TypeScript. Read and write, browser and Node.</p>
+        </div>
+        <div class="install" data-install>
+          <div class="pm" role="radiogroup" aria-label="Package manager">
+            {managers.map((manager, index) => (
+              <label><input type="radio" name="pm-close" value={manager} checked={index === 0} /><span>{manager}</span></label>
+            ))}
+          </div>
+          <div class="install-line">
+            <code class="install-cmd"><span class="verb">npm i</span> excel-bridge</code>
+            <button class="install-copy" type="button" data-copy="npm i excel-bridge" aria-label="Copy install command">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5V5.5a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/></svg>
+            </button>
+          </div>
+        </div>
+        <p class="close-links"><a href="/getting-started/">Docs</a><a href={REPO} rel="noopener">GitHub</a><a href={NPM} rel="noopener">npm</a><a href="https://bundlephobia.com/package/excel-bridge" rel="noopener">Bundlephobia</a><span>runs excel-bridge@{LIVE_VERSION} live from jsDelivr</span></p>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    import '../scripts/landing.js';
+  </script>
+</Base>

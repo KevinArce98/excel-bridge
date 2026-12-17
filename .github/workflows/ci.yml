@@ -36,7 +36,7 @@ jobs:
                 code=false
                 while IFS= read -r file; do
                   case "$file" in
-                    docs/* | docs-src/* | assets/* | *.md | .github/ISSUE_TEMPLATE/*) ;;
+                    docs/* | site/* | assets/* | *.md | .github/ISSUE_TEMPLATE/*) ;;
                     *) code=true ;;
                   esac
                 done < <(printf '%s\n' "$compare" | tail -n +2)
@@ -208,7 +208,7 @@ jobs:
       - name: Check the release channel markers
         run: pnpm run channel:check
 
-      - name: Check the generated docs are up to date
+      - name: Check the redirect pages and the en/es headings
         run: pnpm run docs:check
 
       - name: Check the documentation examples
