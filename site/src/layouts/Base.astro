@@ -1,7 +1,7 @@
 ---
 import '../styles/global.css';
 import Masthead from '../components/Masthead.astro';
-import { COPY, SOCIAL_IMAGE, CHANNEL, REPO, NPM } from '../lib/site.mjs';
+import { COPY, SOCIAL_IMAGE, REPO, NPM } from '../lib/site.mjs';
 
 const {
   title,
@@ -16,7 +16,7 @@ const {
   bodyClass = '',
 } = Astro.props;
 const copy = COPY[lang];
-const robots = noindex || CHANNEL === 'next' ? 'noindex' : undefined;
+const robots = noindex ? 'noindex' : undefined;
 ---
 <!doctype html>
 <html lang={lang}>

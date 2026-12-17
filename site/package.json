@@ -6,10 +6,8 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && pagefind --site dist",
-    "build:next": "SITE_CHANNEL=next astro build && pagefind --site dist",
     "preview": "wrangler dev",
-    "deploy": "wrangler deploy --env=\"\"",
-    "deploy:next": "wrangler deploy --env next"
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "@fontsource/barlow": "^5.3.1",

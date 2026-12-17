@@ -1,10 +1,4 @@
-const channel =
-  process.env.SITE_CHANNEL || (process.env.WORKERS_CI_BRANCH === 'next' ? 'next' : 'stable');
-
-export const CHANNEL = channel === 'next' ? 'next' : 'stable';
-export const STABLE_SITE = 'https://excel-bridge.kevinarias.dev';
-export const NEXT_SITE = 'https://next.excel-bridge.kevinarias.dev';
-export const SITE = CHANNEL === 'next' ? NEXT_SITE : STABLE_SITE;
+export const SITE = 'https://excel-bridge.kevinarias.dev';
 export const REPO = 'https://github.com/KevinArce98/excel-bridge';
 export const NPM = 'https://www.npmjs.com/package/excel-bridge';
 export const LIVE_VERSION = '2.1.0';
@@ -43,8 +37,6 @@ export const COPY = {
     themeSystem: 'System',
     notFound: 'Page not found',
     notFoundBody: 'Nothing is on the pan at this address. Start from the contents.',
-    rcBanner: 'Release candidate docs for excel-bridge@next.',
-    rcStable: 'Stable docs',
     callouts: {
       NOTE: 'Note',
       TIP: 'Tip',
@@ -86,8 +78,6 @@ export const COPY = {
     themeSystem: 'Sistema',
     notFound: 'Página no encontrada',
     notFoundBody: 'No hay nada en el plato en esta dirección. Empieza por el contenido.',
-    rcBanner: 'Documentación de la versión candidata excel-bridge@next.',
-    rcStable: 'Docs estables',
     callouts: {
       NOTE: 'Nota',
       TIP: 'Consejo',

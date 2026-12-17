@@ -223,7 +223,7 @@ A near-neutral lab palette (bench white, steel, graphite) with a single green la
 
 ### Secondary
 - **Limit Amber** (amber-text; housing-amber-text in dark): LIMIT, WARNING and BREAKING callout names, "PRO ONLY" and caveat marks in tables, the error toast.
-- **Amber Wash** (amber-wash; housing-amber-wash in dark): BREAKING callouts and the release-channel note bar.
+- **Amber Wash** (amber-wash; housing-amber-wash in dark): BREAKING callouts.
 
 ### Neutral
 - **Bench White** (bench) / **Graphite Housing** (housing): page ground.

@@ -1,19 +1,11 @@
 ---
 import Mark from './Mark.astro';
-import { COPY, NPM, REPO, CHANNEL, STABLE_SITE } from '../lib/site.mjs';
+import { COPY, NPM, REPO } from '../lib/site.mjs';
 
 const { lang = 'en', current = 'home', languages = [] } = Astro.props;
 const copy = COPY[lang];
 const docsHref = lang === 'en' ? '/getting-started/' : '/es/getting-started/';
 ---
-{CHANNEL === 'next' && (
-  <div class="channel-note" role="note">
-    <div class="wrap">
-      <span>{copy.rcBanner}</span>
-      <a href={STABLE_SITE + '/'}>{copy.rcStable}</a>
-    </div>
-  </div>
-)}
 <header class:list={["masthead", { "has-lang": languages.length > 1 }]}>
   <div class="wrap masthead-in">
     <a class="wordmark" href="/" aria-label="excel-bridge"><Mark /><span><span>excel</span><span class="dash">-</span><span class="bridge">bridge</span></span></a>
