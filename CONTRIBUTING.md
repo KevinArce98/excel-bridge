@@ -17,8 +17,10 @@ pnpm run test:run       # run the test suite once
 
 ## Checks
 
-CI runs these on every push and pull request. Run the ones that touch your change before you open a
-pull request.
+CI runs these on every pull request and on every push to `main`. When a change touches only
+documentation (`docs/`, `docs-src/`, `assets/` or Markdown files), CI runs only the package checks,
+which include the docs and size checks. Run the ones that touch your change before you open a pull
+request.
 
 ```bash
 pnpm run lint               # ESLint on src, tests, scripts and benchmarks
