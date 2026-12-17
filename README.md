@@ -10,15 +10,15 @@ Import a class and your bundler ships only that part: the writer adds 14.6 KB mi
 
 <br />
 
-[![Live demo](https://img.shields.io/badge/demo-live-22c55e?labelColor=1e293b)](https://kevinarce98.github.io/excel-bridge/)
+[![Live demo](https://img.shields.io/badge/demo-live-22c55e?labelColor=1e293b)](https://excel-bridge.kevinarias.dev/)
 [![npm version](https://img.shields.io/npm/v/excel-bridge?logo=npm&label=npm&color=22c55e)](https://www.npmjs.com/package/excel-bridge)
 [![npm downloads](https://img.shields.io/npm/dm/excel-bridge?label=downloads&color=22c55e)](https://www.npmjs.com/package/excel-bridge)
-[![ExcelWriter size](https://img.shields.io/badge/ExcelWriter-14.6%20KB%20min%2Bgzip-22c55e?labelColor=1e293b)](https://kevinarce98.github.io/excel-bridge/performance/)
+[![ExcelWriter size](https://img.shields.io/badge/ExcelWriter-14.6%20KB%20min%2Bgzip-22c55e?labelColor=1e293b)](https://excel-bridge.kevinarias.dev/performance/)
 [![CI](https://img.shields.io/github/actions/workflow/status/KevinArce98/excel-bridge/ci.yml?branch=main&label=CI&logo=github)](https://github.com/KevinArce98/excel-bridge/actions)
 [![types](https://img.shields.io/npm/types/excel-bridge?color=22c55e)](https://www.npmjs.com/package/excel-bridge)
 [![license](https://img.shields.io/npm/l/excel-bridge?color=22c55e)](./LICENSE)
 
-<sub>[Documentation](https://kevinarce98.github.io/excel-bridge/getting-started/) · [Documentación en español](https://kevinarce98.github.io/excel-bridge/es/getting-started/) · [Live demo](https://kevinarce98.github.io/excel-bridge/) · [API reference](https://kevinarce98.github.io/excel-bridge/api/) · [Upgrading](./UPGRADING.md)</sub>
+<sub>[Documentation](https://excel-bridge.kevinarias.dev/getting-started/) · [Documentación en español](https://excel-bridge.kevinarias.dev/es/getting-started/) · [Live demo](https://excel-bridge.kevinarias.dev/) · [API reference](https://excel-bridge.kevinarias.dev/api/) · [Upgrading](./UPGRADING.md)</sub>
 
 </div>
 
@@ -32,7 +32,7 @@ Import a class and your bundler ships only that part: the writer adds 14.6 KB mi
 
 ---
 
-> **Coming from SheetJS?** If `npm audit` flags `xlsx@0.18.5`, see [your options and a call-by-call migration](https://kevinarce98.github.io/excel-bridge/migrate/sheetjs/#if-npm-audit-flags-xlsx).
+> **Coming from SheetJS?** If `npm audit` flags `xlsx@0.18.5`, see [your options and a call-by-call migration](https://excel-bridge.kevinarias.dev/migrate/sheetjs/#if-npm-audit-flags-xlsx).
 
 ## Why excel-bridge
 
@@ -82,17 +82,17 @@ In the browser, `createWorkbook` returns a `Blob` and `parseFromFile` reads a `F
 
 ## Documentation
 
-The full documentation, in English and Spanish, is at **[kevinarce98.github.io/excel-bridge](https://kevinarce98.github.io/excel-bridge/getting-started/)**:
+The full documentation, in English and Spanish, is at **[excel-bridge.kevinarias.dev](https://excel-bridge.kevinarias.dev/getting-started/)**:
 
-- [Getting started](https://kevinarce98.github.io/excel-bridge/getting-started/) · [Write values and formulas](https://kevinarce98.github.io/excel-bridge/guide/values/) · [Style cells](https://kevinarce98.github.io/excel-bridge/guide/styling/) · [Lay out sheets](https://kevinarce98.github.io/excel-bridge/guide/layout/) · [Add rules](https://kevinarce98.github.io/excel-bridge/guide/rules/)
-- [Read a workbook](https://kevinarce98.github.io/excel-bridge/guide/reading/) · [Rows as objects](https://kevinarce98.github.io/excel-bridge/guide/objects/) · [Edit a workbook](https://kevinarce98.github.io/excel-bridge/guide/workbook/) · [Stream big exports](https://kevinarce98.github.io/excel-bridge/guide/streaming/) · [Handle errors and limits](https://kevinarce98.github.io/excel-bridge/guide/errors/)
-- [API reference](https://kevinarce98.github.io/excel-bridge/api/) · [Performance and size](https://kevinarce98.github.io/excel-bridge/performance/) · [Limits and alternatives](https://kevinarce98.github.io/excel-bridge/limitations/) · [Upgrading](./UPGRADING.md)
+- [Getting started](https://excel-bridge.kevinarias.dev/getting-started/) · [Write values and formulas](https://excel-bridge.kevinarias.dev/guide/values/) · [Style cells](https://excel-bridge.kevinarias.dev/guide/styling/) · [Lay out sheets](https://excel-bridge.kevinarias.dev/guide/layout/) · [Add rules](https://excel-bridge.kevinarias.dev/guide/rules/)
+- [Read a workbook](https://excel-bridge.kevinarias.dev/guide/reading/) · [Rows as objects](https://excel-bridge.kevinarias.dev/guide/objects/) · [Edit a workbook](https://excel-bridge.kevinarias.dev/guide/workbook/) · [Stream big exports](https://excel-bridge.kevinarias.dev/guide/streaming/) · [Handle errors and limits](https://excel-bridge.kevinarias.dev/guide/errors/)
+- [API reference](https://excel-bridge.kevinarias.dev/api/) · [Performance and size](https://excel-bridge.kevinarias.dev/performance/) · [Limits and alternatives](https://excel-bridge.kevinarias.dev/limitations/) · [Upgrading](./UPGRADING.md)
 
 ## Guides
 
-- **Migrate:** [from ExcelJS](https://kevinarce98.github.io/excel-bridge/migrate/exceljs/) · [from SheetJS](https://kevinarce98.github.io/excel-bridge/migrate/sheetjs/) · [from write-excel-file](https://kevinarce98.github.io/excel-bridge/migrate/write-excel-file/)
-- **[Framework recipes](https://kevinarce98.github.io/excel-bridge/guide/recipes/):** Next.js, Express, Hono on Cloudflare Workers, React, Vue, a Web Worker for untrusted uploads and a Node.js streaming export.
-- **[FAQ](https://kevinarce98.github.io/excel-bridge/faq/):** dates, `res.send`, charts, size, runtimes, untrusted files and CSV.
+- **Migrate:** [from ExcelJS](https://excel-bridge.kevinarias.dev/migrate/exceljs/) · [from SheetJS](https://excel-bridge.kevinarias.dev/migrate/sheetjs/) · [from write-excel-file](https://excel-bridge.kevinarias.dev/migrate/write-excel-file/)
+- **[Framework recipes](https://excel-bridge.kevinarias.dev/guide/recipes/):** Next.js, Express, Hono on Cloudflare Workers, React, Vue, a Web Worker for untrusted uploads and a Node.js streaming export.
+- **[FAQ](https://excel-bridge.kevinarias.dev/faq/):** dates, `res.send`, charts, size, runtimes, untrusted files and CSV.
 - **[Examples](./examples/):** runnable Node.js, Express, Next.js and Vite projects, each with a StackBlitz link.
 
 ## When another library fits better
@@ -100,14 +100,14 @@ The full documentation, in English and Spanish, is at **[kevinarce98.github.io/e
 excel-bridge writes reports and reads them back. It is not the right tool for:
 
 - **Images, charts, comments, pivot tables or editing a file while keeping everything you did not touch.** ExcelJS and hucre cover many of these.
-- **Very large files you must read from a one-way stream, or with their styles.** [`streamSheetRows`](https://kevinarce98.github.io/excel-bridge/guide/reading/#read-a-large-file-row-by-row) reads values row by row from bytes or a `Blob`, not from a one-way `ReadableStream`.
+- **Very large files you must read from a one-way stream, or with their styles.** [`streamSheetRows`](https://excel-bridge.kevinarias.dev/guide/reading/#read-a-large-file-row-by-row) reads values row by row from bytes or a `Blob`, not from a one-way `ReadableStream`.
 - **CSV, ODS or legacy `.xls`.** Use hucre or SheetJS.
 
-It is not the smallest on every row of the [size comparison](https://kevinarce98.github.io/excel-bridge/performance/), and CI opens its output in LibreOffice but not in Excel or Google Sheets. [Limits and alternatives](https://kevinarce98.github.io/excel-bridge/limitations/) has the full list.
+It is not the smallest on every row of the [size comparison](https://excel-bridge.kevinarias.dev/performance/), and CI opens its output in LibreOffice but not in Excel or Google Sheets. [Limits and alternatives](https://excel-bridge.kevinarias.dev/limitations/) has the full list.
 
 ## Security
 
-Report vulnerabilities privately through [GitHub security advisories](https://github.com/KevinArce98/excel-bridge/security/advisories/new) (see [SECURITY.md](./SECURITY.md)). Strings are always written as text, so user data cannot become a formula. The reader has [limits](https://kevinarce98.github.io/excel-bridge/guide/errors/) but is not hardened for untrusted files beyond them.
+Report vulnerabilities privately through [GitHub security advisories](https://github.com/KevinArce98/excel-bridge/security/advisories/new) (see [SECURITY.md](./SECURITY.md)). Strings are always written as text, so user data cannot become a formula. The reader has [limits](https://excel-bridge.kevinarias.dev/guide/errors/) but is not hardened for untrusted files beyond them.
 
 ## Contributing
 

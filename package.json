@@ -52,8 +52,10 @@
     "smoke:pack": "node scripts/smoke-pack.mjs",
     "libreoffice:check": "node scripts/libreoffice-check.mjs",
     "channel:check": "node scripts/check-channel.mjs",
-    "docs:build": "node scripts/build-docs.mjs",
-    "docs:check": "node scripts/build-docs.mjs --check",
+    "docs:build": "node scripts/build-redirects.mjs",
+    "docs:check": "node scripts/build-redirects.mjs --check",
+    "site:dev": "pnpm --dir site dev",
+    "site:build": "pnpm --dir site build",
     "docs:examples": "node scripts/check-docs-examples.mjs"
   },
   "dependencies": {
@@ -107,5 +109,5 @@
   "bugs": {
     "url": "https://github.com/KevinArce98/excel-bridge/issues"
   },
-  "homepage": "https://kevinarce98.github.io/excel-bridge/"
+  "homepage": "https://excel-bridge.kevinarias.dev/"
 }

@@ -17,6 +17,6 @@ The script prints the path and size of the file it wrote. Open `orders-report.xl
 
 ## What to read next
 
-- [Style cells](https://kevinarce98.github.io/excel-bridge/guide/styling/)
-- [Add rules](https://kevinarce98.github.io/excel-bridge/guide/rules/)
-- [Stream big exports](https://kevinarce98.github.io/excel-bridge/guide/streaming/) for files too large to hold in memory
+- [Style cells](https://excel-bridge.kevinarias.dev/guide/styling/)
+- [Add rules](https://excel-bridge.kevinarias.dev/guide/rules/)
+- [Stream big exports](https://excel-bridge.kevinarias.dev/guide/streaming/) for files too large to hold in memory

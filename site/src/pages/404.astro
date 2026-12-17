@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import '../styles/docs.css';
+import { COPY } from '../lib/site.mjs';
+const copy = COPY.en;
+---
+<Base title={`${copy.notFound} | excel-bridge`} description={copy.notFoundBody} lang="en" noindex current="docs">
+  <main id="content" class="wrap not-found">
+    <div>
+      <p class="reading" aria-hidden="true">0.0</p>
+      <h1>{copy.notFound}</h1>
+      <p>{copy.notFoundBody}</p>
+      <a class="btn btn-primary" href="/getting-started/">{copy.docs}</a>
+    </div>
+  </main>
+</Base>
