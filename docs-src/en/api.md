@@ -34,10 +34,11 @@ Everything comes from the package root: `import { ExcelWriter } from 'excel-brid
 | --- | --- | --- |
 | `ExcelReader` | `new ExcelReader(options?)` | `parseFromBuffer(bytes): ParsedWorkbook`, `parseFromFile(file): Promise<ParsedWorkbook>`. |
 | `parseExcel` | `(bytes, options?) => ParsedWorkbook` | The same as `parseFromBuffer`, as a function. `bytes` is a `Uint8Array` or an `ArrayBuffer`. |
+| `streamSheetRows` | `(input, options?) => AsyncGenerator<StreamedRow>` | One sheet, row by row, for large files. `input` is a `Uint8Array`, an `ArrayBuffer` or a `Blob`. See [Read a large file row by row](../guide/reading/#read-a-large-file-row-by-row). |
 | `sheetToObjects` | `(sheet, options?) => Row[]` | A sheet as typed objects. See [Rows as objects](../guide/objects/). |
 | `isExcelErrorValue` | `(value) => value is ExcelErrorValue` | True for the seven classic error values. |
 
-`ExcelReaderOptions` is `{ maxCells?, maxPartBytes?, maxTotalBytes?, maxSheets? }`. See [Handle errors and limits](../guide/errors/).
+`ExcelReaderOptions` is `{ maxCells?, maxPartBytes?, maxTotalBytes?, maxSheets? }`. See [Handle errors and limits](../guide/errors/). `StreamSheetRowsOptions` is `{ sheet?, maxPartBytes? }`, and a `StreamedRow` is `{ index, cells }`.
 
 ## Edit
 

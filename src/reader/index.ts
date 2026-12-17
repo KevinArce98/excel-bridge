@@ -5,18 +5,11 @@ import { relationshipIdOf, resolvePartPath, toBytes } from '../core/package-path
 import { parseXml } from './xml';
 import type { XmlTree } from './xml';
 import type { ExcelBridgeErrorCode, ReaderLimitName } from '../core/errors';
-import {
-  EXCEL_LIMITS,
-  excelSerialToDate,
-  isDate,
-  isDateNumFmtId,
-  parseIsoDate,
-  validateColIndex,
-  validateRowIndex,
-} from '../core/date-utils';
+import { EXCEL_LIMITS, isDateNumFmtId } from '../core/date-utils';
 import { isRowHeight } from '../core/row-height';
 import { RULE_OPERATORS, VALIDATION_TYPES } from '../core/rule-names';
-import { shiftFormula } from './shared-formulas';
+import { extractStringItem, extractText, padRow, parseCell, rowIndexOf, toArray } from './cells';
+import type { SharedFormulaMaster } from './cells';
 import { DEFAULT_MARGINS, MAX_OUTLINE_LEVEL, PAPER_SIZES } from '../core/sheet-setup';
 import { BORDER_SIDES, BORDER_STYLES } from '../core/borders';
 import type { BorderLine, BorderLines, BorderStyleName, ParsedBorder } from '../core/borders';
@@ -160,11 +153,6 @@ interface StyleSheetData {
   dxfs: ConditionalFormatStyle[];
 }
 
-const toArray = <T>(value: T | T[] | undefined): T[] => {
-  if (value === undefined || value === null) return [];
-  return Array.isArray(value) ? value : [value];
-};
-
 export interface ExcelReaderOptions {
   maxCells?: number;
   maxPartBytes?: number;
@@ -200,13 +188,6 @@ const PAPER_SIZE_NAMES = new Map<number, PageSetup['paperSize']>(
   Object.entries(PAPER_SIZES).map(([name, code]) => [code, name as PageSetup['paperSize']])
 );
 
-const STRING_TYPES = new Set(['s', 'str', 'e', 'b']);
-
-const withFormula = <T extends ParsedCell>(cell: T, formula: string): T => {
-  if (formula) cell.formula = formula;
-  return cell;
-};
-
 const isFlag = (value: unknown): boolean => value === '1' || value === 'true';
 
 const DISABLED_TOGGLE_VALUES = new Set(['0', 'false', 'none']);
@@ -216,13 +197,6 @@ const isToggleOn = (element: unknown): boolean => {
   const value = typeof element === 'object' ? (element as XmlTree).val : undefined;
   return value === undefined || !DISABLED_TOGGLE_VALUES.has(String(value));
 };
-
-const CHARACTER_ESCAPE = /_x([0-9A-Fa-f]{4})_/g;
-
-const decodeEscapes = (text: string): string =>
-  text.includes('_x')
-    ? text.replace(CHARACTER_ESCAPE, (_, code: string) => String.fromCharCode(parseInt(code, 16)))
-    : text;
 
 const BUILT_IN_DATE_FORMATS: Record<number, string> = {
   15: 'd-mmm-yy',
@@ -292,12 +266,6 @@ const printSettingsFrom = (name: string, value: string): PageSetup => {
   }
   return setup;
 };
-
-interface SharedFormulaMaster {
-  formula: string;
-  row: number;
-  column: number;
-}
 
 const relsPathFor = (partPath: string): string =>
   partPath.replace(/[^/]+$/, name => `_rels/${name}.rels`);
@@ -447,7 +415,7 @@ export class ExcelReader {
     const names: DefinedNameInput[] = [];
     for (const entry of toArray(rawNames as XmlTree | XmlTree[] | undefined)) {
       const name = typeof entry === 'object' && entry !== null ? entry.name : undefined;
-      const value = this.extractText(entry);
+      const value = extractText(entry);
       if (typeof name !== 'string' || !value) continue;
       const localSheetId = Number(entry.localSheetId);
       const scoped = Number.isInteger(localSheetId) && localSheetId >= 0;
@@ -516,32 +484,7 @@ export class ExcelReader {
     }
 
     const parsed = parsePart('xl/sharedStrings.xml', sharedStringsXml);
-    return toArray(parsed.sst?.si).map((item: any) => this.extractStringItem(item));
-  }
-
-  private extractStringItem(item: any): string {
-    if (item == null) return '';
-    if (typeof item === 'string') return decodeEscapes(item);
-
-    if (item.t !== undefined) {
-      return decodeEscapes(this.extractText(item.t));
-    }
-    if (item.r !== undefined) {
-      return decodeEscapes(
-        toArray(item.r)
-          .map((run: any) => this.extractText(run?.t))
-          .join('')
-      );
-    }
-    return '';
-  }
-
-  private extractText(t: any): string {
-    if (t == null) return '';
-    if (typeof t === 'object') {
-      return t['#text'] !== undefined ? String(t['#text']) : '';
-    }
-    return String(t);
+    return toArray(parsed.sst?.si).map((item: any) => extractStringItem(item));
   }
 
   private parseStyleSheet(files: Record<string, string>): StyleSheetData {
@@ -727,9 +670,7 @@ export class ExcelReader {
     let previousRow = -1;
 
     for (const rowElement of rows) {
-      const declaredRow = parseInt(rowElement.r, 10) - 1;
-      const rowIndex = declaredRow >= 0 ? declaredRow : previousRow + 1;
-      if (rowIndex >= EXCEL_LIMITS.MAX_ROWS) validateRowIndex(rowIndex);
+      const rowIndex = rowIndexOf(rowElement, previousRow);
       previousRow = rowIndex;
 
       const outlineLevel = Number(rowElement.outlineLevel);
@@ -749,7 +690,7 @@ export class ExcelReader {
       let previousColumn = -1;
 
       for (const cell of cells) {
-        const parsedCell = this.parseCell(
+        const parsedCell = parseCell(
           cell,
           rowIndex,
           previousColumn,
@@ -781,15 +722,7 @@ export class ExcelReader {
         );
       }
 
-      for (let c = 0; c < rowData.length; c++) {
-        rowData[c] ??= {
-          value: null,
-          type: 'empty',
-          coordinate: `${this.columnIndexToLetter(c)}${rowIndex + 1}`,
-          rowIndex,
-          columnIndex: c,
-        };
-      }
+      padRow(rowData, rowIndex);
 
       data[rowIndex] = rowData;
     }
@@ -829,9 +762,9 @@ export class ExcelReader {
     if (!VALIDATION_TYPES.has(type) || validation.sqref === undefined) return undefined;
 
     const formula1 =
-      validation.formula1 !== undefined ? this.extractText(validation.formula1) : undefined;
+      validation.formula1 !== undefined ? extractText(validation.formula1) : undefined;
     const formula2 =
-      validation.formula2 !== undefined ? this.extractText(validation.formula2) : undefined;
+      validation.formula2 !== undefined ? extractText(validation.formula2) : undefined;
     const base = {
       range: String(validation.sqref),
       type: type as DataValidationType,
@@ -922,7 +855,7 @@ export class ExcelReader {
     const style = styleSheet.dxfs[Number(rule?.dxfId ?? -1)] ?? {};
 
     if (type === 'expression') {
-      return { type: 'expression', range, formula: this.extractText(rule?.formula), style };
+      return { type: 'expression', range, formula: extractText(rule?.formula), style };
     }
 
     if (type === 'cellIs') {
@@ -941,7 +874,7 @@ export class ExcelReader {
   }
 
   private parseCfValue(raw: any): ConditionalFormatValue {
-    const text = this.extractText(raw);
+    const text = extractText(raw);
     if (text.length >= 2 && text.startsWith('"') && text.endsWith('"')) {
       return text.slice(1, -1).replace(/""/g, '"');
     }
@@ -1045,154 +978,12 @@ export class ExcelReader {
       }
     }
 
-    const header = this.extractText(worksheet?.headerFooter?.oddHeader);
-    const footer = this.extractText(worksheet?.headerFooter?.oddFooter);
+    const header = extractText(worksheet?.headerFooter?.oddHeader);
+    const footer = extractText(worksheet?.headerFooter?.oddFooter);
     if (header) setup.header = header;
     if (footer) setup.footer = footer;
 
     return Object.keys(setup).length > 0 ? setup : undefined;
-  }
-
-  private parseCell(
-    cell: any,
-    rowIndex: number,
-    previousColumn: number,
-    sharedStrings: string[],
-    styleSheet: StyleSheetData,
-    sharedFormulas: Map<string, SharedFormulaMaster> = new Map()
-  ): ParsedCell {
-    const declaredColumn = this.columnLetterToIndex(
-      String(cell.r ?? '')
-        .replace(/\d+/g, '')
-        .toUpperCase()
-    );
-    const columnIndex = declaredColumn >= 0 ? declaredColumn : previousColumn + 1;
-    if (columnIndex >= EXCEL_LIMITS.MAX_COLS) validateColIndex(columnIndex);
-    const coordinate = `${this.columnIndexToLetter(columnIndex)}${rowIndex + 1}`;
-    const styleIndex = cell.s !== undefined ? Number(cell.s) : undefined;
-    const formula = this.cellFormula(cell.f, rowIndex, columnIndex, sharedFormulas);
-
-    if (cell.t === 'inlineStr' || (cell.t === undefined && cell.is !== undefined)) {
-      return withFormula(
-        {
-          coordinate,
-          rowIndex,
-          columnIndex,
-          type: 'string',
-          value: this.extractStringItem(cell.is),
-        },
-        formula
-      );
-    }
-
-    const raw = cell.v === undefined ? undefined : this.extractText(cell.v);
-    if (raw === undefined || (raw === '' && !STRING_TYPES.has(cell.t))) {
-      return withFormula(
-        { coordinate, rowIndex, columnIndex, type: 'empty', value: null },
-        formula
-      );
-    }
-
-    if (cell.t === 'b')
-      return withFormula(
-        { coordinate, rowIndex, columnIndex, type: 'boolean', value: raw === '1' },
-        formula
-      );
-    if (cell.t === 's') {
-      return withFormula(
-        {
-          coordinate,
-          rowIndex,
-          columnIndex,
-          type: 'string',
-          value: sharedStrings[parseInt(raw, 10)] ?? '',
-        },
-        formula
-      );
-    }
-    if (cell.t === 'str')
-      return withFormula(
-        {
-          coordinate,
-          rowIndex,
-          columnIndex,
-          type: 'string',
-          value: decodeEscapes(raw),
-        },
-        formula
-      );
-    if (cell.t === 'e')
-      return withFormula(
-        { coordinate, rowIndex, columnIndex, type: 'error', value: String(raw) },
-        formula
-      );
-
-    if (cell.t === 'd') {
-      const date = parseIsoDate(raw);
-      return withFormula(
-        date
-          ? { coordinate, rowIndex, columnIndex, type: 'date', value: date }
-          : { coordinate, rowIndex, columnIndex, type: 'string', value: raw },
-        formula
-      );
-    }
-
-    const num = raw.trim() === '' ? NaN : Number(raw);
-    if (!Number.isFinite(num))
-      return withFormula(
-        { coordinate, rowIndex, columnIndex, type: 'error', value: '#NUM!' },
-        formula
-      );
-
-    if (styleIndex !== undefined && styleSheet.dateStyles.has(styleIndex)) {
-      const date = excelSerialToDate(num, styleSheet.date1904);
-      if (isDate(date))
-        return withFormula(
-          { coordinate, rowIndex, columnIndex, type: 'date', value: date },
-          formula
-        );
-    }
-    return withFormula({ coordinate, rowIndex, columnIndex, type: 'number', value: num }, formula);
-  }
-
-  private cellFormula(
-    element: unknown,
-    rowIndex: number,
-    columnIndex: number,
-    sharedFormulas: Map<string, SharedFormulaMaster>
-  ): string {
-    if (element === undefined) return '';
-    const text = this.extractText(element);
-    const attributes = typeof element === 'object' && element !== null ? (element as XmlTree) : {};
-    if (attributes.t !== 'shared' || attributes.si === undefined) return text;
-    const groupId = String(attributes.si);
-    if (text) {
-      sharedFormulas.set(groupId, { formula: text, row: rowIndex, column: columnIndex });
-      return text;
-    }
-    const master = sharedFormulas.get(groupId);
-    return master
-      ? shiftFormula(master.formula, rowIndex - master.row, columnIndex - master.column)
-      : '';
-  }
-
-  private columnLetterToIndex(letters: string): number {
-    let index = 0;
-    for (let i = 0; i < letters.length; i++) {
-      index = index * 26 + (letters.charCodeAt(i) - 64);
-    }
-    return index - 1;
-  }
-
-  private columnIndexToLetter(index: number): string {
-    let letter = '';
-    let num = index + 1;
-    while (num > 0) {
-      const remainder = (num - 1) % 26;
-      letter = String.fromCharCode(65 + remainder) + letter;
-      num = Math.floor((num - 1) / 26);
-    }
-    return letter;
   }
 
   private extractMetadata(files: Record<string, string>): ParsedWorkbook['metadata'] {
@@ -1207,11 +998,11 @@ export class ExcelReader {
 
     const core = parseOptionalPart(files['docProps/core.xml'])?.coreProperties;
     if (core) {
-      metadata.creator = this.extractText(core['dc:creator']) || metadata.creator;
-      metadata.created = this.extractText(core['dcterms:created']) || metadata.created;
-      metadata.modified = this.extractText(core['dcterms:modified']) || metadata.modified;
-      metadata.title = this.extractText(core['dc:title']) || undefined;
-      metadata.subject = this.extractText(core['dc:subject']) || undefined;
+      metadata.creator = extractText(core['dc:creator']) || metadata.creator;
+      metadata.created = extractText(core['dcterms:created']) || metadata.created;
+      metadata.modified = extractText(core['dcterms:modified']) || metadata.modified;
+      metadata.title = extractText(core['dc:title']) || undefined;
+      metadata.subject = extractText(core['dc:subject']) || undefined;
     }
 
     return metadata;

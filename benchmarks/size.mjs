@@ -19,6 +19,7 @@ const CASES = [
   [SELF, 'createExcelWorkbookStream'],
   [SELF, 'ExcelWriter'],
   [SELF, 'ExcelReader'],
+  [SELF, 'streamSheetRows'],
   [SELF, 'Workbook'],
   [SELF, 'fillTemplate'],
   [SELF, 'patchWorkbook'],

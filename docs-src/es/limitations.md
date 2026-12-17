@@ -14,7 +14,7 @@ excel-bridge escribe informes y los lee de vuelta. No lo cubre todo, y esta pág
 
 - **Crear gráficos, comentarios, tablas de Excel, tablas dinámicas, texto enriquecido, bordes diagonales.** El escritor y `Workbook` no los soportan. ExcelJS y hucre cubren muchos de ellos. Para conservar los que ya tiene una plantilla, mira el punto siguiente. Las imágenes se escriben con [`image()`](../guide/images/) pero no se leen.
 - **Editar un archivo más allá de los valores de celda y conservar todo lo que no tocaste.** `Workbook` reconstruye el archivo a partir de lo que modela, así que todo lo demás se descarta. [`fillTemplate` y `patchWorkbook`](../guide/templates/) conservan todas las demás partes, incluidos gráficos, imágenes, tablas dinámicas y macros, pero solo cambian valores de celda: no insertan filas, no añaden estilos ni editan hojas. `openXlsx` y `saveXlsx` de hucre conservan las partes que no modelan.
-- **Leer archivos muy grandes sin cargarlos completos.** `ExcelReader` no tiene modo de streaming. hucre tiene `streamXlsxRows`.
+- **Leer un archivo muy grande desde un stream de una sola pasada, o con sus estilos.** [`streamSheetRows`](../guide/reading/#lee-un-archivo-grande-fila-por-fila) lee valores fila por fila desde bytes o un `Blob`, pero no desde un `ReadableStream` de una sola pasada, y no lee estilos ni diseño.
 - **ODS o los antiguos `.xls` y `.xlsb`.** Usa hucre o SheetJS. El CSV lo cubren [`sheetToCsv` y `csvToRows`](../guide/import-export/).
 
 ## Dónde se ha probado
@@ -40,7 +40,7 @@ excel-bridge escribe informes y los lee de vuelta. No lo cubre todo, y esta pág
 
 ## Lectura
 
-El lector no está reforzado para archivos no confiables más allá de sus [límites](../guide/errors/). Mantiene todo el archivo en memoria.
+El lector no está reforzado para archivos no confiables más allá de sus [límites](../guide/errors/). `ExcelReader` mantiene todo el archivo en memoria. [`streamSheetRows`](../guide/reading/#lee-un-archivo-grande-fila-por-fila) mantiene las cadenas compartidas y una fila.
 
 Un seguidor de fórmula compartida se lee con la fórmula de la maestra trasladada a su propia celda, como la muestra Excel. Las imágenes no se leen.
 

@@ -8,6 +8,11 @@ order: 1
 
 # Getting started
 
+<!-- channel:prerelease -->
+> [!NOTE]
+> **You are reading the docs of the 2.2 release candidate.** Install the pre-release with `npm install excel-bridge@next`. A plain `npm install excel-bridge` still installs the stable 2.1. 2.2 has no breaking changes.
+<!-- /channel:prerelease -->
+
 Write a styled spreadsheet and read it back, in the browser or Node.js, from one small package. Import a class and your bundler ships only that part: the writer adds 14.6 KB min+gzip.
 
 ## Install

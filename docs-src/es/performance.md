@@ -18,16 +18,17 @@ Los empaquetadores conservan las exportaciones que importas y descartan el resto
 | --- | ---: |
 | `createExcelWorkbookStream` | 14.3 KB |
 | `ExcelWriter` | 14.6 KB |
-| `ExcelReader` | 12.0 KB |
-| `Workbook` (lector + escritor) | 27.3 KB |
-| `ExcelBridge` (objeto de conveniencia) | 27.4 KB |
+| `ExcelReader` | 11.9 KB |
+| `streamSheetRows` (sin `ExcelReader`) | 8.9 KB |
+| `Workbook` (lector + escritor) | 27.2 KB |
+| `ExcelBridge` (objeto de conveniencia) | 27.3 KB |
 | `readSheetWithSchema` (sin el lector) | 2.6 KB |
 | `tableToSheet` (sin el escritor) | 1.0 KB |
 | `sheetToCsv` (sin el lector) | 0.9 KB |
 | `csvToRows` | 1.0 KB |
 | `fillTemplate` (sin el lector ni el escritor) | 14.2 KB |
 | `patchWorkbook` (sin el lector ni el escritor) | 13.7 KB |
-| Todo | 40.9 KB |
+| Todo | 43.5 KB |
 
 La misma medición para otras bibliotecas (2026-10-07):
 
@@ -45,7 +46,7 @@ La misma medición para otras bibliotecas (2026-10-07):
 
 **excel-bridge no es el más pequeño en cada fila.** `ExcelWriter` escribe estilos, bordes, formato condicional, validación de datos, autofiltros e hipervínculos en 14.6 KB. Algunas bibliotecas son más pequeñas para una sola tarea, o renuncian a una función para lograrlo: la entrada de `excelents` no tiene formato condicional en 1.0.1, y lee y escribe en menos espacio que todo excel-bridge. Compara lo que obtienes por los bytes, no solo los bytes.
 
-El tree-shaking usa la compilación ESM, que los empaquetadores eligen para `import`. `require('excel-bridge')` carga la compilación CommonJS completa. `ExcelBridge` pesa 27.4 KB frente a 14.6 KB de `ExcelWriter`, porque los empaquetadores conservan un objeto completo: incluso una sola llamada a `ExcelBridge.write` incluye también el lector.
+El tree-shaking usa la compilación ESM, que los empaquetadores eligen para `import`. `require('excel-bridge')` carga la compilación CommonJS completa. `ExcelBridge` pesa 27.3 KB frente a 14.6 KB de `ExcelWriter`, porque los empaquetadores conservan un objeto completo: incluso una sola llamada a `ExcelBridge.write` incluye también el lector.
 
 **Cómo se midieron estos números**
 
@@ -107,4 +108,16 @@ Lectura de un archivo que escribió excel-bridge, de 50,000 filas × 10 columnas
 
 La versión 2.0 lee entre 4.5 y 5.6 veces más rápido y alcanza un pico de entre la mitad y dos tercios de la memoria. El lector analiza el XML con su propio tokenizador pequeño en lugar de un analizador de uso general, y esa es también la razón por la que `ExcelReader` pasó de 28.8 a 9.9 KB en 2.0.0.
 
-El pico de memoria es el del proceso del benchmark, que también construye el archivo que se lee. El lector mantiene todo el archivo en memoria y no tiene modo de streaming. Reproduce las cifras con `node --expose-gc benchmarks/bench-read.mjs`.
+El pico de memoria es el del proceso del benchmark, que también construye el archivo que se lee. `ExcelReader` mantiene todo el archivo en memoria. Reproduce las cifras con `node --expose-gc benchmarks/bench-read.mjs`.
+
+## Lee una hoja fila por fila
+
+[`streamSheetRows`](../guide/reading/#lee-un-archivo-grande-fila-por-fila) lee una hoja sin mantener su XML ni un `ParsedSheet`. Lectura desde disco de un archivo que escribió el escritor de streaming, una ejecución de cada uno en su propio proceso (Node 22.23, Apple M4, 2026-12-17; `parseExcel` lee los bytes de `fs.readFileSync` y `streamSheetRows` un `Blob` de `fs.openAsBlob`):
+
+| Filas × 10 columnas | Archivo | `parseExcel` | Pico de memoria | `streamSheetRows` | Pico de memoria |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 50,000 | 2.4 MiB | 416 ms | 350 MiB | 455 ms | 128 MiB |
+| 200,000 | 9.7 MiB | 1673 ms | 1013 MiB | 1627 ms | 159 MiB |
+| 1,000,000 | 48.6 MiB | rechazado | – | 7996 ms | 142 MiB |
+
+El pico de memoria de `streamSheetRows` se mantiene casi igual a medida que crece la hoja, y su tiempo se mantiene cerca del de `parseExcel`. La hoja de 1,000,000 filas se descomprime en 503 MB de XML, por encima del `maxPartBytes` predeterminado de 256 MiB, así que `parseExcel` la rechaza. Reproduce las cifras con `node benchmarks/bench-stream-read.mjs`.

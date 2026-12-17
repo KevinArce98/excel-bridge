@@ -126,6 +126,32 @@ metadata.creator;
 - **`rowOutlineLevels`, `columnOutlineLevels`, `view` and `pageSetup`** use the same shapes as the writer, described in [Lay out sheets](../layout/), and appear only when the file sets them. Excel's defaults, such as portrait orientation or 100% zoom, are left out.
 - **Defined names** are on the workbook: `parseExcel(bytes).definedNames` lists `{ name, refersTo, sheet?, hidden? }`. Print areas and print titles are in each sheet's `pageSetup`.
 
+## Read a large file row by row
+
+`streamSheetRows` reads one sheet a row at a time. It keeps the shared strings and the current row in memory, not the sheet's whole XML or a `ParsedSheet`, so a sheet of a million rows reads in a steady amount of memory.
+
+```ts title="stream-rows.ts"
+import fs from 'node:fs';
+import { streamSheetRows } from 'excel-bridge';
+
+const blob = await fs.openAsBlob('data.xlsx');
+
+let numbers = 0;
+for await (const row of streamSheetRows(blob, { sheet: 0 })) {
+  numbers += row.cells.filter(cell => cell.type === 'number').length;
+}
+console.log(numbers);
+```
+
+- **Input** is a `Uint8Array`, an `ArrayBuffer` or a `Blob`. A browser `File` is a `Blob`. In Node.js, `fs.openAsBlob(path)` reads the file from disk in parts instead of loading it whole.
+- **`sheet`** is a sheet name or a position from 0, and defaults to the first sheet. A name that is not in the workbook throws an `INVALID_INPUT` error that lists the sheet names.
+- **Each row** is `{ index, cells }`. `index` is the row position from 0. `cells` is a `ParsedRow` with the cells `parseExcel` reads, padded with `empty` cells. Rows without cells are skipped, so use `index` to find gaps.
+- **Values only.** Dates, formulas, shared formulas and error values read as they do with `ExcelReader`. Styles, merges, validations, hyperlinks and the sheet layout are not read.
+- **`maxPartBytes`** (256 MiB by default) caps each part that is read whole, such as `xl/styles.xml`, and each single row. There is no cell limit.
+- **Stop early** with `break`. The rest of the sheet is not read.
+
+A one-way `ReadableStream`, such as an upload you have not stored yet, is not supported, because the reader needs the end of the ZIP file first. Store the upload in a file or a `Blob`. ZIP64 files (over 4 GB) throw an `UNSUPPORTED` error.
+
 ## Limits for files you did not make
 
 `new ExcelReader({ maxCells, maxPartBytes, maxTotalBytes, maxSheets })` sets limits for files you did not make. The size limits and `maxSheets` are checked before the sheets are inflated. `maxCells` is checked while a sheet is parsed, after its XML is inflated, so use `maxPartBytes` to bound memory. See [Handle errors and limits](../errors/).

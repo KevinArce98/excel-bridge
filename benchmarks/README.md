@@ -127,22 +127,23 @@ CI runs it on every push and pull request.
 
 ### Reference results
 
-The excel-bridge rows were measured 2026-12-04 and the other rows 2026-10-07, with esbuild 0.28.2 and Node 22; 1 KB = 1,000 bytes. The excel-bridge rows come from this repository's build with the dependency versions in `pnpm-lock.yaml`; the version in the first column is the release the build belongs to.
+The excel-bridge rows were measured 2026-12-17 and the other rows 2026-10-07, with esbuild 0.28.2 and Node 22; 1 KB = 1,000 bytes. The excel-bridge rows come from this repository's build with the dependency versions in `pnpm-lock.yaml`; the version in the first column is the release the build belongs to.
 
 | Package | Import | Min | Min+gzip |
 | --- | --- | ---: | ---: |
 | excel-bridge@2.0.0 (dist) | `{ createExcelWorkbookStream }` | 35.2 KB | 14.3 KB |
 | excel-bridge@2.0.0 (dist) | `{ ExcelWriter }` | 36.0 KB | 14.6 KB |
-| excel-bridge@2.0.0 (dist) | `{ ExcelReader }` | 29.1 KB | 12.0 KB |
-| excel-bridge@2.0.0 (dist) | `{ Workbook }` | 72.6 KB | 27.3 KB |
+| excel-bridge@2.0.0 (dist) | `{ ExcelReader }` | 28.4 KB | 11.9 KB |
+| excel-bridge@2.0.0 (dist) | `{ streamSheetRows }` | 20.7 KB | 8.9 KB |
+| excel-bridge@2.0.0 (dist) | `{ Workbook }` | 71.8 KB | 27.2 KB |
 | excel-bridge@2.0.0 (dist) | `{ fillTemplate }` | 31.8 KB | 14.2 KB |
 | excel-bridge@2.0.0 (dist) | `{ patchWorkbook }` | 30.7 KB | 13.7 KB |
-| excel-bridge@2.0.0 (dist) | `{ ExcelBridge }` | 73.0 KB | 27.4 KB |
+| excel-bridge@2.0.0 (dist) | `{ ExcelBridge }` | 72.3 KB | 27.3 KB |
 | excel-bridge@2.0.0 (dist) | `{ readSheetWithSchema }` | 5.5 KB | 2.6 KB |
 | excel-bridge@2.0.0 (dist) | `{ tableToSheet }` | 1.7 KB | 1.1 KB |
 | excel-bridge@2.0.0 (dist) | `{ sheetToCsv }` | 1.6 KB | 1.0 KB |
 | excel-bridge@2.0.0 (dist) | `{ csvToRows }` | 1.6 KB | 1.0 KB |
-| excel-bridge@2.0.0 (dist) | `* (everything)` | 108.1 KB | 40.9 KB |
+| excel-bridge@2.0.0 (dist) | `* (everything)` | 115.6 KB | 43.5 KB |
 | hucre@1.2.0 | `{ writeXlsx }` | 136.2 KB | 41.6 KB |
 | hucre@1.2.0 | `{ readXlsx }` | 136.6 KB | 41.1 KB |
 | hucre/xlsx@1.2.0 | `{ XlsxStreamWriter }` | 36.8 KB | 12.1 KB |
