@@ -25,5 +25,6 @@ Report vulnerabilities privately through [GitHub security advisories](https://gi
 - **Parse untrusted uploads in a worker or a separate process** that can be restarted.
 - **Check hyperlink schemes** before you render a link read from a file. `ExcelReader` returns links as stored.
 - **The XML reader rejects `DOCTYPE`**, so a file cannot expand entities.
+- **`parseXls` checks the structure of an `.xls`** before it trusts it: each sector chain is followed once and a loop is an error, each record must fit in the workbook stream, and the stream size is checked against `maxPartBytes` and `maxTotalBytes` before it is copied. `maxCells` counts the empty cells that pad rows, as it does for `.xlsx`.
 
 See [Handle errors and limits](../guide/errors/) for the options.

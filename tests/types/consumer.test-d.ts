@@ -7,6 +7,10 @@ import {
   Workbook,
   objectsToSheet,
   objectsToStreamingSheet,
+  detectSpreadsheetFormat,
+  parseExcel,
+  parseXls,
+  parseXlsFromFile,
   sheetToObjects,
 } from '../../src';
 import type {
@@ -21,8 +25,10 @@ import type {
   ParsedCell,
   ParsedRow,
   ParsedSheet,
+  ParsedWorkbook,
   SheetLayout,
   SheetOptions,
+  SpreadsheetFormat,
 } from '../../src';
 
 describe('writer input', () => {
@@ -206,5 +212,55 @@ describe('2.0 object helpers and errors', () => {
       }
     };
     expectTypeOf(describeCode).returns.toBeString();
+  });
+});
+
+describe('legacy .xls reading', () => {
+  it('returns the same ParsedWorkbook as parseExcel', () => {
+    expectTypeOf(parseXls).returns.toEqualTypeOf<ParsedWorkbook>();
+    expectTypeOf(parseXls).returns.toEqualTypeOf(parseExcel(new Uint8Array()));
+    expectTypeOf(parseXlsFromFile).returns.toEqualTypeOf<Promise<ParsedWorkbook>>();
+    expectTypeOf(parseXls).parameter(1).toEqualTypeOf<Parameters<typeof parseExcel>[1]>();
+  });
+
+  it('names the formats detectSpreadsheetFormat can return', () => {
+    expectTypeOf(detectSpreadsheetFormat).returns.toEqualTypeOf<SpreadsheetFormat>();
+    expectTypeOf<SpreadsheetFormat>().toEqualTypeOf<'xlsx' | 'xls' | 'unknown'>();
+  });
+});
+
+describe('notes, tables, protection and rich text', () => {
+  it('takes rich text as a cell value and returns its runs on a string cell', () => {
+    expectTypeOf<library.RichTextCell>().toMatchTypeOf<CellValue>();
+    // @ts-expect-error a rich text cell cannot also be a formula
+    const bad: CellValue = { richText: [{ text: 'a' }], formula: 'A1' };
+    void bad;
+    expectTypeOf<Extract<ParsedCell, { type: 'string' }>['richText']>().toEqualTypeOf<
+      library.RichTextRun[] | undefined
+    >();
+  });
+
+  it('feeds parsed notes, tables and protection back to the helpers', () => {
+    const sheet = ExcelBridge.read(new Uint8Array()).sheets[0];
+    const notes = (sheet.notes ?? []).map(entry => library.note(entry.cell, entry.text, entry));
+    const tables = (sheet.tables ?? []).map(entry => library.table(entry.range, entry));
+    const protection = sheet.protection && library.sheetProtection(sheet.protection);
+    const input: ExcelData = { data: [], notes, tables, options: { protection } };
+    void input;
+    expectTypeOf(
+      library.workbookProtection
+    ).returns.toEqualTypeOf<library.WorkbookProtectionPart>();
+  });
+
+  it('types data bars, icon sets and the transform hook', () => {
+    const formats: library.ConditionalFormat[] = [
+      { type: 'dataBar', range: 'A1:A9', min: { type: 'num', value: 0 } },
+      { type: 'iconSet', range: 'A1:A9', iconSet: '3Arrows' },
+    ];
+    void formats;
+    // @ts-expect-error an unknown icon set is rejected
+    const unknown: library.IconSetName = '3Stars';
+    void unknown;
+    new ExcelWriter({ transform: parts => parts.set('a.xml', '<a/>') });
   });
 });

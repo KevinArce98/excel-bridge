@@ -18,11 +18,31 @@ export interface ErrorCell {
   error: ExcelErrorValue;
   formula?: never;
   text?: never;
+  richText?: never;
 }
 
 export interface TextCell {
   text: string;
   formula?: never;
+  error?: never;
+  richText?: never;
+}
+
+export interface RichTextRun {
+  text: string;
+  bold?: boolean;
+  italic?: boolean;
+  underline?: boolean;
+  strike?: boolean;
+  color?: string;
+  fontSize?: number;
+  fontName?: string;
+}
+
+export interface RichTextCell {
+  richText: RichTextRun[];
+  formula?: never;
+  text?: never;
   error?: never;
 }
 
@@ -33,13 +53,29 @@ export interface FormulaCell {
   result?: FormulaResult;
   text?: never;
   error?: never;
+  richText?: never;
 }
 
 export type CellValue =
-  string | number | boolean | Date | null | undefined | FormulaCell | TextCell | ErrorCell;
+  | string
+  | number
+  | boolean
+  | Date
+  | null
+  | undefined
+  | FormulaCell
+  | TextCell
+  | ErrorCell
+  | RichTextCell;
 
 export type DataValidationType =
-  'list' | 'whole' | 'decimal' | 'textLength' | 'date' | 'time' | 'custom';
+  | 'list'
+  | 'whole'
+  | 'decimal'
+  | 'textLength'
+  | 'date'
+  | 'time'
+  | 'custom';
 
 export type SheetState = 'visible' | 'hidden' | 'veryHidden';
 
@@ -103,8 +139,53 @@ export interface ColorScaleConditionalFormat {
   colors: [string, string] | [string, string, string];
 }
 
+export type ConditionalFormatThreshold =
+  | { type: 'min' | 'max'; value?: never }
+  | { type: 'num' | 'percent' | 'percentile' | 'formula'; value: number | string };
+
+export interface DataBarConditionalFormat {
+  type: 'dataBar';
+  range: string;
+  color?: string;
+  min?: ConditionalFormatThreshold;
+  max?: ConditionalFormatThreshold;
+  showValue?: boolean;
+}
+
+export type IconSetName =
+  | '3Arrows'
+  | '3ArrowsGray'
+  | '3Flags'
+  | '3TrafficLights1'
+  | '3TrafficLights2'
+  | '3Signs'
+  | '3Symbols'
+  | '3Symbols2'
+  | '4Arrows'
+  | '4ArrowsGray'
+  | '4RedToBlack'
+  | '4Rating'
+  | '4TrafficLights'
+  | '5Arrows'
+  | '5ArrowsGray'
+  | '5Rating'
+  | '5Quarters';
+
+export interface IconSetConditionalFormat {
+  type: 'iconSet';
+  range: string;
+  iconSet: IconSetName;
+  thresholds?: ConditionalFormatThreshold[];
+  reverse?: boolean;
+  showValue?: boolean;
+}
+
 export type ConditionalFormat =
-  CellValueConditionalFormat | ExpressionConditionalFormat | ColorScaleConditionalFormat;
+  | CellValueConditionalFormat
+  | ExpressionConditionalFormat
+  | ColorScaleConditionalFormat
+  | DataBarConditionalFormat
+  | IconSetConditionalFormat;
 
 export interface AutoFilter {
   range: string;
@@ -163,6 +244,78 @@ export interface PageSetup {
   printTitleColumns?: string;
 }
 
+export interface PasswordHash {
+  algorithmName: string;
+  hashValue: string;
+  saltValue: string;
+  spinCount: number;
+}
+
+export interface SheetProtection {
+  password?: string;
+  passwordHash?: string | PasswordHash;
+  selectLockedCells?: boolean;
+  selectUnlockedCells?: boolean;
+  formatCells?: boolean;
+  formatColumns?: boolean;
+  formatRows?: boolean;
+  insertColumns?: boolean;
+  insertRows?: boolean;
+  insertHyperlinks?: boolean;
+  deleteColumns?: boolean;
+  deleteRows?: boolean;
+  sort?: boolean;
+  autoFilter?: boolean;
+  pivotTables?: boolean;
+  objects?: boolean;
+  scenarios?: boolean;
+}
+
+export interface WorkbookProtection {
+  password?: string;
+  passwordHash?: string | PasswordHash;
+  lockStructure?: boolean;
+  lockWindows?: boolean;
+}
+
+export interface Note {
+  cell: string;
+  text: string;
+  author?: string;
+  width?: number;
+  height?: number;
+  visible?: boolean;
+}
+
+export type TableStyle =
+  | `TableStyleLight${number}`
+  | `TableStyleMedium${number}`
+  | `TableStyleDark${number}`;
+
+export type TotalsRowFunction =
+  | 'sum'
+  | 'average'
+  | 'count'
+  | 'countNums'
+  | 'max'
+  | 'min'
+  | 'stdDev'
+  | 'var';
+
+export interface TableOptions {
+  name: string;
+  style?: TableStyle;
+  showRowStripes?: boolean;
+  showColumnStripes?: boolean;
+  showFirstColumn?: boolean;
+  showLastColumn?: boolean;
+  totalsRow?: Record<string, TotalsRowFunction | { label: string }>;
+}
+
+export interface TableDefinition extends TableOptions {
+  range: string;
+}
+
 export interface DefinedNameInput {
   name: string;
   refersTo: string;
@@ -186,11 +339,17 @@ export interface CellStyle<Border extends CellBorder = CellBorder> {
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
+  strike?: boolean;
   color?: string;
   fontSize?: number;
   fontName?: string;
   align?: 'left' | 'center' | 'right';
   verticalAlign?: 'top' | 'middle' | 'bottom';
   wrapText?: boolean;
+  textRotation?: number;
+  indent?: number;
+  shrinkToFit?: boolean;
   numberFormat?: string;
+  locked?: boolean;
+  hidden?: boolean;
 }

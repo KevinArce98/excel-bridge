@@ -130,10 +130,13 @@ exports[`'exceljs-report.xlsx' > matches the recorded parse of the file 1`] = `
           "bold": true,
         },
         "2-1": {
+          "color": "#000000",
           "fontName": "Calibri",
           "fontSize": 11,
+          "numberFormat": "0.00",
         },
         "2-2": {
+          "color": "#000000",
           "fontName": "Calibri",
           "fontSize": 11,
           "numberFormat": "yyyy-mm-dd",
@@ -424,10 +427,13 @@ exports[`'sheetjs-report.xlsx' > matches the recorded parse of the file 1`] = `
       "name": "Report",
       "styles": {
         "2-1": {
+          "color": "#000000",
           "fontName": "Calibri",
           "fontSize": 12,
+          "numberFormat": "0.00",
         },
         "2-2": {
+          "color": "#000000",
           "fontName": "Calibri",
           "fontSize": 12,
           "numberFormat": "yyyy-mm-dd",
@@ -469,6 +475,15 @@ exports[`exceljs-text.xlsx > matches the recorded parse of the file 1`] = `
           {
             "columnIndex": 0,
             "coordinate": "A1",
+            "richText": [
+              {
+                "bold": true,
+                "text": "bold ",
+              },
+              {
+                "text": " plain",
+              },
+            ],
             "rowIndex": 0,
             "type": "string",
             "value": "bold  plain",

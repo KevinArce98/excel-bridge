@@ -29,6 +29,9 @@
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
+  "bin": {
+    "excel-bridge": "./dist/cli.js"
+  },
   "files": [
     "dist",
     "CHANGELOG.md",
@@ -41,10 +44,10 @@
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:browser": "vitest run --config vitest.browser.config.ts",
-    "lint": "eslint \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"benchmarks/**/*.mjs\" \"*.config.ts\" --max-warnings 41",
-    "lint:fix": "eslint \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"benchmarks/**/*.mjs\" \"*.config.ts\" --fix",
-    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"benchmarks/**/*.mjs\" \"*.config.ts\"",
-    "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"benchmarks/**/*.mjs\" \"*.config.ts\"",
+    "lint": "oxlint src tests scripts benchmarks tsup.config.ts vitest.config.ts vitest.browser.config.ts --max-warnings 41",
+    "lint:fix": "oxlint src tests scripts benchmarks tsup.config.ts vitest.config.ts vitest.browser.config.ts --fix",
+    "format": "oxfmt \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"benchmarks/**/*.mjs\" \"*.config.ts\"",
+    "format:check": "oxfmt --check \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"benchmarks/**/*.mjs\" \"*.config.ts\"",
     "bench": "pnpm run build && node benchmarks/bench.mjs",
     "size": "pnpm run build && node benchmarks/size.mjs",
     "size:check": "node benchmarks/size.mjs --check",
@@ -64,26 +67,27 @@
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
-    "@eslint/js": "^10.0.1",
+    "@e965/xlsx": "0.20.3",
     "@semantic-release/changelog": "^7.0.0",
     "@semantic-release/commit-analyzer": "^13.0.1",
     "@semantic-release/git": "^11.0.1",
     "@semantic-release/github": "^12.0.10",
     "@semantic-release/npm": "^13.2.0",
     "@semantic-release/release-notes-generator": "^14.1.1",
-    "@typescript-eslint/eslint-plugin": "^8.71.1",
-    "@typescript-eslint/parser": "^8.71.1",
+    "@tanstack/table-core": "^8.21.3",
     "@vitest/browser-playwright": "^4.1.11",
     "@vitest/coverage-v8": "^4.1.11",
+    "ag-grid-community": "^37.0.0",
     "esbuild": "^0.28.2",
-    "eslint": "^10.12.0",
     "fast-xml-parser": "^5.11.1",
-    "globals": "^17.13.0",
+    "happy-dom": "^21.0.4",
     "marked": "^18.1.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
     "playwright": "^1.65.2",
-    "prettier": "^3.9.9",
     "publint": "^0.3.25",
     "semantic-release": "^25.0.9",
+    "tanstack-table-core-v9": "npm:@tanstack/table-core@^9.3.1",
     "tsup": "^8.5.1",
     "typescript": "^5.9.3",
     "vitest": "^4.1.11"
@@ -99,7 +103,24 @@
         "default": "./dist/index.js"
       }
     },
+    "./sheetjs": {
+      "import": {
+        "types": "./dist/sheetjs/index.d.mts",
+        "default": "./dist/sheetjs/index.mjs"
+      },
+      "require": {
+        "types": "./dist/sheetjs/index.d.ts",
+        "default": "./dist/sheetjs/index.js"
+      }
+    },
     "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "sheetjs": [
+        "./dist/sheetjs/index.d.ts"
+      ]
+    }
   },
   "repository": {
     "type": "git",

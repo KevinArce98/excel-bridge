@@ -52,7 +52,7 @@ export interface RenderedCell<T> extends CellWrite<T> {
   existing?: CellNode;
 }
 
-interface Splice {
+export interface Splice {
   start: number;
   end: number;
   order: number;
@@ -291,7 +291,7 @@ const firstAfter = <T>(items: T[], position: number, positionOf: (item: T) => nu
   return items[low];
 };
 
-const applySplices = (xml: string, splices: Splice[]): string => {
+export const applySplices = (xml: string, splices: Splice[]): string => {
   splices.sort((a, b) => a.start - b.start || a.order - b.order);
   let output = '';
   let cursor = 0;

@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { ExcelBridge, ExcelWriter } from '../src';
 import { unzipSync } from 'fflate';
+import { relationshipsPathFor } from '../src/core/package-paths';
 
 describe('ZIP Structure Validation', () => {
   it('should create ZIP with correct file paths (no leading slashes)', () => {
@@ -97,5 +98,21 @@ describe('ZIP Structure Validation', () => {
     expect(paths.indexOf('xl/worksheets/_rels/sheet1.xml.rels')).toBe(
       paths.indexOf('xl/worksheets/sheet1.xml') + 1
     );
+  });
+});
+
+describe('relationshipsPathFor', () => {
+  it('names the relationships part of a package part', () => {
+    expect(relationshipsPathFor('xl/worksheets/sheet1.xml')).toBe(
+      'xl/worksheets/_rels/sheet1.xml.rels'
+    );
+    expect(relationshipsPathFor('workbook.xml')).toBe('_rels/workbook.xml.rels');
+    expect(relationshipsPathFor('xl/media/')).toBe('xl/media/');
+  });
+
+  it('stays fast on a long name without slashes', () => {
+    const started = performance.now();
+    relationshipsPathFor(`${'.'.repeat(200_000)}x`);
+    expect(performance.now() - started).toBeLessThan(50);
   });
 });

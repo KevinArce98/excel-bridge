@@ -10,6 +10,49 @@ order: 4
 
 Notas sobre los cambios que pueden afectar al código escrito para una versión anterior. Las notas de la versión enumeran qué cambió; esta página dice qué hacer al respecto.
 
+## De 2.2 a 2.3
+
+La versión 2.3 añade funciones y lee más partes de un archivo. El código escrito para 2.2 sigue funcionando, pero el lector devuelve más datos, así que cambian las instantáneas de archivos leídos completos.
+
+### Valores que devuelve el lector
+
+- **Se leen los colores de tema e indexados** como `#RRGGBB`, en fuentes, rellenos, bordes, formatos condicionales y colores de pestaña. 2.2 los omitía, así que una fuente de un archivo escrito por ExcelJS o SheetJS, que usa el color de tema 1, ahora se lee `color: '#000000'`, y un borde con un color de tema se lee con su color en lugar de negro.
+- **Los formatos de número integrados se leen como su código de formato**, por ejemplo `'0.00'` para el id 2 y `'0.00%'` para el id 10. 2.2 devolvía solo los formatos personalizados y los formatos integrados de fecha y hora. La fecha corta integrada (id 14) sigue sin dar `numberFormat`. Un viaje de ida y vuelta con `Workbook` escribe estos códigos como formatos personalizados.
+- **Se leen más campos de estilo**: `strike`, `textRotation`, `indent`, `shrinkToFit`, `locked`, `hidden` y los bordes diagonales.
+- **Una celda de texto con texto enriquecido conserva en `value` el texto unido y añade `richText`**, la lista de tramos.
+- **`ParsedWorkbook` puede tener `date1904`**, y `ParsedSheet` y `ParsedWorkbook` pueden tener `notes`, `tables`, `protection` e `images` cuando los pides con `readNotes()`, `readTables()`, `readProtection()` y `readImages()`. Cada uno aparece solo cuando el archivo lo tiene.
+
+### Workbook
+
+- Un viaje de ida y vuelta conserva las imágenes ancladas a celdas, las notas, las tablas de Excel, la protección de hojas y del libro, el texto enriquecido y los bordes diagonales, que 2.2 descartaba.
+- `insertRows`, `deleteRows`, `insertColumns`, `deleteColumns` y `duplicateRow` mueven celdas, fórmulas y rangos como lo hace Excel. Una edición que cortaría la fila de encabezado o de totales de una tabla de Excel, o que insertaría o eliminaría columnas dentro de una tabla, lanza `INVALID_INPUT`.
+
+### Tamaño
+
+Tamaño del paquete, min+gzip, medido con la misma llamada a esbuild el 2026-12-21:
+
+| Entrada | 2.2 | 2.3 |
+| --- | ---: | ---: |
+| `createExcelWorkbookStream` | 14.3 KB | 15.1 KB |
+| `ExcelWriter` | 14.6 KB | 16.0 KB |
+| `ExcelReader` | 11.9 KB | 14.0 KB |
+| `streamSheetRows` | 8.9 KB | 10.9 KB |
+| `Workbook` | 27.2 KB | 41.1 KB |
+| `fillTemplate` | 14.2 KB | 19.3 KB |
+| Todo | 43.5 KB | 73.8 KB |
+
+El escritor crece por los nuevos campos de estilo, el texto enriquecido, las barras de datos, los conjuntos de iconos y el hook `transform`. El lector crece porque vuelve a leer colores, texto enriquecido, los nuevos campos de estilo y las reglas nuevas; leer notas, tablas y protección es una importación aparte. `Workbook` es el que más crece, porque un viaje de ida y vuelta incluye el lector, el escritor y los helpers de imágenes, notas, tablas y protección. Las demás exportaciones nuevas no añaden nada si no las importas.
+
+### Novedades
+
+- `parseXls`, `parseXlsFromFile` y `detectSpreadsheetFormat` para archivos `.xls` de Excel 97-2003.
+- La entrada `excel-bridge/sheetjs`, una API compatible con SheetJS, y el comando `excel-bridge migrate-sheetjs`.
+- `formatCellValue` y `sheetToHtml`.
+- `note()`, `table()`, `sheetProtection()` y `workbookProtection()`, las celdas con texto enriquecido, las barras de datos, los conjuntos de iconos y la opción `transform` del escritor.
+- `readImages()`, `readNotes()`, `readTables()` y `readProtection()`, y `streamSheetRows` desde un `ReadableStream` o un `AsyncIterable`.
+- `fillTemplate` con `insertRows`, y `patchWorkbook` con ediciones `duplicateRow`.
+- `tanStackTableToSheet`, `agGridToSheet` y `muiDataGridToSheet`.
+
 ## De 2.1 a 2.2
 
 La versión 2.2 añade `streamSheetRows`, que lee una hoja fila por fila con una cantidad de memoria estable. No cambia ningún comportamiento existente, así que el código escrito para 2.1 no necesita cambios. Consulta [Lee un archivo grande fila por fila](https://excel-bridge.kevinarias.dev/es/guide/reading/#lee-un-archivo-grande-fila-por-fila).

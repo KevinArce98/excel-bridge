@@ -1,5 +1,8 @@
 export type ExcelBridgeErrorCode =
-  'INVALID_INPUT' | 'INVALID_FILE' | 'LIMIT_EXCEEDED' | 'UNSUPPORTED';
+  | 'INVALID_INPUT'
+  | 'INVALID_FILE'
+  | 'LIMIT_EXCEEDED'
+  | 'UNSUPPORTED';
 
 export type ReaderLimitName = 'maxCells' | 'maxPartBytes' | 'maxTotalBytes' | 'maxSheets';
 

@@ -8,8 +8,8 @@ const writer = new ExcelWriter();
 const write = (styles: Record<string, CellStyle>) =>
   writer.createWorkbookBuffer([{ data: [['a', 'b']], styles }]);
 const stylesXml = (styles: Record<string, CellStyle>) => part(write(styles), 'xl/styles.xml');
-const bordersOf = (xml: string) => /<borders[\s\S]*?<\/borders>/.exec(xml)![0];
-const borderCount = (xml: string) => Number(/<borders count="(\d+)"/.exec(xml)![1]);
+const bordersOf = (xml: string) => /<borders[\s\S]*?<\/borders>/.exec(xml)?.[0] ?? '';
+const borderCount = (xml: string) => Number(/<borders count="(\d+)"/.exec(xml)?.[1]);
 
 const THIN_BLACK_BOX =
   '<border><left style="thin"><color rgb="FF000000"/></left><right style="thin"><color rgb="FF000000"/></right><top style="thin"><color rgb="FF000000"/></top><bottom style="thin"><color rgb="FF000000"/></bottom>\n      <diagonal/>\n    </border>';
@@ -181,12 +181,16 @@ describe('reading borders', () => {
     });
   });
 
-  it('drops theme, indexed and automatic colours but keeps the line', () => {
+  it('resolves indexed colours, and reads automatic colours and theme colours without a theme as black', () => {
     expect(
       foreignBorder(
         '<left style="thin"><color theme="1" tint="-0.25"/></left><right style="hair"><color indexed="10"/></right><top style="thin"><color auto="1"/></top>'
       )
-    ).toEqual({ left: { style: 'thin' }, right: { style: 'hair' }, top: { style: 'thin' } });
+    ).toEqual({
+      left: { style: 'thin' },
+      right: { style: 'hair', color: '#FF0000' },
+      top: { style: 'thin' },
+    });
   });
 
   it('reads four thin lines in automatic or lower-case black as true', () => {

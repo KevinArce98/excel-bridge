@@ -1,6 +1,6 @@
 ---
 title: Framework recipes
-description: Copy-ready excel-bridge code for Next.js, Express, Hono on Cloudflare Workers, React, Vue, a Web Worker and a Node.js script.
+description: Copy-ready excel-bridge code for Next.js, Express, Hono on Cloudflare Workers, React, a React data grid, Vue, a Web Worker and a Node.js script.
 group: Guide
 groupOrder: 2
 order: 10
@@ -120,6 +120,42 @@ export function DownloadButton({ products }: { products: Product[] }) {
       options: { name: 'Products', freezePane: { row: 1 }, autoWidth: true },
     };
     downloadXlsx(new ExcelWriter().createWorkbook([sheet]), 'products');
+  };
+
+  return <button onClick={handleClick}>Download .xlsx</button>;
+}
+```
+
+## React: export a data grid
+
+A data grid already knows which columns and rows the user sees, and in what order. In the click handler, pass the TanStack table, the AG Grid `GridApi` or the MUI `apiRef` to `tanStackTableToSheet`, `agGridToSheet` or `muiDataGridToSheet`. See [Export a data grid](../data-grids/).
+
+```tsx title="PeopleExport.tsx" check=false
+import { getCoreRowModel, getSortedRowModel, useReactTable } from '@tanstack/react-table';
+import type { ColumnDef } from '@tanstack/react-table';
+import { ExcelWriter, downloadXlsx, tanStackTableToSheet } from 'excel-bridge';
+
+interface Person {
+  name: string;
+  age: number;
+}
+
+const columns: ColumnDef<Person>[] = [
+  { accessorKey: 'name', header: 'Name' },
+  { accessorKey: 'age', header: 'Age' },
+];
+
+export function PeopleExport({ people }: { people: Person[] }) {
+  const table = useReactTable({
+    data: people,
+    columns,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+  });
+
+  const handleClick = () => {
+    const sheet = tanStackTableToSheet(table, { name: 'People' });
+    downloadXlsx(new ExcelWriter().createWorkbook([sheet]), 'people');
   };
 
   return <button onClick={handleClick}>Download .xlsx</button>;

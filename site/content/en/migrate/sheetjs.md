@@ -1,6 +1,6 @@
 ---
 title: Migrate from SheetJS
-description: What to do when npm audit flags xlsx 0.18.5, how SheetJS (xlsx) calls map to excel-bridge task by task, and which SheetJS features have no equivalent.
+description: What to do when npm audit flags xlsx 0.18.5, the excel-bridge/sheetjs compatibility layer and its codemod, how SheetJS (xlsx) calls map to excel-bridge task by task, and which SheetJS features have no equivalent.
 group: Migrate
 groupOrder: 4
 order: 2
@@ -9,6 +9,8 @@ order: 2
 # Migrate from SheetJS
 
 SheetJS converts between many file formats through one worksheet object, with cells addressed as `ws["A1"]` and sheet settings in keys such as `"!merges"` and `"!cols"`. excel-bridge handles `.xlsx` only, and describes each sheet as plain data: rows of values, styles keyed by `"<row>-<col>"` and a few sibling fields.
+
+To keep your SheetJS code, change its import to `excel-bridge/sheetjs`: see [Change the import, keep the code](#change-the-import-keep-the-code). To move to the excel-bridge API, follow [Task by task](#task-by-task).
 
 The SheetJS calls on this page come from the [SheetJS documentation](https://docs.sheetjs.com/) and apply to the Community Edition.
 
@@ -38,6 +40,72 @@ pnpm add excel-bridge
 ```
 
 The `xlsx` package on npm stops at 0.18.5. SheetJS publishes newer Community Edition builds on its own CDN. Keep whichever you use installed until nothing imports it.
+
+## Change the import, keep the code
+
+`excel-bridge/sheetjs` implements the SheetJS Community Edition API on top of excel-bridge: the same `{ SheetNames, Sheets }` workbook object, cells keyed by A1 address (`{ t, v, w, f, z }`), the `!ref`, `!merges`, `!cols`, `!rows` and `!autofilter` keys, and the same function names. Point the import at it and code that reads and writes `.xlsx` and CSV keeps working:
+
+```ts title="report.ts"
+import * as XLSX from 'excel-bridge/sheetjs';
+
+const workbook = XLSX.readFile('sales.xlsx');
+const rows = XLSX.utils.sheet_to_json<{ Name: string; Qty: number }>(
+  workbook.Sheets[workbook.SheetNames[0]]
+);
+
+const copy = XLSX.utils.json_to_sheet(rows);
+copy['!cols'] = [{ wch: 20 }, { wch: 10 }];
+XLSX.utils.book_append_sheet(workbook, copy, 'Copy');
+XLSX.writeFile(workbook, 'sales-copy.xlsx');
+```
+
+The default export, `require('excel-bridge/sheetjs')` and the TypeScript types (`WorkBook`, `WorkSheet`, `CellObject`, `Range` and the option types) work as they do with `xlsx`. The layer covers:
+
+- **Reading.** `read(data, opts)` reads `.xlsx` and CSV, with `type` set to `'array'`, `'buffer'`, `'base64'`, `'binary'`, `'string'` (CSV text) or `'file'`, and the options `cellDates`, `cellFormula`, `cellText`, `cellHTML`, `cellNF`, `cellStyles` (for `!cols` and `!rows`), `sheetStubs`, `sheetRows`, `sheets`, `bookSheets`, `bookProps`, `dateNF`, `raw` and `xlfn`. `readFile(path)` reads a file in Node.js.
+- **Writing.** `write(wb, opts)` and `writeFile(wb, filename, opts)` take `bookType` `'xlsx'` or `'csv'`, and `write` returns the `type` you ask for: `'array'`, `'buffer'`, `'base64'`, `'binary'` or, for CSV, `'string'`. `writeFile` writes the file in Node.js and downloads it in the browser. `writeFileXLSX` and `writeXLSX` work too. Values, formulas, number formats (`z`), merges, column widths, row heights, hidden rows, columns and sheets, outline levels, autofilters, hyperlinks (`l`), defined names, page margins and the title, author and subject are written.
+- **`utils`.** `aoa_to_sheet`, `json_to_sheet`, `sheet_add_aoa`, `sheet_add_json`, `sheet_to_json`, `sheet_to_csv`, `sheet_to_txt`, `sheet_to_html`, `sheet_to_formulae`, `table_to_sheet`, `table_to_book`, `book_new`, `book_append_sheet`, `book_set_sheet_visibility`, `encode_cell`, `decode_cell`, `encode_range`, `decode_range`, `encode_col`, `decode_col`, `encode_row`, `decode_row`, `format_cell`, `sheet_get_cell`, the `cell_set_*` helpers and `consts`, with the same options as SheetJS.
+- **`SSF`.** `SSF.format`, `SSF.is_date` and `SSF.parse_date_code`. Formatted text, in `w` and in `SSF.format`, comes from [`formatCellValue`](../../api/#import-and-export).
+
+The test suite runs these functions next to SheetJS 0.20.3 (`@e965/xlsx`) on the files in `tests/fixtures` and on generated workbooks, and compares the cells and the output of `sheet_to_json`, `sheet_to_csv` and `sheet_to_html`. It also reads the files the layer writes with SheetJS and compares them with the files SheetJS writes from the same workbook object.
+
+The layer is built for compatibility, not size: `utils` and the default export are single objects, so a bundler keeps all of them. To ship only the part you use, or to add styles, freeze panes and data validation, move to the excel-bridge API on the rest of this page.
+
+## Rewrite the imports with the codemod
+
+The `excel-bridge` command finds the SheetJS imports in your code. Without `--write` it only reports:
+
+```bash
+npx excel-bridge migrate-sheetjs src
+```
+
+```text
+src/export.ts
+  1: 'xlsx' -> 'excel-bridge/sheetjs'
+  24: warning: cell styles (.s) are ignored: style cells with ExcelWriter from excel-bridge
+
+1 file, 1 import, 1 warning.
+Dry run: no file was changed. Run again with --write to rewrite the imports.
+```
+
+With `--write` it rewrites the imports of `xlsx`, `xlsx/xlsx.mjs`, `@e965/xlsx` and the SheetJS CDN build to `excel-bridge/sheetjs`:
+
+```bash
+npx excel-bridge migrate-sheetjs src --write
+```
+
+Paths default to the current directory, and `node_modules`, `dist`, `build`, `coverage`, `out` and hidden directories are skipped. In files that import SheetJS it warns about the APIs the layer does not cover: `XLSX.stream`, cell styles in `.s`, `cellStyles`, a `bookType` other than `xlsx` or `csv`, `.xls`, `.xlsb` and `.ods` file names, `CFB`, `writeFileAsync`, dense sheets, comments, passwords, codepages, `SSF.load`, `sheet_add_dom`, VBA, `!protect` and array formulas. Then install excel-bridge, deal with each warning, run your tests and remove `xlsx`.
+
+## What the compatibility layer does not cover
+
+- **Other file formats.** It reads `.xlsx`, CSV and Excel 97-2003 `.xls` (through [`parseXls`](../../guide/reading/#read-a-legacy-xls-file), so an `.xls` gives values, dates and layout but no formula text or styles beyond number formats), and writes `.xlsx` and CSV. An encrypted file or an Excel 5.0/95 `.xls` throws an `ExcelBridgeError` with code `UNSUPPORTED`. ODS, `.xlsb`, Numbers, HTML and XML spreadsheets are not read or written.
+- **Missing functions.** `XLSX.stream`, `writeFileAsync`, `sheet_add_dom`, `CFB`, `SSF.load` and the SSF format table are not there.
+- **Styles and other cell extras.** Cell styles in `.s`, a SheetJS Pro feature, are ignored on write and not read. Comments (`.c`) are not written. An array formula (`F`) is written as a plain formula in its first cell. Sheet protection (`!protect`), VBA macros and passwords are not supported.
+- **Dense sheets.** `dense: true` and `!data` are not supported: sheets are always objects keyed by A1 address.
+- **Reading.** `!ref` is the range of the cells the reader returns, not the file's `<dimension>`. `sheetStubs` adds stubs only for empty cells that have a style or a formula, or that end a row. Rich text is read as plain text, so `h` holds the escaped text. In a 1904 workbook, date serials in `v` count from 1904 and `Workbook.WBProps.date1904` is `true`, as in SheetJS.
+- **Writing.** Hyperlinks other than `http`, `https`, `mailto` and places in the workbook are dropped. Column widths are capped at 255 characters and row heights at 409.5 points. The file has no `<dimension>`, so a reader sees the range of the cells, not `!ref`.
+- **CSV.** Bytes are read as UTF-8, or UTF-16 with a byte order mark, where SheetJS reads them as Latin-1. `dateNF` does not change which text is read as a date, and `codepage` is ignored.
+- **Errors.** Errors are `ExcelBridgeError`s with a `code`. Check them with `isExcelBridgeError`.
+- **Number formats.** `formatCellValue` follows Excel where SSF does not: halves round away from zero (`-1234.5` with `0` shows `-1235`), a negative value that rounds to zero keeps its sign (`-0.00`), `[$-409]` adds no currency symbol, extra digits go into the first placeholder (`000-00-0000`), `00.00E+00` keeps two integer digits, `am/pm` keeps its case, `*` fill characters are dropped and a time that rounds up to midnight shows `AM`.
 
 ## Task by task
 
@@ -113,14 +181,14 @@ fs.writeFileSync('sales.xlsx', bytes);
 
 Stay on SheetJS if you depend on any of these. The full list is in [Limits and alternatives](../../limitations/).
 
-- ODS and the legacy `.xls` and `.xlsb` formats. excel-bridge reads and writes `.xlsx`, and converts CSV with [`sheetToCsv` and `csvToRows`](../../guide/import-export/).
-- Creating charts, comments, Excel tables, pivot tables and rich text. Images ([`image()`](../../guide/images/)) and print setup ([`pageSetup()`](../../guide/layout/#printing)) are supported.
-- Editing a file beyond cell values while keeping everything else. [`fillTemplate` and `patchWorkbook`](../../guide/templates/) keep the other parts but only change cell values; `Workbook` can edit more but drops what it does not model.
-- Reading a very large file from a one-way stream, or with its styles. [`streamSheetRows`](../../guide/reading/#read-a-large-file-row-by-row) reads values row by row from bytes or a `Blob`.
+- ODS, `.xlsb`, writing `.xls`, and the styles and formula text of an `.xls`. excel-bridge reads and writes `.xlsx`, reads the values and layout of an Excel 97-2003 `.xls` with [`parseXls`](../../guide/reading/#read-a-legacy-xls-file), and converts CSV with [`sheetToCsv` and `csvToRows`](../../guide/import-export/).
+- Creating charts and pivot tables. Images ([`image()`](../../guide/images/), read with `readImages()`), print setup ([`pageSetup()`](../../guide/layout/#printing)), notes, Excel tables and sheet protection ([`note()`, `table()` and `sheetProtection()`](../../guide/notes-tables/)), rich text and diagonal borders ([Style cells](../../guide/styling/)) are supported.
+- Editing a file beyond cell values while keeping everything else. [`fillTemplate` and `patchWorkbook`](../../guide/templates/) keep the other parts, change cell values and repeat template rows; `Workbook` can edit more but drops what it does not model.
+- Reading a very large file with its styles. [`streamSheetRows`](../../guide/reading/#read-a-large-file-row-by-row) reads values row by row from bytes, a `Blob` or a one-way stream such as `fs.createReadStream`.
 
 ## Why switch
 
-- **Size.** Writing a file with `ExcelWriter` adds 14.6 KB min+gzip to a browser bundle, against 95.8 KB for SheetJS `utils` + `write` from npm `xlsx@0.18.5`. Reading with `ExcelReader` adds 11.9 KB. Newer SheetJS builds from its CDN were not measured. See [Performance and size](../../performance/).
+- **Size.** Writing a file with `ExcelWriter` adds 16.0 KB min+gzip to a browser bundle, against 95.8 KB for SheetJS `utils` + `write` from npm `xlsx@0.18.5`. Reading with `ExcelReader` adds 14.0 KB. Newer SheetJS builds from its CDN were not measured. See [Performance and size](../../performance/).
 - **Styling, freeze panes, conditional formatting and a streaming writer** in the MIT-licensed package.
 - **One runtime dependency**, `fflate`, against 7 declared by `xlsx@0.18.5`.
 - **Signed releases on npm.** Releases from 1.2.0 on are published with provenance. `xlsx@0.18.5`, the last version on npm, has known security advisories.

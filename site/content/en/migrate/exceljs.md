@@ -36,15 +36,20 @@ Keep `exceljs` installed until nothing imports it, then remove it.
 | Borders | `cell.border = { top: { style: 'thin' }, … }` | `{ border: 'thin' }` or `{ border: { top: 'thin', bottom: { style: 'double', color: '#CC0000' } } }` |
 | Number formats | `cell.numFmt = '0.00%'` | `{ numberFormat: '0.00%' }` |
 | Merge | `worksheet.mergeCells('A4:B5')` | `mergeCells: ['A4:B5']` |
+| Insert, delete or copy rows | `worksheet.insertRows(5, rows)`, `worksheet.spliceRows(5, 2)`, `worksheet.duplicateRow(5, 3, true)` | `wb.insertRows('Sales', 4, 2)`, `wb.deleteRows('Sales', 4, 2)`, `wb.duplicateRow('Sales', 4, 3)`; in a template, `fillTemplate(bytes, data, { insertRows: true })` |
 | Column widths | `{ header, key, width }` in `columns`, or `worksheet.getColumn(3).width = 15` | `options.columnWidths: [10, 24, 15]`, or `autoWidth: true` |
 | Freeze panes | `worksheet.views = [{ state: 'frozen', xSplit: 2, ySplit: 3 }]` | `options.freezePane: { row: 3, col: 2 }` |
 | Data validation | `cell.dataValidation = { type: 'list', formulae: ['"One,Two"'] }` | `validations: [dataValidation.list('A2:A100', ['One', 'Two'])]` |
 | Conditional formatting | `worksheet.addConditionalFormatting({ ref, rules })` | `conditionalFormats: [{ type: 'expression', range, formula, style }]` |
 | Hyperlinks | `cell.value = { text, hyperlink }` | Text in `data`, plus `hyperlinks: [hyperlink.url('A2', 'https://…')]` |
+| Rich text | `cell.value = { richText: [{ font: { bold: true }, text: 'Hi' }] }` | `{ richText: [{ text: 'Hi', bold: true }] }` in `data`, with the font fields on the run |
+| Notes | `cell.note = 'Check this'` | `notes: [note('B2', 'Check this')]` |
+| Tables | `worksheet.addTable({ name, ref, columns, rows })` | The rows in `data`, plus `tables: [table('A1:C10', { name })]` |
+| Protect a sheet | `await worksheet.protect('password', options)` | `options.protection: sheetProtection({ password, ...options })` |
 | Formulas | `{ formula: 'A1+A2', result: 7 }` | The same shape: `{ formula: 'A1+A2', result: 7 }` |
 | Read a file | `await workbook.xlsx.load(data)`, `await workbook.xlsx.readFile(filename)` | `new ExcelReader().parseFromBuffer(bytes)`, synchronous; `await reader.parseFromFile(file)` in the browser |
 | Stream large exports | `new ExcelJS.stream.xlsx.WorkbookWriter({ filename })`, `row.commit()`, `await workbook.commit()` | `createExcelWorkbookStream([{ name, rows }])`, rows from any iterable |
-| Read large files row by row | `new ExcelJS.stream.xlsx.WorkbookReader(filename)`, then `for await` over its worksheets and rows | `for await (const row of streamSheetRows(blob, { sheet }))`. See [Read a large file row by row](../../guide/reading/#read-a-large-file-row-by-row) |
+| Read large files row by row | `new ExcelJS.stream.xlsx.WorkbookReader(filename)`, then `for await` over its worksheets and rows | `for await (const row of streamSheetRows(fs.createReadStream(path), { sheet }))`, or pass a `Blob`. See [Read a large file row by row](../../guide/reading/#read-a-large-file-row-by-row) |
 | Download in the browser | `await workbook.xlsx.writeBuffer()`, then your own `Blob` and link | `downloadXlsx(new ExcelWriter().createWorkbook(sheets), 'report')` |
 | Send from a server | `await workbook.xlsx.writeBuffer()` | `createWorkbookBuffer(sheets)` returns a `Uint8Array`; `xlsxResponse(body, 'report')` returns a `Response` |
 
@@ -97,20 +102,21 @@ There is no row-level style: give each cell its style, which is easy to build fr
 - **A string is always text.** A plain string that starts with `=` is written as text. Write formulas as `{ formula }`, the same shape ExcelJS uses. See [Write values and formulas](../../guide/values/).
 - **The writers return a plain `Uint8Array`, not a `Buffer`.** Express 4 needs `res.send(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength))`.
 - **Read cells carry a `type`.** Check `cell.type` and TypeScript narrows `cell.value`. See [Read a workbook](../../guide/reading/).
+- **Sheet protection stores Excel's legacy 16-bit password hash**, where ExcelJS 4.4.0 writes a salted SHA-512 hash. Neither is encryption. See [Protect a sheet](../../guide/notes-tables/#protect-a-sheet).
 
 ## What excel-bridge does not do
 
 Stay on ExcelJS if you depend on any of these. The full list is in [Limits and alternatives](../../limitations/).
 
-- Creating charts, comments, Excel tables, pivot tables, rich text and diagonal borders. Images ([`image()`](../../guide/images/)) and print setup ([`pageSetup()`](../../guide/layout/#printing)) are supported.
-- Editing a file beyond cell values while keeping everything else. [`fillTemplate` and `patchWorkbook`](../../guide/templates/) keep charts and macros but only change cell values; `Workbook` can edit more but drops what it does not model.
-- Reading a very large file from a one-way stream, or with its styles. [`streamSheetRows`](../../guide/reading/#read-a-large-file-row-by-row) reads values row by row from bytes or a `Blob`.
+- Creating charts and pivot tables. Images ([`image()`](../../guide/images/), read with `readImages()`), print setup ([`pageSetup()`](../../guide/layout/#printing)), notes, Excel tables and sheet protection ([`note()`, `table()` and `sheetProtection()`](../../guide/notes-tables/)), rich text and diagonal borders ([Style cells](../../guide/styling/)) are supported.
+- Editing a file beyond cell values while keeping everything else. [`fillTemplate` and `patchWorkbook`](../../guide/templates/) keep charts and macros, change cell values and repeat template rows; `Workbook` can edit more but drops what it does not model.
+- Reading a very large file with its styles. [`streamSheetRows`](../../guide/reading/#read-a-large-file-row-by-row) reads values row by row from bytes, a `Blob` or a one-way stream such as `fs.createReadStream`.
 - Filter criteria and sort state, and the input and error messages of a data validation rule.
 - The streaming writer does not support `validations`, `conditionalFormats` or a sheet `state`.
 
 ## Why switch
 
-- **Size.** Writing a file with `ExcelWriter` adds 14.6 KB min+gzip to a browser bundle, against 272.1 KB for ExcelJS's default browser build, which is not tree-shakeable. Reading with `ExcelReader` adds 11.9 KB. See [Performance and size](../../performance/) for the method.
+- **Size.** Writing a file with `ExcelWriter` adds 16.0 KB min+gzip to a browser bundle, against 272.1 KB for ExcelJS's default browser build, which is not tree-shakeable. Reading with `ExcelReader` adds 14.0 KB. See [Performance and size](../../performance/) for the method.
 - **One runtime dependency**, `fflate`, against 9 declared by `exceljs@4.4.0`.
 - **Tree-shakeable ESM and CommonJS builds**, with types for every export.
 - **Signed releases.** Releases from 1.2.0 on are published to npm with provenance.

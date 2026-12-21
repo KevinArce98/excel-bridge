@@ -32,11 +32,11 @@ Pipe the chunks straight to disk, or collect them with `streamToBuffer` when you
 
 ## What a streaming sheet supports
 
-A `StreamingSheetInput` takes `name`, `rows`, `styles`, `freezePane`, `columnWidths`, `rowHeights`, `hiddenRows`, `hiddenColumns`, `rowOutlineLevels`, `columnOutlineLevels`, `view`, `pageSetup`, `mergeCells`, `autoFilter`, `hyperlinks` and `images`. Pass the final filter range, links and images up front: they are validated, and the range is written to the workbook part, before the first row. Build `view` with `sheetView()` and `pageSetup` with `pageSetup()`. `definedNames([...])` goes in the stream's options, as with `ExcelWriter`.
+A `StreamingSheetInput` takes `name`, `rows`, `styles`, `freezePane`, `columnWidths`, `rowHeights`, `hiddenRows`, `hiddenColumns`, `rowOutlineLevels`, `columnOutlineLevels`, `view`, `pageSetup`, `protection`, `mergeCells`, `autoFilter`, `hyperlinks` and `images`. Rows can hold rich text. Pass the final filter range, links and images up front: they are validated, and the range is written to the workbook part, before the first row. Build `view` with `sheetView()`, `pageSetup` with `pageSetup()` and `protection` with `sheetProtection()`. `definedNames([...])` and `protection: workbookProtection(...)` go in the stream's options, as with `ExcelWriter`.
 
 `autoWidth: true` sizes the columns from the first `autoWidthRows` rows (1,000 by default), which the stream holds in memory before it writes them. Explicit `columnWidths` win.
 
-It does not support `validations`, `conditionalFormats`, `sharedStrings` or a sheet `state`. Use `ExcelWriter` or `Workbook` when you need those.
+It does not support `validations`, `conditionalFormats`, `notes`, `tables`, `sharedStrings`, `transform` or a sheet `state`. Use `ExcelWriter` or `Workbook` when you need those.
 
 To stream a list of objects with a header row, see [Rows as objects](../objects/).
 

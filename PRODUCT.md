@@ -20,7 +20,7 @@ Developers choosing an `.xlsx` read/write library for TypeScript/JavaScript that
 
 ## Positioning
 
-One tree-shakeable package: import a class and a bundler ships only that part. One runtime dependency (`fflate` for zip; the reader has its own small XML tokenizer), ESM **and** CJS, TypeScript-first, synchronous. One API spans browser and Node; reading and writing buffers is synchronous, while reading a `File` and streaming are async. Read **and** write — cell styles, formulas, dates, merged cells, freeze panes, conditional formatting, data validation, autofilters, hyperlinks, hidden sheets, multi-sheet — plus a streaming writer for very large exports and a `Workbook` load/edit/save API for files the library can model. The defensible claim is the combination, stated with its limits: SheetJS gates styling/conditional-formatting/streaming behind its Pro edition; ExcelJS carries a large CJS-first runtime; newer libraries such as hucre cover more features at 3x the writer size. It is not the smallest on every row and does not do images, charts, comments, tables, diagonal borders or file-preserving edits.
+One tree-shakeable package: import a class and a bundler ships only that part. One runtime dependency (`fflate` for zip; the reader has its own small XML tokenizer), ESM **and** CJS, TypeScript-first, synchronous. One API spans browser and Node; reading and writing buffers is synchronous, while reading a `File` and streaming are async. Read **and** write — cell styles, formulas, dates, merged cells, freeze panes, conditional formatting, data validation, autofilters, hyperlinks, hidden sheets, multi-sheet — plus a streaming writer for very large exports and a `Workbook` load/edit/save API for files the library can model. The defensible claim is the combination, stated with its limits: SheetJS gates styling/conditional-formatting/streaming behind its Pro edition; ExcelJS carries a large CJS-first runtime; newer libraries such as hucre cover more features at 3x the writer size. It is not the smallest on every row and does not create charts, pivot tables or threaded comments; `Workbook` edits drop what it does not model, while templates keep every part they do not touch.
 
 ## Operating Context
 
@@ -38,6 +38,10 @@ Confirmed capabilities (published 2.0.0):
 - Data validation builders: `list`, `wholeNumber`, `decimal`, `textLength`, `dateBetween`; the types `time` and `custom` are written from plain objects. Rules are read back in full and kept by a `Workbook` round trip.
 - AutoFilter (`options.autoFilter`) and hyperlinks (`hyperlinks` array, `hyperlink.url` / `email` / `internal` builders; `http`, `https`, `mailto` and in-workbook locations) — written by both writers, read back, and kept by a `Workbook` round trip.
 - Streaming writer: `createExcelWorkbookStream` / `streamToBuffer` for million-row exports from sync/async iterables.
+- Opt-in writer helpers (unreleased, on `develop`): `note()`, `table()`, `sheetProtection()`, `workbookProtection()`, rich text cells, diagonal borders, strike/rotation/indent/shrink/locked/hidden styles, data bars and icon sets, and a `transform` hook on `ExcelWriterOptions`.
+- Reading (unreleased, on `develop`): `parseXls` for Excel 97-2003 `.xls`, opt-in `readImages()`, `readNotes()`, `readTables()` and `readProtection()`, theme and indexed colours resolved to RGB, and `streamSheetRows` from a one-way `ReadableStream` or `AsyncIterable`.
+- Editing (unreleased, on `develop`): `Workbook` insert/delete/duplicate rows and columns; `fillTemplate` with `insertRows` and `patchWorkbook` with `duplicateRow` edits.
+- Data-grid adapters (unreleased, on `develop`): `tanStackTableToSheet`, `agGridToSheet`, `muiDataGridToSheet`.
 - Shared strings opt-in (ExcelWriter only); coordinate + date helper utilities; hidden and very hidden sheets (`state`).
 - Input checks that throw: sheet names (Excel's rules), hex colours, border line styles, finite numbers, valid dates, error values, `{ formula: '' }`, row heights (above 0, at most 409.5) and row and column indexes.
 
@@ -47,8 +51,8 @@ Constraints:
 - `{ formula }` without `result` is written without a cached value; the workbook asks Excel to recalculate on open (`fullCalcOnLoad`). Pass `result` to store one.
 - Node engines `^20.19.0 || ^22.13.0 || >=24`; browsers need ES2022 + `File`/`Blob`; full Excel compatibility targets Excel 2016+.
 - The streaming writer does not support `autoWidth`, `validations`, `conditionalFormats`, `sharedStrings` or sheet `state`.
-- Strings are always text, so user data cannot become a formula; no diagonal borders, no sheet defaults (default row height and column width, outline levels); theme and indexed border colours read as black.
-- `Workbook` rebuilds the file from its model: images, charts, comments, tables, defined names, print setup, themes and macros of a loaded file are dropped.
+- Strings are always text, so user data cannot become a formula; no sheet defaults (default row height and column width).
+- `Workbook` rebuilds the file from its model: charts, threaded comments, pivot tables, themes and macros of a loaded file are dropped (images anchored to cells, notes, tables, protection, defined names and print setup are kept on `develop`).
 - The reader holds the whole file in memory, rejects out-of-grid references, and refuses files over configurable limits (`maxCells` 5,000,000, `maxPartBytes` 256 MiB, `maxTotalBytes` 512 MiB, `maxSheets` 1,000 by default); it is not hardened for untrusted files beyond that. 1904 dates, ISO date cells, `_x000D_` escapes and split panes are read. Known read gap: a shared-formula follower reads as its cached value without a formula.
 
 ## Brand Commitments

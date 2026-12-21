@@ -33,7 +33,7 @@ try {
 | `INVALID_INPUT` | You passed a value the library rejects: a `NaN` cell, a bad sheet name, a bad colour, a row beyond the grid. Fix the call or the data. | 500 if your code built the value, 422 if a user supplied it |
 | `INVALID_FILE` | The bytes are not what was asked for: not a zip, no workbook part, XML that does not parse, a cell outside Excel's grid, or a column you required that the sheet lacks. | 400 or 422 |
 | `LIMIT_EXCEEDED` | A reader limit was hit, a default one included. `error.limit` names it. | 413 |
-| `UNSUPPORTED` | The environment lacks what the call needs, for example `downloadXlsx` without a `document`. | 500 |
+| `UNSUPPORTED` | The environment lacks what the call needs, for example `downloadXlsx` without a `document`, or the file uses a format the library does not read, such as an Excel 5.0/95 or password-protected `.xls`. | 500, or 415 for a file |
 
 Excel's own format limits are `INVALID_INPUT` when you write, for example a row past 1,048,576 or text over 32,767 characters in a cell. When you read, a row or column outside the grid is `INVALID_FILE`. The reader does not check the length of cell text, so `Workbook` throws `INVALID_INPUT` when it saves such a cell. They are not `LIMIT_EXCEEDED`, which is for the reader limits below, so a server that answers 413 for `LIMIT_EXCEEDED` does not answer 413 for a corrupt file.
 

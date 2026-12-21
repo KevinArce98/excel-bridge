@@ -8,7 +8,12 @@ order: 1
 
 # Getting started
 
-Write a styled spreadsheet and read it back, in the browser or Node.js, from one small package. Import a class and your bundler ships only that part: the writer adds 14.6 KB min+gzip.
+<!-- channel:prerelease -->
+> [!NOTE]
+> **You are reading the docs of the 2.3 release candidate.** Install the pre-release with `npm install excel-bridge@next`. A plain `npm install excel-bridge` still installs the stable 2.2. 2.3 has no breaking changes.
+<!-- /channel:prerelease -->
+
+Write a styled spreadsheet and read it back, in the browser or Node.js, from one small package. Import a class and your bundler ships only that part: the writer adds 16.0 KB min+gzip.
 
 ## Install
 
@@ -89,7 +94,7 @@ fs.writeFileSync('people.xlsx', workbook.toBuffer());
 ```
 
 > [!LIMIT]
-> `Workbook` rebuilds the file from what it models, so images, charts and comments of a loaded file are dropped. See [Edit a workbook](../guide/workbook/).
+> `Workbook` rebuilds the file from what it models, so charts and pivot tables of a loaded file are dropped. It keeps pictures anchored to cells, notes and Excel tables. See [Edit a workbook](../guide/workbook/).
 
 ## Where to go next
 

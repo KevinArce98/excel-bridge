@@ -78,6 +78,17 @@ describe('excel-bridge in a real browser', () => {
     );
   });
 
+  it('streams the rows of a File read as a one-way ReadableStream', async () => {
+    const file = new File([writeReport() as BlobPart], 'report.xlsx', { type: XLSX_CONTENT_TYPE });
+    const rows: StreamedRow[] = [];
+    for await (const row of streamSheetRows(file.stream())) rows.push(row);
+    expect(rows).toEqual(
+      parseExcel(writeReport())
+        .sheets[0].data.map((cells, index) => ({ index, cells }))
+        .filter(row => row.cells !== undefined)
+    );
+  });
+
   it('round trips a Workbook through a Blob', async () => {
     const workbook = Workbook.fromBuffer(writeReport());
     workbook.setCellValue('Stock', 1, 1, 5);

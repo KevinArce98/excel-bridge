@@ -7,8 +7,9 @@ import {
   validateRowIndex,
 } from '../core/date-utils';
 import { shiftFormula } from './shared-formulas';
-import type { ParsedCell, ParsedRow } from './index';
+import type { ParsedCell, ParsedRow, ParsedStringCell } from './index';
 import type { XmlTree } from './xml';
+import type { RichTextRun } from '../core/types';
 
 export interface SharedFormulaMaster {
   formula: string;
@@ -40,6 +41,58 @@ export const decodeEscapes = (text: string): string =>
   text.includes('_x')
     ? text.replace(CHARACTER_ESCAPE, (_, code: string) => String.fromCharCode(parseInt(code, 16)))
     : text;
+
+export interface RichString {
+  text: string;
+  richText: RichTextRun[];
+}
+
+export type SharedString = string | RichString;
+
+const DISABLED_TOGGLE_VALUES = new Set(['0', 'false', 'none']);
+
+export const isToggleOn = (element: unknown): boolean => {
+  if (element === undefined || element === null) return false;
+  const value = typeof element === 'object' ? (element as XmlTree).val : undefined;
+  return value === undefined || !DISABLED_TOGGLE_VALUES.has(String(value));
+};
+
+export const argbToHex = (argb: string): string => `#${argb.length === 8 ? argb.slice(2) : argb}`;
+
+const runOf = (run: XmlTree | undefined): RichTextRun => {
+  const parsed: RichTextRun = { text: decodeEscapes(extractText(run?.t)) };
+  const properties = run?.rPr;
+  if (!properties || typeof properties !== 'object') return parsed;
+  if (isToggleOn(properties.b)) parsed.bold = true;
+  if (isToggleOn(properties.i)) parsed.italic = true;
+  if (isToggleOn(properties.u)) parsed.underline = true;
+  if (isToggleOn(properties.strike)) parsed.strike = true;
+  if (properties.color?.rgb !== undefined) parsed.color = argbToHex(String(properties.color.rgb));
+  const size = Number(properties.sz?.val);
+  if (size > 0) parsed.fontSize = size;
+  if (properties.rFont?.val !== undefined) parsed.fontName = String(properties.rFont.val);
+  return parsed;
+};
+
+export const sharedStringOf = (item: XmlTree | string | undefined): SharedString => {
+  const text = extractStringItem(item);
+  return typeof item === 'object' && item.t === undefined && item.r !== undefined
+    ? { text, richText: toArray(item.r).map(runOf) }
+    : text;
+};
+
+const stringCell = (
+  base: Pick<ParsedStringCell, 'coordinate' | 'rowIndex' | 'columnIndex'>,
+  shared: SharedString
+): ParsedStringCell =>
+  typeof shared === 'string'
+    ? { ...base, type: 'string', value: shared }
+    : {
+        ...base,
+        type: 'string',
+        value: shared.text,
+        richText: shared.richText.map(run => ({ ...run })),
+      };
 
 export const extractStringItem = (item: any): string => {
   if (item == null) return '';
@@ -109,7 +162,7 @@ export const parseCell = (
   cell: any,
   rowIndex: number,
   previousColumn: number,
-  sharedStrings: string[],
+  sharedStrings: SharedString[],
   dates: DateContext,
   sharedFormulas: Map<string, SharedFormulaMaster>
 ): ParsedCell => {
@@ -126,7 +179,7 @@ export const parseCell = (
   const base = { coordinate, rowIndex, columnIndex };
 
   if (cell.t === 'inlineStr' || (cell.t === undefined && cell.is !== undefined)) {
-    return withFormula({ ...base, type: 'string', value: extractStringItem(cell.is) }, formula);
+    return withFormula(stringCell(base, sharedStringOf(cell.is)), formula);
   }
 
   const raw = cell.v === undefined ? undefined : extractText(cell.v);
@@ -136,10 +189,7 @@ export const parseCell = (
 
   if (cell.t === 'b') return withFormula({ ...base, type: 'boolean', value: raw === '1' }, formula);
   if (cell.t === 's') {
-    return withFormula(
-      { ...base, type: 'string', value: sharedStrings[parseInt(raw, 10)] ?? '' },
-      formula
-    );
+    return withFormula(stringCell(base, sharedStrings[parseInt(raw, 10)] ?? ''), formula);
   }
   if (cell.t === 'str') {
     return withFormula({ ...base, type: 'string', value: decodeEscapes(raw) }, formula);

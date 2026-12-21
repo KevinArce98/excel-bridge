@@ -32,11 +32,11 @@ Envía los fragmentos directamente al disco, o recógelos con `streamToBuffer` c
 
 ## Qué admite una hoja de streaming
 
-Un `StreamingSheetInput` acepta `name`, `rows`, `styles`, `freezePane`, `columnWidths`, `rowHeights`, `hiddenRows`, `hiddenColumns`, `rowOutlineLevels`, `columnOutlineLevels`, `view`, `pageSetup`, `mergeCells`, `autoFilter`, `hyperlinks` e `images`. Pasa desde el principio el rango final del filtro, los vínculos y las imágenes: se validan, y el rango se escribe en la parte del libro, antes de la primera fila. Crea `view` con `sheetView()` y `pageSetup` con `pageSetup()`. `definedNames([...])` va en las opciones del stream, como con `ExcelWriter`.
+Un `StreamingSheetInput` acepta `name`, `rows`, `styles`, `freezePane`, `columnWidths`, `rowHeights`, `hiddenRows`, `hiddenColumns`, `rowOutlineLevels`, `columnOutlineLevels`, `view`, `pageSetup`, `protection`, `mergeCells`, `autoFilter`, `hyperlinks` e `images`. Las filas pueden contener texto enriquecido. Pasa desde el principio el rango final del filtro, los vínculos y las imágenes: se validan, y el rango se escribe en la parte del libro, antes de la primera fila. Crea `view` con `sheetView()`, `pageSetup` con `pageSetup()` y `protection` con `sheetProtection()`. `definedNames([...])` y `protection: workbookProtection(...)` van en las opciones del stream, como con `ExcelWriter`.
 
 `autoWidth: true` calcula los anchos de columna a partir de las primeras `autoWidthRows` filas (1,000 por defecto), que el stream guarda en memoria antes de escribirlas. Los `columnWidths` explícitos prevalecen.
 
-No admite `validations`, `conditionalFormats`, `sharedStrings` ni un `state` de hoja. Usa `ExcelWriter` o `Workbook` cuando los necesites.
+No admite `validations`, `conditionalFormats`, `notes`, `tables`, `sharedStrings`, `transform` ni un `state` de hoja. Usa `ExcelWriter` o `Workbook` cuando los necesites.
 
 Para enviar por streaming una lista de objetos con una fila de encabezado, consulta [Filas como objetos](../objects/).
 

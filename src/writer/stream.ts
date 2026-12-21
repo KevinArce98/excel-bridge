@@ -13,20 +13,24 @@ import {
   generateMergeCellsXml,
   generateAutoFilterXml,
   generateHyperlinksXml,
-  generateHyperlinkRelsXml,
-  generateDrawingXml,
-  drawingRelationshipIdFor,
+  generateSheetRelationships,
   generateWorksheetStart,
   generateWorksheetEnd,
   sheetRelsPath,
   filterDatabaseNames,
 } from '../core/xml-templates';
 import { calculateColumnWidths, generateColsXml } from '../core/column-width';
-import { imageContentTypes, prepareDrawings } from '../core/drawings';
+import { attachmentContentTypes, newPackageCounters, prepareAttachments } from '../core/drawings';
 import type { SheetImage } from '../core/drawings';
 import { generateSheetFormatPrXml } from '../core/sheet-setup';
 import { checkPart, printDefinedNames, sheetPrXml } from '../core/parts';
-import type { DefinedNamesPart, PageSetupPart, SheetViewPart } from '../core/parts';
+import type {
+  DefinedNamesPart,
+  PageSetupPart,
+  SheetProtectionPart,
+  SheetViewPart,
+  WorkbookProtectionPart,
+} from '../core/parts';
 import { validateSheetNames } from '../core/sheet-name';
 import { prepareLayout } from '../core/sheet-layout';
 import { prepareHyperlinks, withHyperlinkStyles } from '../core/hyperlinks';
@@ -46,6 +50,7 @@ export interface StreamingSheetInput extends SheetLayout {
   images?: SheetImage[];
   view?: SheetViewPart;
   pageSetup?: PageSetupPart;
+  protection?: SheetProtectionPart;
   autoWidth?: boolean;
   autoWidthRows?: number;
 }
@@ -115,6 +120,9 @@ export async function* createExcelWorkbookStream(
   const layouts = sheets.map(prepareLayout);
   const views = sheets.map(sheet => checkPart<SheetViewPart>(sheet.view, 'sheetView'));
   const pages = sheets.map(sheet => checkPart<PageSetupPart>(sheet.pageSetup, 'pageSetup'));
+  const protections = sheets.map(
+    sheet => checkPart<SheetProtectionPart>(sheet.protection, 'sheetProtection')?.xml ?? ''
+  );
   const definedNames = [
     ...filterDatabaseNames(
       sheetNames,
@@ -144,13 +152,14 @@ export async function* createExcelWorkbookStream(
     entry.push(strToU8(content), true);
   };
 
-  const drawings = prepareDrawings(sheets.map(sheet => sheet.images));
+  const counters = newPackageCounters();
+  const attachments = sheets.map(sheet => prepareAttachments(counters, { images: sheet.images }));
   addStaticEntry(
     '[Content_Types].xml',
-    generateContentTypesXml(sheets.length, false, imageContentTypes(drawings))
+    generateContentTypesXml(sheets.length, false, attachmentContentTypes(attachments))
   );
-  for (const drawing of drawings) {
-    for (const [path, content] of drawing?.parts ?? []) {
+  for (const attachment of attachments.flat()) {
+    for (const [path, content] of attachment.parts) {
       if (typeof content === 'string') {
         addStaticEntry(path, content);
       } else {
@@ -162,7 +171,15 @@ export async function* createExcelWorkbookStream(
   }
   addStaticEntry('_rels/.rels', generateRootRelsXml());
   addStaticEntry('xl/_rels/workbook.xml.rels', generateWorkbookRelsXml(sheets.length, false));
-  addStaticEntry('xl/workbook.xml', generateWorkbookXml(sheetNames, definedNames));
+  addStaticEntry(
+    'xl/workbook.xml',
+    generateWorkbookXml(
+      sheetNames,
+      definedNames,
+      [],
+      checkPart<WorkbookProtectionPart>(options.protection, 'workbookProtection')?.xml
+    )
+  );
   yield* drain();
 
   for (let sheetIndex = 0; sheetIndex < sheets.length; sheetIndex++) {
@@ -170,6 +187,7 @@ export async function* createExcelWorkbookStream(
     const links = sheetLinks[sheetIndex];
     const layout = layouts[sheetIndex];
     const styles = withHyperlinkStyles(sheet.styles, links);
+    const relationships = generateSheetRelationships(links, attachments[sheetIndex]);
     const entry = new ZipDeflate(`xl/worksheets/sheet${sheetIndex + 1}.xml`, { level: 6 });
     zip.add(entry);
 
@@ -187,7 +205,7 @@ export async function* createExcelWorkbookStream(
       links,
       {
         sheetPr: sheetPrXml(views[sheetIndex], pages[sheetIndex]),
-        usesRelationships: drawings[sheetIndex] !== undefined,
+        usesRelationships: attachments[sheetIndex].length > 0,
         sheetFormatPr: generateSheetFormatPrXml(sheet.rowOutlineLevels, sheet.columnOutlineLevels),
       }
     );
@@ -230,20 +248,18 @@ export async function* createExcelWorkbookStream(
     }
 
     const worksheetEnd = generateWorksheetEnd(
-      generateAutoFilterXml(sheet.autoFilter),
+      protections[sheetIndex] + generateAutoFilterXml(sheet.autoFilter),
       generateMergeCellsXml(sheet.mergeCells),
       '',
       '',
       generateHyperlinksXml(links),
       pageXml,
-      generateDrawingXml(drawings[sheetIndex] && drawingRelationshipIdFor(links))
+      relationships.xml
     );
     entry.push(strToU8(worksheetEnd), true);
 
-    const drawing = drawings[sheetIndex];
-    const rels = generateHyperlinkRelsXml(links, drawing?.relationship);
-    if (rels) {
-      addStaticEntry(sheetRelsPath(sheetIndex + 1), rels);
+    if (relationships.rels) {
+      addStaticEntry(sheetRelsPath(sheetIndex + 1), relationships.rels);
     }
     yield* drain();
   }

@@ -1,5 +1,5 @@
 import { invalidInput } from './errors';
-import { escapeXml, escapeXmlAttr } from './xml-escape';
+import { escapeCellText, escapeXml, escapeXmlAttr } from './xml-escape';
 import { XML_NS } from './constants';
 import { StyleManager, normalizeColor } from './style-manager';
 import {
@@ -12,27 +12,40 @@ import {
 import { calculateColumnWidths, generateColsXml } from './column-width';
 import { rowIndexes } from './rows';
 import { prepareLayout } from './sheet-layout';
-import { isExcelErrorValue, splitCell } from './cells';
+import { isExcelErrorValue, isRichText, splitCell } from './cells';
 import { indexToColumnLetter, parseRange, formatRange, quoteSheetName } from './cell-ref';
 import type { CellRange } from './cell-ref';
 import { normalizeSqref } from './sqref';
-import { RULE_OPERATORS, VALIDATION_TYPES, checkName } from './rule-names';
+import {
+  ICON_SET,
+  RULE_OPERATORS,
+  THRESHOLD_TYPE,
+  VALIDATION_TYPES,
+  checkName,
+} from './rule-names';
 import { PreparedHyperlink, withHyperlinkStyles } from './hyperlinks';
+import type { PreparedAttachment } from './drawings';
 import {
   AutoFilter,
   CellValue,
   CellValidation,
   CellStyle,
+  ColorScaleConditionalFormat,
   ConditionalFormat,
+  ConditionalFormatThreshold,
+  DataBarConditionalFormat,
+  IconSetConditionalFormat,
   ConditionalFormatValue,
   FormulaResult,
   Hyperlink,
+  RichTextCell,
+  RichTextRun,
   SheetLayout,
   SheetState,
 } from './types';
-import { generateSheetFormatPrXml } from './sheet-setup';
+import { checkNumber, generateSheetFormatPrXml } from './sheet-setup';
 import { checkPart, sheetPrXml } from './parts';
-import type { PageSetupPart, SheetViewPart } from './parts';
+import type { PageSetupPart, SheetProtectionPart, SheetViewPart } from './parts';
 
 export type { CellValidation, CellStyle } from './types';
 
@@ -40,16 +53,14 @@ export interface SheetGenerationOptions extends SheetLayout {
   autoWidth?: boolean;
   mergeCells?: string[];
   conditionalFormats?: ConditionalFormat[];
-  sharedStrings?: Map<string, number>;
+  sharedStrings?: Map<unknown, number>;
   autoFilter?: AutoFilter;
   hyperlinks?: Hyperlink[];
   view?: SheetViewPart;
   pageSetup?: PageSetupPart;
-  drawingRelationshipId?: string;
+  protection?: SheetProtectionPart;
+  attachmentXml?: string;
 }
-
-export const generateDrawingXml = (relationshipId?: string): string =>
-  relationshipId ? `\n  <drawing r:id="${relationshipId}"/>` : '';
 
 export interface DefinedName {
   name: string;
@@ -64,6 +75,48 @@ const cfFormulaValue = (value: ConditionalFormatValue): string => {
   return escapeXml(value.formula);
 };
 
+const DEFAULT_DATA_BAR_COLOR = '638EC6';
+
+const thresholdXml = (threshold: ConditionalFormatThreshold, range: string): string => {
+  const { type, value } = threshold ?? ({} as Partial<ConditionalFormatThreshold>);
+  if (!THRESHOLD_TYPE.test(String(type))) {
+    throw invalidInput(`Unknown threshold type "${type}" at ${range}`);
+  }
+  if (type === 'min' || type === 'max') return `<cfvo type="${type}"/>`;
+  const valid =
+    typeof value === 'number' ? Number.isFinite(value) : typeof value === 'string' && value !== '';
+  if (!valid) throw invalidInput(`Threshold "${type}" at ${range} needs a number or a formula`);
+  return `<cfvo type="${type}" val="${escapeXmlAttr(String(value).replace(/^=/, ''))}"/>`;
+};
+
+const showValueAttribute = (showValue?: boolean): string =>
+  showValue === false ? ' showValue="0"' : '';
+
+const ruleBodyXml = (
+  cf: ColorScaleConditionalFormat | DataBarConditionalFormat | IconSetConditionalFormat
+): string => {
+  if (cf.type === 'dataBar') {
+    return `<dataBar${showValueAttribute(cf.showValue)}>${thresholdXml(cf.min ?? { type: 'min' }, cf.range)}${thresholdXml(cf.max ?? { type: 'max' }, cf.range)}<color rgb="${normalizeColor(cf.color ?? DEFAULT_DATA_BAR_COLOR)}"/></dataBar>`;
+  }
+  if (cf.type === 'iconSet') {
+    if (!ICON_SET.test(cf.iconSet)) {
+      throw invalidInput(`Unknown icon set "${cf.iconSet}" at ${cf.range}`);
+    }
+    const count = Number(cf.iconSet[0]);
+    const thresholds =
+      cf.thresholds ??
+      Array.from({ length: count }, (_, index) => ({
+        type: 'percent' as const,
+        value: Math.round((index * 100) / count),
+      }));
+    if (thresholds.length !== count) {
+      throw invalidInput(`Icon set ${cf.iconSet} at ${cf.range} needs ${count} thresholds`);
+    }
+    return `<iconSet iconSet="${cf.iconSet}"${cf.reverse ? ' reverse="1"' : ''}${showValueAttribute(cf.showValue)}>${thresholds.map(threshold => thresholdXml(threshold, cf.range)).join('')}</iconSet>`;
+  }
+  return `<colorScale>${cf.colors.length === 3 ? '<cfvo type="min"/><cfvo type="percentile" val="50"/><cfvo type="max"/>' : '<cfvo type="min"/><cfvo type="max"/>'}${cf.colors.map(c => `<color rgb="${escapeXmlAttr(normalizeColor(c))}"/>`).join('')}</colorScale>`;
+};
+
 const generateConditionalFormattingXml = (
   formats: ConditionalFormat[] = [],
   styleManager?: StyleManager
@@ -75,15 +128,8 @@ const generateConditionalFormattingXml = (
       const priority = index + 1;
       const sqref = normalizeSqref(cf.range);
 
-      if (cf.type === 'colorScale') {
-        const cfvos =
-          cf.colors.length === 3
-            ? '<cfvo type="min"/><cfvo type="percentile" val="50"/><cfvo type="max"/>'
-            : '<cfvo type="min"/><cfvo type="max"/>';
-        const colorsXml = cf.colors
-          .map(c => `<color rgb="${escapeXmlAttr(normalizeColor(c))}"/>`)
-          .join('');
-        return `\n  <conditionalFormatting sqref="${sqref}">\n    <cfRule type="colorScale" priority="${priority}">\n      <colorScale>${cfvos}${colorsXml}</colorScale>\n    </cfRule>\n  </conditionalFormatting>`;
+      if (cf.type === 'colorScale' || cf.type === 'dataBar' || cf.type === 'iconSet') {
+        return `\n  <conditionalFormatting sqref="${sqref}">\n    <cfRule type="${cf.type}" priority="${priority}">\n      ${ruleBodyXml(cf)}\n    </cfRule>\n  </conditionalFormatting>`;
       }
 
       const dxfId = styleManager ? styleManager.getDxfId(cf.style) : 0;
@@ -105,12 +151,45 @@ const generateConditionalFormattingXml = (
     .join('');
 };
 
+const runPropertiesXml = (run: RichTextRun): string => {
+  const properties =
+    (run.bold ? '<b/>' : '') +
+    (run.italic ? '<i/>' : '') +
+    (run.strike ? '<strike/>' : '') +
+    (run.underline ? '<u/>' : '') +
+    (run.fontSize === undefined
+      ? ''
+      : `<sz val="${checkNumber('Font size', run.fontSize, 1, 409, false)}"/>`) +
+    (run.color ? `<color rgb="${normalizeColor(run.color)}"/>` : '') +
+    (run.fontName ? `<rFont val="${escapeXmlAttr(run.fontName)}"/>` : '');
+  return properties && `<rPr>${properties}</rPr>`;
+};
+
+const preserveSpace = (text: string): string =>
+  text !== text.trim() ? ' xml:space="preserve"' : '';
+
+export const richTextXml = (runs: RichTextRun[], ref: string): string => {
+  if (!Array.isArray(runs) || runs.length === 0) {
+    throw invalidInput(`Cell ${ref} needs at least one richText run`);
+  }
+  const xml = runs
+    .map(run => {
+      if (typeof run?.text !== 'string') {
+        throw invalidInput(`Each richText run in cell ${ref} needs text`);
+      }
+      return `<r>${runPropertiesXml(run)}<t${preserveSpace(run.text)}>${escapeCellText(run.text)}</t></r>`;
+    })
+    .join('');
+  validateCellValue(runs.map(run => run.text).join(''));
+  return xml;
+};
+
 const valueCellXml = (
   open: string,
   formulaXml: string,
-  value: FormulaResult | null | undefined,
+  value: FormulaResult | RichTextCell | null | undefined,
   ref: string,
-  sharedStrings?: Map<string, number>
+  sharedStrings?: Map<unknown, number>
 ): string => {
   if (value === null || value === undefined) {
     return formulaXml ? `${open}>${formulaXml}</c>` : `${open}/>`;
@@ -142,7 +221,14 @@ const valueCellXml = (
       }
       return `${open} t="e">${formulaXml}<v>${value.error}</v></c>`;
     }
-    if ('formula' in value || 'text' in value) {
+    if (isRichText(value) && !formulaXml) {
+      const runsXml = richTextXml(value.richText, ref);
+      const index = sharedStrings?.get(value);
+      return index === undefined
+        ? `${open} t="inlineStr"><is>${runsXml}</is></c>`
+        : `${open} t="s"><v>${index}</v></c>`;
+    }
+    if ('formula' in value || 'text' in value || 'richText' in value) {
       throw invalidInput(`Cell ${ref} needs a string formula or text`);
     }
   }
@@ -159,8 +245,7 @@ const valueCellXml = (
     return `${open} t="s"><v>${index}</v></c>`;
   }
 
-  const space = stringValue !== stringValue.trim() ? ' xml:space="preserve"' : '';
-  return `${open} t="inlineStr"><is><t${space}>${escapeCellText(stringValue)}</t></is></c>`;
+  return `${open} t="inlineStr"><is><t${preserveSpace(stringValue)}>${escapeCellText(stringValue)}</t></is></c>`;
 };
 
 export const generateRowXml = (
@@ -168,7 +253,7 @@ export const generateRowXml = (
   rowIndex: number,
   styles: Record<string, CellStyle> = {},
   styleManager?: StyleManager,
-  sharedStrings?: Map<string, number>,
+  sharedStrings?: Map<unknown, number>,
   attributes: string = ''
 ): string => {
   validateRowIndex(rowIndex);
@@ -281,30 +366,37 @@ export const generateHyperlinksXml = (links: PreparedHyperlink[]): string => {
   return `\n  <hyperlinks>${items}\n  </hyperlinks>`;
 };
 
-export const drawingRelationshipIdFor = (links: PreparedHyperlink[]): string =>
-  `rId${links.filter(link => link.rId !== undefined).length + 1}`;
-
-export const generateHyperlinkRelsXml = (
+export const generateSheetRelationships = (
   links: PreparedHyperlink[],
-  drawing?: { target: string; type: string }
-): string => {
-  const relationships =
-    links
-      .map(link =>
-        link.rId !== undefined && link.target !== undefined
-          ? `\n  <Relationship Id="${link.rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${escapeXmlAttr(link.target)}" TargetMode="External"/>`
-          : ''
-      )
-      .join('') +
-    (drawing
-      ? `\n  <Relationship Id="${drawingRelationshipIdFor(links)}" Type="${drawing.type}" Target="${drawing.target}"/>`
-      : '');
+  attachments: PreparedAttachment[] = []
+): { xml: string; rels: string } => {
+  let lastId = links.filter(link => link.rId !== undefined).length;
+  let relationships = links
+    .map(link =>
+      link.rId !== undefined && link.target !== undefined
+        ? `\n  <Relationship Id="${link.rId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="${escapeXmlAttr(link.target)}" TargetMode="External"/>`
+        : ''
+    )
+    .join('');
+  let xml = '';
+  for (const attachment of attachments) {
+    xml += attachment.sheetXml(
+      attachment.relationships.map(([type, target]) => {
+        const id = `rId${++lastId}`;
+        relationships += `\n  <Relationship Id="${id}" Type="${type}" Target="${target}"/>`;
+        return id;
+      })
+    );
+  }
 
-  if (!relationships) return '';
-
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+  return {
+    xml,
+    rels: relationships
+      ? `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="${XML_NS.main_rel}">${relationships}
-</Relationships>`;
+</Relationships>`
+      : '',
+  };
 };
 
 export const sheetRelsPath = (sheetNumber: number): string =>
@@ -381,6 +473,7 @@ export const generatePreparedSheetXml = (
   );
   const view = checkPart<SheetViewPart>(options.view, 'sheetView');
   const page = checkPart<PageSetupPart>(options.pageSetup, 'pageSetup');
+  const protection = checkPart<SheetProtectionPart>(options.protection, 'sheetProtection');
 
   return (
     generateWorksheetStart(
@@ -393,18 +486,18 @@ export const generatePreparedSheetXml = (
           options.rowOutlineLevels,
           options.columnOutlineLevels
         ),
-        usesRelationships: options.drawingRelationshipId !== undefined,
+        usesRelationships: !!options.attachmentXml,
       }
     ) +
     rowsXml +
     generateWorksheetEnd(
-      autoFilterXml,
+      (protection?.xml ?? '') + autoFilterXml,
       generateMergeCellsXml(options.mergeCells),
       generateConditionalFormattingXml(options.conditionalFormats, styleManager),
       generateDataValidationsXml(validations),
       generateHyperlinksXml(links),
       page?.pageXml,
-      generateDrawingXml(options.drawingRelationshipId)
+      options.attachmentXml
     )
   );
 };
@@ -447,16 +540,17 @@ export const generateDataValidationsXml = (validations: CellValidation[] = []): 
   return validationsXml;
 };
 
-export const generateSharedStringsXml = (strings: string[]) => {
+export const generateSharedStringsXml = (strings: Array<string | RichTextCell>) => {
   const uniqueStrings = [...new Set(strings)];
 
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <sst xmlns="${XML_NS.spreadsheetml}" count="${strings.length}" uniqueCount="${uniqueStrings.length}">
   ${uniqueStrings
-    .map(str => {
-      const space = str !== str.trim() ? ' xml:space="preserve"' : '';
-      return `<si><t${space}>${escapeCellText(str)}</t></si>`;
-    })
+    .map(item =>
+      typeof item === 'string'
+        ? `<si><t${preserveSpace(item)}>${escapeCellText(item)}</t></si>`
+        : `<si>${richTextXml(item.richText, 'shared string')}</si>`
+    )
     .join('')}
 </sst>`;
 };
@@ -539,7 +633,8 @@ const generateDefinedNamesXml = (definedNames: DefinedName[]): string => {
 export const generateWorkbookXml = (
   sheetNames: string[] = ['Sheet1'],
   definedNames: DefinedName[] = [],
-  sheetStates: SheetState[] = []
+  sheetStates: SheetState[] = [],
+  protectionXml = ''
 ) => {
   const sheetsXml = sheetNames
     .map((name, index) => {
@@ -558,7 +653,7 @@ export const generateWorkbookXml = (
   return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="${XML_NS.spreadsheetml}" xmlns:r="${XML_NS.relationships}">
   <fileVersion appName="xl" lastEdited="7" lowestEdited="7" rupBuild="16925"/>
-  <workbookPr defaultThemeVersion="166925"/>
+  <workbookPr defaultThemeVersion="166925"/>${protectionXml}
   <bookViews>
     <workbookView xWindow="0" yWindow="0" windowWidth="22260" windowHeight="12645"${activeTab}/>
   </bookViews>
@@ -621,8 +716,3 @@ export const generateRootRelsXml = () => {
   <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
 </Relationships>`;
 };
-
-const LITERAL_ESCAPE_PREFIX = /_(?=x[0-9A-Fa-f]{4}_)/g;
-
-const escapeCellText = (text: string): string =>
-  escapeXml(text).replace(LITERAL_ESCAPE_PREFIX, '_x005F_').replace(/\r/g, '_x000D_');

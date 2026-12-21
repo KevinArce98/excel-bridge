@@ -57,7 +57,7 @@ const parsePart = (path: string, xml: string): XmlTree => {
   }
 };
 
-const RELATIONSHIP =
+export const RELATIONSHIP =
   /<(?:[\w.-]+:)?Relationship\b[^>]*?(?:\/>|>[\s\S]*?<\/(?:[\w.-]+:)?Relationship>)/g;
 const OVERRIDE = /<(?:[\w.-]+:)?Override\b[^>]*?(?:\/>|>[\s\S]*?<\/(?:[\w.-]+:)?Override>)/g;
 
@@ -139,6 +139,10 @@ export class TemplatePackage {
     });
   }
 
+  paths(): string[] {
+    return Object.keys(this.entries);
+  }
+
   text(path: string): string | undefined {
     const bytes = this.entries[path];
     return bytes ? strFromU8(bytes) : undefined;
@@ -196,7 +200,7 @@ export class TemplatePackage {
     if (relsXml) {
       let removed = false;
       const kept = relsXml.replace(RELATIONSHIP, element => {
-        if (!/\/calcChain$/.test(attributeOf(element, 'Type') ?? '')) return element;
+        if (!(attributeOf(element, 'Type') ?? '').endsWith('/calcChain')) return element;
         calcChainPath = resolvePartPath('xl', attributeOf(element, 'Target') ?? '');
         removed = true;
         return '';
