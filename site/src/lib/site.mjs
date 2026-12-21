@@ -1,7 +1,7 @@
 export const SITE = 'https://excel-bridge.kevinarias.dev';
 export const REPO = 'https://github.com/KevinArce98/excel-bridge';
 export const NPM = 'https://www.npmjs.com/package/excel-bridge';
-export const LIVE_VERSION = '2.2.0';
+export const LIVE_VERSION = '3.0.0';
 export const SOCIAL_IMAGE =
   'https://raw.githubusercontent.com/KevinArce98/excel-bridge/main/assets/og-image.png';
 export const LANGUAGES = ['en', 'es'];
