@@ -2,21 +2,21 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png" />
-  <img src="assets/banner-light.png" alt="excel-bridge: read and write styled .xlsx in the browser and Node. The ExcelWriter import weighs 16.0 KB min+gzip." width="100%" />
+  <img src="assets/banner-light.png" alt="excel-bridge: read and write styled .xlsx in the browser and Node. The ExcelWriter import weighs 16.2 KB min+gzip." width="100%" />
 </picture>
 
 <br />
 
 **Read and write styled `.xlsx` files in the browser and Node.js, without shipping ExcelJS or SheetJS.**
 
-Import a class and your bundler ships only that part: the writer adds 16.0 KB min+gzip.
+Import a class and your bundler ships only that part: the writer adds 16.2 KB min+gzip.
 
 <br />
 
 [![Live demo](https://img.shields.io/badge/demo-live-22c55e?labelColor=16191c)](https://excel-bridge.kevinarias.dev/)
 [![npm version](https://img.shields.io/npm/v/excel-bridge?logo=npm&label=npm&color=22c55e)](https://www.npmjs.com/package/excel-bridge)
 [![npm downloads](https://img.shields.io/npm/dm/excel-bridge?label=downloads&color=22c55e)](https://www.npmjs.com/package/excel-bridge)
-[![ExcelWriter size](https://img.shields.io/badge/ExcelWriter-16.0%20KB%20min%2Bgzip-22c55e?labelColor=16191c)](https://excel-bridge.kevinarias.dev/performance/)
+[![ExcelWriter size](https://img.shields.io/badge/ExcelWriter-16.2%20KB%20min%2Bgzip-22c55e?labelColor=16191c)](https://excel-bridge.kevinarias.dev/performance/)
 [![CI](https://img.shields.io/github/actions/workflow/status/KevinArce98/excel-bridge/ci.yml?branch=main&label=CI&logo=github)](https://github.com/KevinArce98/excel-bridge/actions)
 [![types](https://img.shields.io/npm/types/excel-bridge?color=22c55e)](https://www.npmjs.com/package/excel-bridge)
 [![license](https://img.shields.io/npm/l/excel-bridge?color=22c55e)](./LICENSE)
@@ -26,9 +26,9 @@ Import a class and your bundler ships only that part: the writer adds 16.0 KB mi
 </div>
 
 <!-- channel:prerelease -->
-> **This is the 2.3 release candidate.** Install it with `npm install excel-bridge@next`. A plain `npm install excel-bridge` still installs the stable 2.2.
+> **This is the 3.0 release candidate.** Install it with `npm install excel-bridge@next`. A plain `npm install excel-bridge` still installs the stable 2.2.
 >
-> 2.3 has no breaking changes, but the reader returns more fields: see [Upgrading](./UPGRADING.md#from-22-to-23). What is new: [CHANGELOG](https://github.com/KevinArce98/excel-bridge/blob/next/CHANGELOG.md). The documentation website moves to 2.3 when 2.3.0 is released. Until then, read the pages in [site/content](https://github.com/KevinArce98/excel-bridge/tree/next/site/content/en).
+> 3.0 drops Node.js 20 and changes one error code, and the reader returns more fields: see [Upgrading](./UPGRADING.md#from-22-to-30). What is new: [CHANGELOG](https://github.com/KevinArce98/excel-bridge/blob/next/CHANGELOG.md). The documentation website moves to 3.0 when 3.0.0 is released. Until then, read the pages in [site/content](https://github.com/KevinArce98/excel-bridge/tree/next/site/content/en).
 >
 > Found a problem? [Open an issue](https://github.com/KevinArce98/excel-bridge/issues/new).
 <!-- /channel:prerelease -->
@@ -39,7 +39,7 @@ Import a class and your bundler ships only that part: the writer adds 16.0 KB mi
 
 ## Why excel-bridge
 
-- **Small and tree-shakeable.** `ExcelWriter` adds 16.0 KB and `ExcelReader` 14.0 KB min+gzip. Import only the class you need. ESM and CJS builds.
+- **Small and tree-shakeable.** `ExcelWriter` adds 16.2 KB and `ExcelReader` 14.2 KB min+gzip. Import only the class you need. ESM and CJS builds.
 - **Read and write.** Cell styles with per-side and diagonal borders, rich text, formulas with stored results, dates, merged cells, freeze panes, row heights, conditional formatting with data bars and icon sets, data validation, autofilters, hyperlinks, images, notes, Excel tables, sheet protection, hidden sheets and multi-sheet workbooks.
 - **Edit and fill templates.** Insert, delete and duplicate rows and columns with formulas, merges and ranges following along, and fill a styled template row once per item while the template keeps its charts, images and pivot tables.
 - **Read legacy `.xls`.** `parseXls` reads Excel 97-2003 files into the same typed workbook as `.xlsx`.

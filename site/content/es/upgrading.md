@@ -10,9 +10,19 @@ order: 4
 
 Notas sobre los cambios que pueden afectar al código escrito para una versión anterior. Las notas de la versión enumeran qué cambió; esta página dice qué hacer al respecto.
 
-## De 2.2 a 2.3
+## De 2.2 a 3.0
 
-La versión 2.3 añade funciones y lee más partes de un archivo. El código escrito para 2.2 sigue funcionando, pero el lector devuelve más datos, así que cambian las instantáneas de archivos leídos completos.
+La versión 3.0 deja de admitir Node.js 20, cambia un código de error, añade funciones y lee más partes de un archivo. Las versiones candidatas `2.3.0-rc.N` traían las mismas funciones; no hay versión 2.3.0. El código escrito para 2.2 sigue funcionando en Node.js 22.13 o posterior, pero el lector devuelve más datos, así que cambian las instantáneas de archivos leídos completos.
+
+### Node.js 20 ya no es compatible
+
+`engines` ahora es `^22.13.0 || >=24`. Node.js 20 llegó al final de su vida útil el 30 de abril de 2026, y la suite de pruebas ya no se ejecuta en él. Un gestor de paquetes con `engine-strict` se niega a instalar 3.0 en Node.js 20. Quédate en 2.2 hasta que puedas pasar a Node.js 22.13 o posterior.
+
+### Un tamaño de parte falsificado lanza `INVALID_FILE`
+
+Un encabezado ZIP que declara una parte mucho mayor de lo que caben en sus bytes comprimidos, como 2 GiB para unos cientos de bytes, ahora lanza un `ExcelBridgeError` con el código `INVALID_FILE`. 2.2 lanzaba `LIMIT_EXCEEDED` con `limit: 'maxPartBytes'`. La comprobación viene de fflate 0.8.4, que compara cada tamaño declarado con lo máximo que DEFLATE puede expandir los datos antes de descomprimir nada, así que ninguna de las dos versiones reserva memoria. Se aplica a todas las API que cargan el archivo completo: `ExcelReader`, `parseExcel`, `Workbook`, `fillTemplate` y `patchWorkbook`. `streamSheetRows` cuenta los bytes a medida que los descomprime y no cambia. Las instalaciones de 2.2 que resolvieron fflate 0.8.4 ya se comportan así.
+
+Un tamaño declarado que DEFLATE sí podría alcanzar pero que supera `maxPartBytes` sigue lanzando `LIMIT_EXCEEDED`. Si tratas `LIMIT_EXCEEDED` como señal de un archivo hostil, trata `INVALID_FILE` de la misma forma.
 
 ### Valores que devuelve el lector
 
@@ -31,15 +41,17 @@ La versión 2.3 añade funciones y lee más partes de un archivo. El código esc
 
 Tamaño del paquete, min+gzip, medido con la misma llamada a esbuild el 2026-12-21:
 
-| Entrada | 2.2 | 2.3 |
+| Entrada | 2.2 | 3.0 |
 | --- | ---: | ---: |
-| `createExcelWorkbookStream` | 14.3 KB | 15.1 KB |
-| `ExcelWriter` | 14.6 KB | 16.0 KB |
-| `ExcelReader` | 11.9 KB | 14.0 KB |
+| `createExcelWorkbookStream` | 14.3 KB | 15.4 KB |
+| `ExcelWriter` | 14.6 KB | 16.2 KB |
+| `ExcelReader` | 11.9 KB | 14.2 KB |
 | `streamSheetRows` | 8.9 KB | 10.9 KB |
-| `Workbook` | 27.2 KB | 41.1 KB |
-| `fillTemplate` | 14.2 KB | 19.3 KB |
-| Todo | 43.5 KB | 73.8 KB |
+| `Workbook` | 27.2 KB | 41.4 KB |
+| `fillTemplate` | 14.2 KB | 19.6 KB |
+| Todo | 43.5 KB | 74.2 KB |
+
+fflate 0.8.4 aporta entre 0.2 y 0.4 KB a cada entrada que comprime o descomprime.
 
 El escritor crece por los nuevos campos de estilo, el texto enriquecido, las barras de datos, los conjuntos de iconos y el hook `transform`. El lector crece porque vuelve a leer colores, texto enriquecido, los nuevos campos de estilo y las reglas nuevas; leer notas, tablas y protección es una importación aparte. `Workbook` es el que más crece, porque un viaje de ida y vuelta incluye el lector, el escritor y los helpers de imágenes, notas, tablas y protección. Las demás exportaciones nuevas no añaden nada si no las importas.
 

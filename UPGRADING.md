@@ -3,9 +3,19 @@
 Notes for changes that can affect code written against an earlier version. The release notes list
 what changed; this file says what to do about it.
 
-## From 2.2 to 2.3
+## From 2.2 to 3.0
 
-Version 2.3 adds features and reads more of a file. Code written for 2.2 keeps working, but the reader returns more, so snapshots of whole parsed files change.
+Version 3.0 drops Node.js 20, changes one error code, adds features and reads more of a file. The `2.3.0-rc.N` release candidates carried the same features; there is no 2.3.0 release. Code written for 2.2 keeps working on Node.js 22.13 or later, but the reader returns more, so snapshots of whole parsed files change.
+
+### Node.js 20 is no longer supported
+
+`engines` is now `^22.13.0 || >=24`. Node.js 20 reached its end of life on 30 April 2026, and the test suite no longer runs on it. A package manager with `engine-strict` refuses to install 3.0 on Node.js 20. Stay on 2.2 until you can move to Node.js 22.13 or later.
+
+### A forged part size throws `INVALID_FILE`
+
+A ZIP header that declares a part far larger than its compressed bytes can hold, such as 2 GiB for a few hundred bytes, now throws `ExcelBridgeError` with code `INVALID_FILE`. 2.2 threw `LIMIT_EXCEEDED` with `limit: 'maxPartBytes'`. The check comes from fflate 0.8.4, which compares each declared size with the most that DEFLATE can expand the data before it inflates anything, so nothing is allocated in either version. It applies to every API that loads the whole file: `ExcelReader`, `parseExcel`, `Workbook`, `fillTemplate` and `patchWorkbook`. `streamSheetRows` counts the bytes as it inflates them and is unchanged. Installs of 2.2 that resolved fflate 0.8.4 already behave this way.
+
+A declared size that DEFLATE could reach but that is over `maxPartBytes` still throws `LIMIT_EXCEEDED`. If you treat `LIMIT_EXCEEDED` as the sign of a hostile file, treat `INVALID_FILE` the same way.
 
 ### Values the reader returns
 
@@ -24,15 +34,17 @@ Version 2.3 adds features and reads more of a file. Code written for 2.2 keeps w
 
 Bundle size, min+gzip, measured with the same esbuild call on 2026-12-21:
 
-| Entry | 2.2 | 2.3 |
+| Entry | 2.2 | 3.0 |
 | --- | ---: | ---: |
-| `createExcelWorkbookStream` | 14.3 KB | 15.1 KB |
-| `ExcelWriter` | 14.6 KB | 16.0 KB |
-| `ExcelReader` | 11.9 KB | 14.0 KB |
+| `createExcelWorkbookStream` | 14.3 KB | 15.4 KB |
+| `ExcelWriter` | 14.6 KB | 16.2 KB |
+| `ExcelReader` | 11.9 KB | 14.2 KB |
 | `streamSheetRows` | 8.9 KB | 10.9 KB |
-| `Workbook` | 27.2 KB | 41.1 KB |
-| `fillTemplate` | 14.2 KB | 19.3 KB |
-| Everything | 43.5 KB | 73.8 KB |
+| `Workbook` | 27.2 KB | 41.4 KB |
+| `fillTemplate` | 14.2 KB | 19.6 KB |
+| Everything | 43.5 KB | 74.2 KB |
+
+fflate 0.8.4 accounts for 0.2 to 0.4 KB of each entry that zips or unzips.
 
 The writer grows with the new style fields, rich text, data bars, icon sets and the `transform` hook. The reader grows because it reads colours, rich text, the new style fields and the new rules back; reading notes, tables and protection is a separate import. `Workbook` grows most, because a round trip pulls in the reader, the writer and the helpers for images, notes, tables and protection. The other new exports add nothing unless you import them.
 

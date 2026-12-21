@@ -49,7 +49,7 @@ Constraints:
 
 - Inline strings by default (enable `sharedStrings: true` for smaller files with repeated text).
 - `{ formula }` without `result` is written without a cached value; the workbook asks Excel to recalculate on open (`fullCalcOnLoad`). Pass `result` to store one.
-- Node engines `^20.19.0 || ^22.13.0 || >=24`; browsers need ES2022 + `File`/`Blob`; full Excel compatibility targets Excel 2016+.
+- Node engines `^22.13.0 || >=24`; browsers need ES2022 + `File`/`Blob`; full Excel compatibility targets Excel 2016+.
 - The streaming writer does not support `autoWidth`, `validations`, `conditionalFormats`, `sharedStrings` or sheet `state`.
 - Strings are always text, so user data cannot become a formula; no sheet defaults (default row height and column width).
 - `Workbook` rebuilds the file from its model: charts, threaded comments, pivot tables, themes and macros of a loaded file are dropped (images anchored to cells, notes, tables, protection, defined names and print setup are kept on `develop`).

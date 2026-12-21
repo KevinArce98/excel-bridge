@@ -10,10 +10,10 @@ order: 1
 
 <!-- channel:prerelease -->
 > [!NOTE]
-> **Estás leyendo la documentación del release candidate de 2.3.** Instala la versión previa con `npm install excel-bridge@next`. Un `npm install excel-bridge` normal sigue instalando la 2.2 estable. 2.3 no tiene cambios incompatibles.
+> **Estás leyendo la documentación del release candidate de 3.0.** Instala la versión previa con `npm install excel-bridge@next`. Un `npm install excel-bridge` normal sigue instalando la 2.2 estable. 3.0 deja de admitir Node.js 20 y cambia un código de error: consulta [Actualización](../upgrading/).
 <!-- /channel:prerelease -->
 
-Escribe una hoja de cálculo con estilos y léela de vuelta, en el navegador o en Node.js, con un solo paquete pequeño. Importa una clase y tu empaquetador incluye solo esa parte: el escritor suma 16.0 KB min+gzip.
+Escribe una hoja de cálculo con estilos y léela de vuelta, en el navegador o en Node.js, con un solo paquete pequeño. Importa una clase y tu empaquetador incluye solo esa parte: el escritor suma 16.2 KB min+gzip.
 
 ## Instalación
 
@@ -33,7 +33,7 @@ yarn add excel-bridge
 bun add excel-bridge
 ```
 
-excel-bridge necesita Node.js 20.19, 22.13 o 24 y posteriores, o un navegador moderno. Está escrito en TypeScript e incluye compilaciones ESM y CommonJS con tipos.
+excel-bridge necesita Node.js 22.13 o 24 y posteriores, o un navegador moderno. Está escrito en TypeScript e incluye compilaciones ESM y CommonJS con tipos.
 
 ## Escribir un libro
 

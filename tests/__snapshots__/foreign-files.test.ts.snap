@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`'exceljs-report.xlsx' > matches the recorded parse of the file 1`] = `
+exports[`exceljs-report.xlsx > matches the recorded parse of the file 1`] = `
 {
   "metadata": {
     "creator": "excel-bridge fixtures",
@@ -175,7 +175,107 @@ exports[`'exceljs-report.xlsx' > matches the recorded parse of the file 1`] = `
 }
 `;
 
-exports[`'hucre-report.xlsx' > matches the recorded parse of the file 1`] = `
+exports[`exceljs-text.xlsx > matches the recorded parse of the file 1`] = `
+{
+  "metadata": {
+    "creator": "excel-bridge fixtures",
+    "subject": undefined,
+    "title": undefined,
+  },
+  "sheets": [
+    {
+      "data": [
+        [
+          {
+            "columnIndex": 0,
+            "coordinate": "A1",
+            "richText": [
+              {
+                "bold": true,
+                "text": "bold ",
+              },
+              {
+                "text": " plain",
+              },
+            ],
+            "rowIndex": 0,
+            "type": "string",
+            "value": "bold  plain",
+          },
+        ],
+        [
+          {
+            "columnIndex": 0,
+            "coordinate": "A2",
+            "rowIndex": 1,
+            "type": "string",
+            "value": "  padded on both sides  ",
+          },
+        ],
+        [
+          {
+            "columnIndex": 0,
+            "coordinate": "A3",
+            "rowIndex": 2,
+            "type": "string",
+            "value": "& < > " '",
+          },
+        ],
+        [
+          {
+            "columnIndex": 0,
+            "coordinate": "A4",
+            "rowIndex": 3,
+            "type": "string",
+            "value": "line one
+line two",
+          },
+        ],
+        [
+          {
+            "columnIndex": 0,
+            "coordinate": "A5",
+            "rowIndex": 4,
+            "type": "string",
+            "value": "😀 日本語 مرحبا",
+          },
+        ],
+        [
+          {
+            "columnIndex": 0,
+            "coordinate": "A6",
+            "rowIndex": 5,
+            "type": "string",
+            "value": "00123",
+          },
+        ],
+        [
+          {
+            "columnIndex": 0,
+            "coordinate": "A7",
+            "rowIndex": 6,
+            "type": "string",
+            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          },
+        ],
+        [
+          {
+            "columnIndex": 0,
+            "coordinate": "A8",
+            "rowIndex": 7,
+            "type": "string",
+            "value": "&#233; &amp;",
+          },
+        ],
+      ],
+      "name": "Text",
+      "validations": [],
+    },
+  ],
+}
+`;
+
+exports[`hucre-report.xlsx > matches the recorded parse of the file 1`] = `
 {
   "metadata": {
     "creator": undefined,
@@ -326,7 +426,7 @@ exports[`'hucre-report.xlsx' > matches the recorded parse of the file 1`] = `
 }
 `;
 
-exports[`'sheetjs-report.xlsx' > matches the recorded parse of the file 1`] = `
+exports[`sheetjs-report.xlsx > matches the recorded parse of the file 1`] = `
 {
   "metadata": {
     "creator": undefined,
@@ -455,106 +555,6 @@ exports[`'sheetjs-report.xlsx' > matches the recorded parse of the file 1`] = `
       ],
       "name": "Hidden",
       "state": "hidden",
-      "validations": [],
-    },
-  ],
-}
-`;
-
-exports[`exceljs-text.xlsx > matches the recorded parse of the file 1`] = `
-{
-  "metadata": {
-    "creator": "excel-bridge fixtures",
-    "subject": undefined,
-    "title": undefined,
-  },
-  "sheets": [
-    {
-      "data": [
-        [
-          {
-            "columnIndex": 0,
-            "coordinate": "A1",
-            "richText": [
-              {
-                "bold": true,
-                "text": "bold ",
-              },
-              {
-                "text": " plain",
-              },
-            ],
-            "rowIndex": 0,
-            "type": "string",
-            "value": "bold  plain",
-          },
-        ],
-        [
-          {
-            "columnIndex": 0,
-            "coordinate": "A2",
-            "rowIndex": 1,
-            "type": "string",
-            "value": "  padded on both sides  ",
-          },
-        ],
-        [
-          {
-            "columnIndex": 0,
-            "coordinate": "A3",
-            "rowIndex": 2,
-            "type": "string",
-            "value": "& < > " '",
-          },
-        ],
-        [
-          {
-            "columnIndex": 0,
-            "coordinate": "A4",
-            "rowIndex": 3,
-            "type": "string",
-            "value": "line one
-line two",
-          },
-        ],
-        [
-          {
-            "columnIndex": 0,
-            "coordinate": "A5",
-            "rowIndex": 4,
-            "type": "string",
-            "value": "😀 日本語 مرحبا",
-          },
-        ],
-        [
-          {
-            "columnIndex": 0,
-            "coordinate": "A6",
-            "rowIndex": 5,
-            "type": "string",
-            "value": "00123",
-          },
-        ],
-        [
-          {
-            "columnIndex": 0,
-            "coordinate": "A7",
-            "rowIndex": 6,
-            "type": "string",
-            "value": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-          },
-        ],
-        [
-          {
-            "columnIndex": 0,
-            "coordinate": "A8",
-            "rowIndex": 7,
-            "type": "string",
-            "value": "&#233; &amp;",
-          },
-        ],
-      ],
-      "name": "Text",
       "validations": [],
     },
   ],
