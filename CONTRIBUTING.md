@@ -6,7 +6,7 @@ Issues and pull requests are welcome. Everyone taking part follows the
 
 ## Set up
 
-You need Node.js `^20.19.0`, `^22.13.0` or `>=24` (`.nvmrc` pins 24) and pnpm, which
+You need Node.js `^22.13.0` or `>=24` (`.nvmrc` pins 24) and pnpm, which
 `packageManager` in `package.json` pins.
 
 ```bash

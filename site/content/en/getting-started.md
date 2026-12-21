@@ -10,10 +10,10 @@ order: 1
 
 <!-- channel:prerelease -->
 > [!NOTE]
-> **You are reading the docs of the 2.3 release candidate.** Install the pre-release with `npm install excel-bridge@next`. A plain `npm install excel-bridge` still installs the stable 2.2. 2.3 has no breaking changes.
+> **You are reading the docs of the 3.0 release candidate.** Install the pre-release with `npm install excel-bridge@next`. A plain `npm install excel-bridge` still installs the stable 2.2. 3.0 drops Node.js 20 and changes one error code: see [Upgrading](../upgrading/).
 <!-- /channel:prerelease -->
 
-Write a styled spreadsheet and read it back, in the browser or Node.js, from one small package. Import a class and your bundler ships only that part: the writer adds 16.0 KB min+gzip.
+Write a styled spreadsheet and read it back, in the browser or Node.js, from one small package. Import a class and your bundler ships only that part: the writer adds 16.2 KB min+gzip.
 
 ## Install
 
@@ -33,7 +33,7 @@ yarn add excel-bridge
 bun add excel-bridge
 ```
 
-excel-bridge needs Node.js 20.19, 22.13 or 24 and later, or a modern browser. It is written in TypeScript and ships ESM and CommonJS builds with types.
+excel-bridge needs Node.js 22.13 or 24 and later, or a modern browser. It is written in TypeScript and ships ESM and CommonJS builds with types.
 
 ## Write a workbook
 

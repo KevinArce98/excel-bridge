@@ -155,9 +155,24 @@ describe('maxPartBytes and maxTotalBytes', () => {
 
     const failure = failureOf(() => new ExcelReader().parseFromBuffer(bytes));
 
+    expect(failure.code).toBe('INVALID_FILE');
+    expect(process.memoryUsage().arrayBuffers - arrayBuffersBefore).toBeLessThan(64 * 1024 * 1024);
+  });
+
+  it('checks the declared size against maxPartBytes before inflating the part', () => {
+    const bytes = declareUncompressedSize(
+      buildXlsx(grid(1, 1)),
+      'xl/worksheets/sheet1.xml',
+      20_000
+    );
+
+    const failure = failureOf(() =>
+      new ExcelReader({ maxPartBytes: 10_000 }).parseFromBuffer(bytes)
+    );
+
     expect(failure.code).toBe('LIMIT_EXCEEDED');
     expect(failure.limit).toBe('maxPartBytes');
-    expect(process.memoryUsage().arrayBuffers - arrayBuffersBefore).toBeLessThan(64 * 1024 * 1024);
+    expect(failure.message).toMatch(/inflates to 20000 bytes/);
   });
 
   it('never inflates more than a header declares, so a lying header cannot grow the allocation', () => {

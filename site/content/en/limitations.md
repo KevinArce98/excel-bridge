@@ -21,7 +21,7 @@ excel-bridge writes reports and reads them back. It does not cover everything, a
 
 | Environment | Support |
 | --- | --- |
-| Node.js | `^20.19.0`, `^22.13.0` or `>=24`, matching `engines`. The test suite runs on the lowest supported versions, 20.19.0 and 22.13.0, and on the latest Node 20, 22 and 24. |
+| Node.js | `^22.13.0` or `>=24`, matching `engines`. The test suite runs on the lowest supported version, 22.13.0, and on the latest Node 22, 24 and 26. |
 | Browsers | CI runs a smoke test in headless Chromium: it writes with `ExcelWriter`, reads with `parseExcel` and `ExcelReader.parseFromFile`, round trips a `Workbook` through a `Blob` and downloads a file with `downloadXlsx`. Firefox and Safari are not tested. The code targets ES2022 and needs `File` and `Blob`. |
 | Module formats | ESM (`import`) and CommonJS (`require`). |
 | Bun and Deno | The packed package is smoke-tested on Node 22, Bun 1.x and Deno 2.x in CI. |

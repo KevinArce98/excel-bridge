@@ -21,7 +21,7 @@ excel-bridge escribe informes y los lee de vuelta. No lo cubre todo, y esta pág
 
 | Entorno | Soporte |
 | --- | --- |
-| Node.js | `^20.19.0`, `^22.13.0` o `>=24`, igual que `engines`. La suite de pruebas se ejecuta en las versiones mínimas admitidas, 20.19.0 y 22.13.0, y en la última versión de Node 20, 22 y 24. |
+| Node.js | `^22.13.0` o `>=24`, igual que `engines`. La suite de pruebas se ejecuta en la versión mínima admitida, 22.13.0, y en la última versión de Node 22, 24 y 26. |
 | Navegadores | CI ejecuta una prueba básica en Chromium sin interfaz: escribe con `ExcelWriter`, lee con `parseExcel` y `ExcelReader.parseFromFile`, hace un ciclo de ida y vuelta de un `Workbook` a través de un `Blob` y descarga un archivo con `downloadXlsx`. Firefox y Safari no se prueban. El código apunta a ES2022 y necesita `File` y `Blob`. |
 | Formatos de módulo | ESM (`import`) y CommonJS (`require`). |
 | Bun y Deno | El paquete empaquetado se somete a una prueba de humo en Node 22, Bun 1.x y Deno 2.x en CI. |
