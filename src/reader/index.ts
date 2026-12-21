@@ -3,7 +3,12 @@ import type { PartBudget } from '../core/zip-manager';
 import { ExcelBridgeError, invalidInput, limitExceeded } from '../core/errors';
 import { DEFAULT_READER_LIMITS, resolveLimits } from '../core/reader-limits';
 import type { ExcelReaderOptions, ReaderLimitOptions } from '../core/reader-limits';
-import { relationshipIdOf, resolvePartPath, toBytes } from '../core/package-paths';
+import {
+  relationshipIdOf,
+  relationshipsPathFor,
+  resolvePartPath,
+  toBytes,
+} from '../core/package-paths';
 import { parseXml } from './xml';
 import type { XmlTree } from './xml';
 import type { ExcelBridgeErrorCode } from '../core/errors';
@@ -286,8 +291,7 @@ const printSettingsFrom = (name: string, value: string): PageSetup => {
   return setup;
 };
 
-const relsPathFor = (partPath: string): string =>
-  partPath.replace(/[^/]+$/, name => `_rels/${name}.rels`);
+const relsPathFor = relationshipsPathFor;
 
 const readerPart = <Part extends { kind: string }>(
   value: unknown,

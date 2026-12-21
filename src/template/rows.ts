@@ -11,7 +11,7 @@ import {
 } from '../core/shift';
 import type { GridShift } from '../core/shift';
 import { escapeXml, escapeXmlAttr } from '../core/xml-escape';
-import { resolvePartPath } from '../core/package-paths';
+import { relationshipsPathFor, resolvePartPath } from '../core/package-paths';
 import { decodeText } from '../reader/xml';
 import { RELATIONSHIP } from './package';
 import type { SheetPart, TemplatePackage } from './package';
@@ -416,7 +416,7 @@ const rewritePart = (
 };
 
 const relationshipsOf = (pkg: TemplatePackage, partPath: string) => {
-  const xml = pkg.text(partPath.replace(/[^/]+$/, name => `_rels/${name}.rels`));
+  const xml = pkg.text(relationshipsPathFor(partPath));
   const directory = partPath.slice(0, partPath.lastIndexOf('/'));
   return (xml?.match(RELATIONSHIP) ?? []).flatMap(element => {
     const type = attributeOf(element, 'Type');

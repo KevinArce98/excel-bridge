@@ -1,5 +1,5 @@
 import { EXCEL_LIMITS } from '../core/date-utils';
-import { resolvePartPath } from '../core/package-paths';
+import { relationshipsPathFor, resolvePartPath } from '../core/package-paths';
 import { extractBinaryParts, extractParts } from '../core/zip-manager';
 import type { PartBudget } from '../core/zip-manager';
 import { columnIndexToLetter, extractText, toArray } from './cells';
@@ -66,7 +66,7 @@ const parseOptional = (xml: string | undefined): XmlTree | undefined => {
 
 const directoryOf = (path: string): string => path.slice(0, path.lastIndexOf('/'));
 
-const relsPathFor = (path: string): string => path.replace(/[^/]+$/, name => `_rels/${name}.rels`);
+const relsPathFor = relationshipsPathFor;
 
 const relationshipTargets = (
   xml: string | undefined,
