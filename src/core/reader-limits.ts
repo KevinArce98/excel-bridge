@@ -1,9 +1,13 @@
 import { invalidInput } from './errors';
 import type { ReaderLimitName } from './errors';
+import type { ReadChartsPart } from '../reader/charts';
+import type { ReadFormatExtensionsPart } from '../reader/format-extensions';
 import type { ReadImagesPart } from '../reader/images';
 import type { ReadNotesPart } from '../reader/notes';
+import type { ReadPivotTablesPart } from '../reader/pivot-tables';
 import type { ReadProtectionPart } from '../reader/protection';
 import type { ReadTablesPart } from '../reader/tables';
+import type { ReadThreadedCommentsPart } from '../reader/threaded-comments';
 
 export interface ReaderLimitOptions {
   maxCells?: number;
@@ -14,9 +18,13 @@ export interface ReaderLimitOptions {
 
 export interface ExcelReaderOptions extends ReaderLimitOptions {
   images?: ReadImagesPart;
+  charts?: ReadChartsPart;
   notes?: ReadNotesPart;
   tables?: ReadTablesPart;
+  pivotTables?: ReadPivotTablesPart;
+  threadedComments?: ReadThreadedCommentsPart;
   protection?: ReadProtectionPart;
+  formatExtensions?: ReadFormatExtensionsPart;
 }
 
 export const DEFAULT_READER_LIMITS: Required<ReaderLimitOptions> = {

@@ -122,7 +122,11 @@ describe('icon sets', () => {
 
 describe('validation', () => {
   it.each([
-    [{ type: 'iconSet', range: 'A1', iconSet: '3Stars' }, 'Unknown icon set "3Stars" at A1'],
+    [
+      { type: 'iconSet', range: 'A1', iconSet: '3Stars' },
+      'Write the Excel 2010 options at A1 with iconSet()',
+    ],
+    [{ type: 'iconSet', range: 'A1', iconSet: '3Moons' }, 'Unknown icon set "3Moons" at A1'],
     [
       { type: 'iconSet', range: 'A1', iconSet: '3Arrows', thresholds: [{ type: 'min' }] },
       'Icon set 3Arrows at A1 needs 3 thresholds',

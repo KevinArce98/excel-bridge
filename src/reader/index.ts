@@ -12,14 +12,12 @@ import {
 import { parseXml } from './xml';
 import type { XmlTree } from './xml';
 import type { ExcelBridgeErrorCode } from '../core/errors';
-import { EXCEL_LIMITS, isDateNumFmtId } from '../core/date-utils';
+import { EXCEL_LIMITS } from '../core/date-utils';
 import { isRowHeight } from '../core/row-height';
-import { BUILT_IN_NUMBER_FORMATS } from '../core/number-formats';
 import { ICON_SET, RULE_OPERATORS, THRESHOLD_TYPE, VALIDATION_TYPES } from '../core/rule-names';
 import {
   argbToHex,
   extractText,
-  isToggleOn,
   padRow,
   parseCell,
   rowIndexOf,
@@ -27,24 +25,24 @@ import {
   toArray,
 } from './cells';
 import type { SharedFormulaMaster, SharedString } from './cells';
-import { colorResolver } from './colors';
 import type { ColorResolver } from './colors';
+import { copyCellStyle, decodeCellStyle, decodeStyleSheet } from './styles';
+import type { StyleSheetData } from './styles';
 import type { ParsedImage, ReadImagesPart } from './images';
+import type { ParsedChart, ReadChartsPart } from './charts';
 import { isFlag, isOff, parseOptionalPart, sheetRelationshipsOf } from './sheet-parts';
-import type { SheetRelationship } from './sheet-parts';
-import type { ReadNotesPart } from './notes';
-import type { ReadTablesPart } from './tables';
+import type { SheetPartReader, SheetRelationship } from './sheet-parts';
+import type { ParsedPivotTable } from './pivot-tables';
 import type { ReadProtectionPart } from './protection';
+import type { ReadFormatExtensionsPart } from './format-extensions';
 import { DEFAULT_MARGINS, MAX_OUTLINE_LEVEL, PAPER_SIZES } from '../core/sheet-setup';
-import { BORDER_SIDES, BORDER_STYLES } from '../core/borders';
-import type { BorderLine, BorderLines, BorderStyleName, ParsedBorder } from '../core/borders';
+import type { ParsedBorder } from '../core/borders';
 import type {
   AutoFilter,
   CellStyle,
   CellValidation,
   ExcelErrorValue,
   ConditionalFormat,
-  ConditionalFormatStyle,
   ConditionalFormatOperator,
   ConditionalFormatThreshold,
   ConditionalFormatValue,
@@ -62,8 +60,11 @@ import type {
   SheetState,
   SheetView,
   TableDefinition,
+  ThreadedComment,
+  TableStyleDefinition,
   WorkbookProtection,
 } from '../core/types';
+import type { ReadTablesPart } from './tables';
 
 interface ParsedCellBase {
   coordinate: string;
@@ -126,14 +127,18 @@ export interface ParsedSheet extends SheetLayout {
   autoFilter?: AutoFilter;
   hyperlinks?: Hyperlink[];
   images?: ParsedImage[];
+  charts?: ParsedChart[];
   notes?: Note[];
   tables?: TableDefinition[];
+  pivotTables?: ParsedPivotTable[];
+  threadedComments?: ThreadedComment[];
   protection?: SheetProtection;
 }
 
 export interface ParsedWorkbook {
   sheets: ParsedSheet[];
   definedNames?: DefinedNameInput[];
+  tableStyles?: TableStyleDefinition[];
   protection?: WorkbookProtection;
   date1904?: boolean;
   metadata: {
@@ -143,64 +148,6 @@ export interface ParsedWorkbook {
     title?: string;
     subject?: string;
   };
-}
-
-const isBorderStyleName = (style: unknown): style is BorderStyleName =>
-  BORDER_STYLES.includes(style as BorderStyleName);
-
-type RawBorder =
-  | (Partial<Record<(typeof BORDER_SIDES)[number] | 'diagonal', RawBorderSide>> & {
-      diagonalUp?: string;
-      diagonalDown?: string;
-    })
-  | undefined;
-
-interface RawBorderSide {
-  style?: string;
-  color?: XmlTree;
-}
-
-interface DecodedFont {
-  bold?: boolean;
-  italic?: boolean;
-  underline?: boolean;
-  strike?: boolean;
-  color?: string;
-  size?: number;
-  name?: string;
-}
-
-interface DecodedFill {
-  fgColor?: string;
-  patternType?: string;
-}
-
-interface DecodedXf {
-  fontId: number;
-  fillId: number;
-  borderId: number;
-  numFmtId: number;
-  alignment?: {
-    horizontal?: 'left' | 'center' | 'right';
-    vertical?: 'top' | 'middle' | 'bottom';
-    wrapText?: boolean;
-    textRotation?: number;
-    indent?: number;
-    shrinkToFit?: boolean;
-  };
-  protection?: Pick<CellStyle, 'locked' | 'hidden'>;
-}
-
-interface StyleSheetData {
-  fonts: DecodedFont[];
-  fills: DecodedFill[];
-  borders: (ParsedBorder | undefined)[];
-  customFormats: Record<number, string>;
-  cellXfs: DecodedXf[];
-  dateStyles: Set<number>;
-  date1904: boolean;
-  dxfs: ConditionalFormatStyle[];
-  color: ColorResolver;
 }
 
 export { DEFAULT_READER_LIMITS };
@@ -213,15 +160,6 @@ const MARGIN_SIDES: (keyof PageMargins)[] = ['left', 'right', 'top', 'bottom', '
 const PAPER_SIZE_NAMES = new Map<number, PageSetup['paperSize']>(
   Object.entries(PAPER_SIZES).map(([name, code]) => [code, name as PageSetup['paperSize']])
 );
-
-const VERTICAL_TEXT = 255;
-
-const rotationDegrees = (code: number): number | undefined =>
-  code === VERTICAL_TEXT || (code > 0 && code <= 90)
-    ? code
-    : code > 90 && code <= 180
-      ? 90 - code
-      : undefined;
 
 const thresholdOf = (cfvo: XmlTree | undefined): ConditionalFormatThreshold | undefined => {
   const type = cfvo?.type;
@@ -246,19 +184,6 @@ const STRUCTURAL_PARTS = new Set([
   'docProps/core.xml',
   'xl/theme/theme1.xml',
 ]);
-
-const copyBorder = (border: ParsedBorder): ParsedBorder => {
-  if (border === true) return true;
-  const copy: BorderLines = { ...border };
-  for (const side of [...BORDER_SIDES, 'diagonal'] as const) {
-    const line = border[side];
-    if (line) copy[side] = { ...line };
-  }
-  return copy;
-};
-
-const copyCellStyle = (style: CellStyle<ParsedBorder>): CellStyle<ParsedBorder> =>
-  style.border === undefined ? { ...style } : { ...style, border: copyBorder(style.border) };
 
 const splitOutsideQuotes = (text: string): string[] => {
   const parts: string[] = [];
@@ -292,6 +217,15 @@ const printSettingsFrom = (name: string, value: string): PageSetup => {
 };
 
 const relsPathFor = relationshipsPathFor;
+
+const SHEET_PART_OPTIONS = [
+  ['notes', 'readNotes'],
+  ['tables', 'readTables'],
+  ['pivotTables', 'readPivotTables'],
+  ['threadedComments', 'readThreadedComments'],
+] as const;
+
+type SheetPartOption = (typeof SHEET_PART_OPTIONS)[number][0];
 
 const readerPart = <Part extends { kind: string }>(
   value: unknown,
@@ -335,19 +269,28 @@ const loadParts = (
 export class ExcelReader {
   private limits: Required<ReaderLimitOptions>;
   private images?: ReadImagesPart;
-  private notes?: ReadNotesPart;
-  private tables?: ReadTablesPart;
+  private charts?: ReadChartsPart;
+  private sheetParts: Array<readonly [SheetPartOption, SheetPartReader<string, unknown>]>;
   private protection?: ReadProtectionPart;
+  private formatExtensions?: ReadFormatExtensionsPart;
 
   constructor(options?: ExcelReaderOptions) {
     this.limits = resolveLimits(options);
     this.images = readerPart<ReadImagesPart>(options?.images, 'readImages', 'images');
-    this.notes = readerPart<ReadNotesPart>(options?.notes, 'readNotes', 'notes');
-    this.tables = readerPart<ReadTablesPart>(options?.tables, 'readTables', 'tables');
+    this.charts = readerPart<ReadChartsPart>(options?.charts, 'readCharts', 'charts');
+    this.sheetParts = SHEET_PART_OPTIONS.flatMap(([option, kind]) => {
+      const part = readerPart<SheetPartReader<string, unknown>>(options?.[option], kind, option);
+      return part ? [[option, part] as const] : [];
+    });
     this.protection = readerPart<ReadProtectionPart>(
       options?.protection,
       'readProtection',
       'protection'
+    );
+    this.formatExtensions = readerPart<ReadFormatExtensionsPart>(
+      options?.formatExtensions,
+      'readFormatExtensions',
+      'formatExtensions'
     );
   }
 
@@ -395,10 +338,7 @@ export class ExcelReader {
       const sheetRelationships = sheetPaths.map(path =>
         path ? sheetRelationshipsOf(path, files[relsPathFor(path)]) : []
       );
-      const wantedKinds = new Set([
-        ...(this.notes?.relationships ?? []),
-        ...(this.tables?.relationships ?? []),
-      ]);
+      const wantedKinds = new Set(this.sheetParts.flatMap(([, part]) => part.relationships));
       loadParts(
         buffer,
         files,
@@ -429,7 +369,8 @@ export class ExcelReader {
             cellBudget,
             files[relsPathFor(sheetPath)],
             sheetRelationships[index],
-            files
+            files,
+            paths => loadParts(buffer, files, paths, budget)
           );
           const state = sheetElement.state;
           const sheet: ParsedSheet = {
@@ -442,11 +383,20 @@ export class ExcelReader {
         }
       });
 
-      this.images?.read({ bytes: buffer, files, sheetPaths, budget }).forEach((images, index) => {
-        const sheet = sheetsByPosition[index];
-        if (sheet && images) sheet.images = images;
-      });
+      for (const [key, part] of [
+        ['images', this.images],
+        ['charts', this.charts],
+      ] as const) {
+        part?.read({ bytes: buffer, files, sheetPaths, budget }).forEach((values, index) => {
+          const sheet = sheetsByPosition[index];
+          if (sheet && values) Object.assign(sheet, { [key]: values });
+        });
+      }
 
+      const tablesPart = this.sheetParts.find(([option]) => option === 'tables')?.[1] as
+        | ReadTablesPart
+        | undefined;
+      const tableStyles = tablesPart?.styles(styleSheet.tree, styleSheet.color) ?? [];
       const definedNames = this.applyDefinedNames(
         workbook.workbook?.definedNames?.definedName,
         sheetElements.map((element, index) => String(element.name ?? `Sheet${index + 1}`)),
@@ -456,6 +406,7 @@ export class ExcelReader {
       return {
         sheets,
         ...(definedNames.length > 0 ? { definedNames } : {}),
+        ...(tableStyles.length > 0 ? { tableStyles } : {}),
         ...(workbookProtection ? { protection: workbookProtection } : {}),
         ...(styleSheet.date1904 ? { date1904: true } : {}),
         metadata: this.extractMetadata(files),
@@ -553,199 +504,11 @@ export class ExcelReader {
   }
 
   private parseStyleSheet(files: Record<string, string>): StyleSheetData {
-    const result: StyleSheetData = {
-      fonts: [],
-      fills: [],
-      borders: [],
-      customFormats: {},
-      cellXfs: [],
-      dateStyles: new Set(),
-      date1904: false,
-      dxfs: [],
-      color: colorResolver(undefined, files['xl/theme/theme1.xml']),
-    };
-
     const stylesXml = files['xl/styles.xml'];
-    if (!stylesXml) return result;
-
-    const parsed = parsePart('xl/styles.xml', stylesXml);
-    const styleSheet = parsed.styleSheet;
-    if (!styleSheet) return result;
-    const color = colorResolver(styleSheet, files['xl/theme/theme1.xml']);
-    result.color = color;
-
-    for (const fmt of toArray(styleSheet.numFmts?.numFmt)) {
-      if (fmt.numFmtId !== undefined && fmt.formatCode !== undefined) {
-        result.customFormats[Number(fmt.numFmtId)] = String(fmt.formatCode);
-      }
-    }
-
-    result.fonts = toArray(styleSheet.fonts?.font).map((font: any) =>
-      typeof font === 'object' && font !== null
-        ? {
-            bold: isToggleOn(font.b),
-            italic: isToggleOn(font.i),
-            underline: isToggleOn(font.u),
-            strike: isToggleOn(font.strike),
-            color: color(font.color),
-            size: font.sz?.val !== undefined ? Number(font.sz.val) : undefined,
-            name: font.name?.val !== undefined ? String(font.name.val) : undefined,
-          }
-        : {}
+    return decodeStyleSheet(
+      stylesXml ? parsePart('xl/styles.xml', stylesXml).styleSheet : undefined,
+      files['xl/theme/theme1.xml']
     );
-
-    result.fills = toArray(styleSheet.fills?.fill).map((fill: any) => {
-      const patternFill = fill?.patternFill;
-      return {
-        patternType: patternFill?.patternType,
-        fgColor: color(patternFill?.fgColor),
-      };
-    });
-
-    result.borders = toArray(styleSheet.borders?.border).map(border =>
-      this.decodeBorder(border, color)
-    );
-
-    const xfs = toArray(styleSheet.cellXfs?.xf);
-    result.cellXfs = xfs.map((xf: any) => {
-      const alignment = xf?.alignment;
-      const protection = xf?.protection;
-      const locked = isOff(protection?.locked);
-      const hidden = isFlag(protection?.hidden);
-      return {
-        fontId: xf?.fontId !== undefined ? Number(xf.fontId) : 0,
-        fillId: xf?.fillId !== undefined ? Number(xf.fillId) : 0,
-        borderId: xf?.borderId !== undefined ? Number(xf.borderId) : 0,
-        numFmtId: xf?.numFmtId !== undefined ? Number(xf.numFmtId) : 0,
-        alignment: alignment
-          ? {
-              horizontal: alignment.horizontal,
-              vertical: alignment.vertical === 'center' ? 'middle' : alignment.vertical,
-              wrapText: isFlag(alignment.wrapText),
-              textRotation: rotationDegrees(Number(alignment.textRotation)),
-              indent: Number(alignment.indent),
-              shrinkToFit: isFlag(alignment.shrinkToFit),
-            }
-          : undefined,
-        protection:
-          locked || hidden
-            ? { ...(locked ? { locked: false } : {}), ...(hidden ? { hidden: true } : {}) }
-            : undefined,
-      };
-    });
-
-    result.cellXfs.forEach((xf, index) => {
-      if (isDateNumFmtId(xf.numFmtId, result.customFormats)) {
-        result.dateStyles.add(index);
-      }
-    });
-
-    result.dxfs = toArray(styleSheet.dxfs?.dxf).map((dxf: any) => {
-      const style: ConditionalFormatStyle = {};
-      const font = dxf?.font;
-      if (font) {
-        if (isToggleOn(font.b)) style.bold = true;
-        if (isToggleOn(font.i)) style.italic = true;
-        const fontColor = color(font.color);
-        if (fontColor) style.color = fontColor;
-      }
-      const background = color(dxf?.fill?.patternFill?.bgColor);
-      if (background) style.background = background;
-      return style;
-    });
-
-    return result;
-  }
-
-  private decodeBorder(border: RawBorder, color: ColorResolver): ParsedBorder | undefined {
-    const lines: BorderLines = {};
-    let plain = 0;
-    for (const side of [...BORDER_SIDES, 'diagonal'] as const) {
-      const { style, color: sideColor } = border?.[side] ?? {};
-      if (!isBorderStyleName(style)) continue;
-      const line: BorderLine = { style };
-      const hex = color(sideColor) ?? '#000000';
-      if (hex.toUpperCase() !== '#000000') line.color = hex;
-      lines[side] = line;
-      if (style === 'thin' && !line.color && side !== 'diagonal') plain++;
-    }
-    const up = isFlag(border?.diagonalUp);
-    const down = isFlag(border?.diagonalDown);
-    if (lines.diagonal && (up || down)) {
-      if (up) lines.diagonalUp = true;
-      if (down) lines.diagonalDown = true;
-    } else {
-      delete lines.diagonal;
-    }
-    return plain === 4 && !lines.diagonal
-      ? true
-      : Object.keys(lines).length > 0
-        ? lines
-        : undefined;
-  }
-
-  private decodeCellStyle(
-    styleIndex: number | undefined,
-    styleSheet: StyleSheetData
-  ): CellStyle<ParsedBorder> | undefined {
-    if (styleIndex === undefined) return undefined;
-
-    const xf = styleSheet.cellXfs[styleIndex];
-    if (!xf) return undefined;
-
-    const numberFormat =
-      styleSheet.customFormats[xf.numFmtId] ?? BUILT_IN_NUMBER_FORMATS[xf.numFmtId];
-    const isPlainDate =
-      styleSheet.dateStyles.has(styleIndex) &&
-      !numberFormat &&
-      !xf.fontId &&
-      !xf.fillId &&
-      !xf.borderId &&
-      !xf.alignment &&
-      !xf.protection;
-    if (isPlainDate) return undefined;
-
-    const font = styleSheet.fonts[xf.fontId];
-    const fill = styleSheet.fills[xf.fillId];
-    const border = styleSheet.borders[xf.borderId];
-
-    const style: CellStyle<ParsedBorder> = {};
-
-    if (font?.bold) style.bold = true;
-    if (font?.italic) style.italic = true;
-    if (font?.underline) style.underline = true;
-    if (font?.strike) style.strike = true;
-    if (font?.color) style.color = font.color;
-    if (font?.size) style.fontSize = font.size;
-    if (font?.name) style.fontName = font.name;
-
-    if (fill?.patternType === 'solid' && fill.fgColor) {
-      style.background = fill.fgColor;
-    }
-
-    if (border) style.border = border;
-
-    if (xf.alignment) {
-      const {
-        horizontal,
-        vertical,
-        wrapText,
-        textRotation,
-        indent = 0,
-        shrinkToFit,
-      } = xf.alignment;
-      if (horizontal) style.align = horizontal;
-      if (vertical) style.verticalAlign = vertical;
-      if (textRotation) style.textRotation = textRotation;
-      if (wrapText) style.wrapText = true;
-      if (Number.isInteger(indent) && indent > 0 && indent <= 250) style.indent = indent;
-      if (shrinkToFit) style.shrinkToFit = true;
-    }
-
-    if (numberFormat) style.numberFormat = numberFormat;
-    Object.assign(style, xf.protection);
-
-    return Object.keys(style).length > 0 ? style : undefined;
   }
 
   private parseSheet(
@@ -756,7 +519,8 @@ export class ExcelReader {
     cellBudget: { cells: number },
     relsXml: string | undefined,
     relationships: SheetRelationship[],
-    files: Record<string, string>
+    files: Record<string, string>,
+    load: (paths: string[]) => void
   ): Omit<ParsedSheet, 'name'> {
     const parsed = parsePart(sheetPath, sheetXml);
     const worksheet = parsed.worksheet;
@@ -812,7 +576,7 @@ export class ExcelReader {
         if (cell.s !== undefined) {
           const styleIndex = Number(cell.s);
           if (!decodedStyles.has(styleIndex)) {
-            decodedStyles.set(styleIndex, this.decodeCellStyle(styleIndex, styleSheet));
+            decodedStyles.set(styleIndex, decodeCellStyle(styleIndex, styleSheet));
           }
           const decodedStyle = decodedStyles.get(styleIndex);
           if (decodedStyle) {
@@ -843,11 +607,20 @@ export class ExcelReader {
     const columns = this.parseColumns(worksheet);
     const view = this.parseSheetView(worksheet, styleSheet.color);
     const pageSetup = this.parsePageSetup(worksheet);
-    const conditionalFormats = this.parseConditionalFormats(worksheet, styleSheet);
+    const conditionalFormats = this.formatExtensions
+      ? this.formatExtensions.read(
+          worksheet,
+          (rule, range) => this.parseCfRule(rule, range, styleSheet),
+          styleSheet.color
+        )
+      : this.parseConditionalFormats(worksheet, styleSheet);
     const autoFilterRef = worksheet?.autoFilter?.ref;
     const hyperlinks = this.parseHyperlinks(worksheet, relsPathFor(sheetPath), relsXml);
-    const notes = this.notes?.read(worksheet, relationships, files) ?? [];
-    const tables = this.tables?.read(worksheet, relationships, files) ?? [];
+    const parts: Pick<ParsedSheet, SheetPartOption> = {};
+    for (const [option, part] of this.sheetParts) {
+      const values = part.read(worksheet, relationships, files, load);
+      if (values.length > 0) (parts as Record<string, unknown[]>)[option] = values;
+    }
     const protection = this.protection?.sheet(worksheet?.sheetProtection);
 
     return {
@@ -865,8 +638,7 @@ export class ExcelReader {
       ...(conditionalFormats.length > 0 ? { conditionalFormats } : {}),
       ...(autoFilterRef !== undefined ? { autoFilter: { range: String(autoFilterRef) } } : {}),
       ...(hyperlinks.length > 0 ? { hyperlinks } : {}),
-      ...(notes.length > 0 ? { notes } : {}),
-      ...(tables.length > 0 ? { tables } : {}),
+      ...parts,
       ...(protection ? { protection } : {}),
     };
   }

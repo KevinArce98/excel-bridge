@@ -63,7 +63,7 @@ for (const picture of sheets[0].images ?? []) {
 
 To write a picture you read into a new file, pass it to `image(picture.data, picture.range, { width, height, name, description })`. That accepts PNG, JPEG and GIF, and places the picture on whole cells.
 
-Only pictures anchored to cells are read. Charts, shapes, pictures inside a group, pictures anchored to a fixed position on the sheet and linked pictures, whose bytes are not in the file, are skipped. The drawing and image parts count toward `maxPartBytes` and `maxTotalBytes`. [`streamSheetRows`](../reading/#read-a-large-file-row-by-row) does not read images.
+Only pictures anchored to cells are read. Shapes, pictures inside a group, pictures anchored to a fixed position on the sheet and linked pictures, whose bytes are not in the file, are skipped. Charts are read by [`readCharts()`](../charts/#read-charts). The drawing and image parts count toward `maxPartBytes` and `maxTotalBytes`. [`streamSheetRows`](../reading/#read-a-large-file-row-by-row) does not read images.
 
 ## Keep images in a Workbook
 
@@ -72,5 +72,5 @@ Only pictures anchored to cells are read. Charts, shapes, pictures inside a grou
 ## What it does not do
 
 - `image()` accepts `Uint8Array` or `ArrayBuffer` bytes of PNG, JPEG or GIF; other formats throw.
-- A `Workbook` round trip keeps the pictures the reader returns, as above. It writes each one to move with its cells without resizing, and it drops the pictures the reader skips. To keep every drawing of an existing file as it is, edit it with a [template](../templates/) instead.
+- A `Workbook` round trip keeps the pictures the reader returns, as above, and writes each one to move with its cells without resizing. When a sheet's drawing also holds something besides pictures and charts anchored to cells, such as a shape, a group or a linked picture, a `Workbook` loaded with [`unknownParts: workbookUnknownParts()`](../workbook/#optional-parts) keeps that whole drawing as it is instead, and moves its anchors when you insert or delete rows and columns. Without it, the pictures are kept and the rest of the drawing is dropped. See [What a round trip keeps](../workbook/#what-a-round-trip-keeps).
 - The [streaming writer](../streaming/) takes `images` too. The image bytes are written before the first row, so keep them in memory until the stream ends.

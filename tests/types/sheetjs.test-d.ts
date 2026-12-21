@@ -52,8 +52,10 @@ describe('SheetJS code compiles unchanged against excel-bridge/sheetjs', () => {
     expectTypeOf(XLSX.SSF.format('0.00', 1)).toBeString();
   });
 
-  it('rejects book types the layer cannot write', () => {
-    expectTypeOf<'xls'>().not.toMatchTypeOf<XLSX.BookType>();
+  it('accepts the book types the layer can write', () => {
+    expectTypeOf<'ods'>().not.toMatchTypeOf<XLSX.BookType>();
+    expectTypeOf<'xls'>().toMatchTypeOf<XLSX.BookType>();
+    expectTypeOf<'biff8'>().toMatchTypeOf<XLSX.BookType>();
     expectTypeOf<'csv'>().toMatchTypeOf<XLSX.BookType>();
   });
 });

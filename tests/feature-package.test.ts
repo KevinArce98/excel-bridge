@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest';
+import { ALL_PARTS } from './helpers/workbook-parts';
 import { strFromU8, unzipSync } from 'fflate';
 import { XMLValidator } from 'fast-xml-parser';
 import {
   ExcelWriter,
   Workbook,
+  chart,
   image,
   note,
   parseExcel,
+  pivotTable,
+  readNotes,
+  readPivotTables,
+  readThreadedComments,
   sheetProtection,
   table,
+  threadedComment,
   workbookProtection,
 } from '../src';
 import type { ExcelData } from '../src';
@@ -44,6 +51,7 @@ const everyFeature = (): ExcelData[] => [
     ],
     hyperlinks: [{ range: 'A3', url: 'https://example.com' }],
     images: [image(PNG, 'E2')],
+    charts: [chart('G2:L12', { type: 'column', data: 'A1:B3', title: 'Scores' })],
     notes: [note('A2', 'First note'), note('B3', 'Second', { visible: true })],
     tables: [table('A1:B3', { name: 'Scores' })],
     options: { name: 'One', protection: sheetProtection({ password: 'pw' }) },
@@ -53,6 +61,29 @@ const everyFeature = (): ExcelData[] => [
     tables: [table('A1:B3', { name: 'Items', totalsRow: { Qty: 'sum' } })],
     notes: [note('D1', 'Other sheet')],
     options: { name: 'Two' },
+  },
+  {
+    data: [['Pivot below']],
+    notes: [note('A1', 'Classic note')],
+    threadedComments: [
+      threadedComment('B1', {
+        author: 'Ana',
+        text: 'Check the totals',
+        date: new Date(Date.UTC(2024, 0, 2)),
+        replies: [{ author: 'Ben', text: 'Done', date: new Date(Date.UTC(2024, 0, 3)) }],
+        resolved: true,
+      }),
+    ],
+    pivotTables: [
+      pivotTable({
+        name: 'Scores',
+        source: 'Two!A1:B2',
+        target: 'A3',
+        rows: ['Item'],
+        values: [{ field: 'Qty', numberFormat: '0.0' }],
+      }),
+    ],
+    options: { name: 'Three' },
   },
 ];
 
@@ -98,7 +129,15 @@ describe.each([false, true])(
 
     it('reads back and survives a Workbook round trip', () => {
       const parsed = parseExcel(bytes);
-      const again = parseExcel(Workbook.fromBuffer(bytes).toBuffer());
+      const again = parseExcel(Workbook.fromBuffer(bytes, ALL_PARTS).toBuffer());
+      const withParts = (input: Uint8Array) =>
+        parseExcel(input, {
+          notes: readNotes(),
+          pivotTables: readPivotTables(),
+          threadedComments: readThreadedComments(),
+        }).sheets[2];
+
+      expect(withParts(Workbook.fromBuffer(bytes, ALL_PARTS).toBuffer())).toEqual(withParts(bytes));
 
       expect(parsed.sheets.map(sheet => [sheet.notes, sheet.tables, sheet.protection])).toEqual(
         again.sheets.map(sheet => [sheet.notes, sheet.tables, sheet.protection])

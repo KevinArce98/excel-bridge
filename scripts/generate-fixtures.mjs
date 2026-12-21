@@ -402,6 +402,52 @@ const buildHucreChartTemplate = writeXlsx => {
   });
 };
 
+const buildHucreUnmodeled = writeXlsx =>
+  writeXlsx({
+    sheets: [
+      {
+        name: 'Data',
+        rows: [
+          ['Region', 'Q1', 'Q2', 'Q3'],
+          ['North', 10, 20, 30],
+          ['South', 40, 10, 25],
+          ['East', 5, 15, 35],
+        ],
+        sparklines: [
+          { location: 'E2', dataRange: 'Data!B2:D2', type: 'line' },
+          { location: 'E3', dataRange: 'Data!B3:D3', type: 'column' },
+          { location: 'E4', dataRange: 'Data!B4:D4', type: 'line', markers: true },
+        ],
+        charts: [
+          {
+            type: 'column',
+            title: 'Q1 by region',
+            series: [{ name: 'Q1', values: 'B2:B4', categories: 'A2:A4' }],
+            anchor: { from: { row: 6, col: 1 }, to: { row: 20, col: 7 } },
+          },
+        ],
+        textBoxes: [
+          { text: 'Reviewed', anchor: { from: { row: 1, col: 8 }, to: { row: 4, col: 11 } } },
+        ],
+        images: [{ data: PIXEL_PNG, type: 'png', anchor: { from: { row: 22, col: 1 } } }],
+      },
+      {
+        name: 'Pivot',
+        rows: [],
+        pivotTables: [
+          {
+            name: 'SalesPivot',
+            sourceSheet: 'Data',
+            sourceRange: 'A1:D4',
+            targetCell: 'A3',
+            rows: ['Region'],
+            values: [{ field: 'Q1', function: 'sum' }],
+          },
+        ],
+      },
+    ],
+  });
+
 try {
   writeFileSync(join(workDir, 'package.json'), JSON.stringify({ name: 'fixtures', private: true }));
   execFileSync(
@@ -433,6 +479,7 @@ try {
     ...buildSheetjsXlsFiles(SheetJS),
     'exceljs-template.xlsx': await buildExceljsTemplate(ExcelJS),
     'hucre-chart-template.xlsx': await buildHucreChartTemplate(writeXlsx),
+    'hucre-unmodeled.xlsx': await buildHucreUnmodeled(writeXlsx),
   };
 
   mkdirSync(outDir, { recursive: true });

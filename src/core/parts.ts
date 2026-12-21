@@ -1,8 +1,12 @@
 import { invalidInput } from './errors';
 import type { DefinedName } from './xml-templates';
+import type { StyleManager } from './style-manager';
 import type {
+  CellValidation,
+  ConditionalFormat,
   DefinedNameInput,
   PageSetup,
+  TableStyleElements,
   SheetProtection,
   SheetView,
   WorkbookProtection,
@@ -41,7 +45,31 @@ export interface WorkbookProtectionPart {
   readonly xml: string;
 }
 
+export interface SheetRulesPart {
+  readonly kind: 'sheetRules';
+  readonly validations: readonly CellValidation[];
+  readonly conditionalFormats: readonly ConditionalFormat[];
+  readonly xml: (styles: StyleManager) => string;
+}
+
+export interface TableStyleList {
+  readonly xml: string;
+  readonly names: ReadonlySet<string>;
+}
+
+export interface TableStylePart {
+  readonly kind: 'tableStyle';
+  readonly name: string;
+  readonly elements: Readonly<TableStyleElements>;
+  readonly list: (
+    styles: readonly TableStylePart[],
+    addDxf: (dxf: string) => number
+  ) => TableStyleList;
+}
+
 type Part =
+  | SheetRulesPart
+  | TableStylePart
   | SheetViewPart
   | PageSetupPart
   | DefinedNamesPart

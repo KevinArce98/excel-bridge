@@ -8,7 +8,7 @@ import type { ExcelReaderOptions, ReaderLimitOptions } from '../core/reader-limi
 import { isRowHeight } from '../core/row-height';
 import type { ParsedBorder } from '../core/borders';
 import type { CellStyle } from '../core/types';
-import type { ParsedRow, ParsedSheet, ParsedWorkbook } from '../reader';
+import type { ParsedCell, ParsedRow, ParsedSheet, ParsedWorkbook } from '../reader';
 import {
   excel95Unsupported,
   invalidFile,
@@ -17,7 +17,10 @@ import {
   readWorkbookStream,
   unsupported,
 } from './cfb';
-import { readSharedStrings, readString } from './strings';
+import { cursorOver, nextString, readInteger, readSharedStrings, readString } from './strings';
+import { ERROR_CODES } from './error-codes';
+import { decodeFormula } from './formula';
+import type { FormulaBook, ReferencedBook } from './formula';
 
 const BOF = 0x0809;
 const EOF = 0x000a;
@@ -42,6 +45,31 @@ const COLINFO = 0x007d;
 const MERGEDCELLS = 0x00e5;
 const WINDOW2 = 0x023e;
 const PANE = 0x0041;
+const NAME = 0x0018;
+const SUPBOOK = 0x01ae;
+const EXTERNNAME = 0x0023;
+const EXTERNSHEET = 0x0017;
+const SHRFMLA = 0x04bc;
+const ARRAY = 0x0221;
+const PTG_EXP = 0x01;
+const SELF_REFERENCE = 0x0401;
+const ADD_IN_REFERENCE = 0x3a01;
+const BUILT_IN_NAMES = [
+  'Consolidate_Area',
+  'Auto_Open',
+  'Auto_Close',
+  'Extract',
+  'Database',
+  'Criteria',
+  'Print_Area',
+  'Print_Titles',
+  'Recorder',
+  'Data_Form',
+  'Auto_Activate',
+  'Auto_Deactivate',
+  'Sheet_Title',
+  '_FilterDatabase',
+];
 
 let minimumRecordSizes: Record<number, number> | undefined;
 
@@ -76,17 +104,6 @@ const WORKSHEET_SUBSTREAM = 0x0010;
 const LAST_COLUMN = 255;
 const MAX_COLUMN_WIDTH = 255;
 
-const ERROR_CODES: Record<number, string> = {
-  0x00: '#NULL!',
-  0x07: '#DIV/0!',
-  0x0f: '#VALUE!',
-  0x17: '#REF!',
-  0x1d: '#NAME?',
-  0x24: '#NUM!',
-  0x2a: '#N/A',
-  0x2b: '#GETTING_DATA',
-};
-
 type CellContent =
   | { type: 'string'; value: string }
   | { type: 'number'; value: number }
@@ -112,6 +129,14 @@ interface Globals {
   formats: Record<number, string>;
   xfFormats: number[];
   date1904: boolean;
+  book: FormulaBook;
+}
+
+interface FormulaDefinition {
+  start: number;
+  size: number;
+  end: number;
+  isArray: boolean;
 }
 
 interface WorkbookContext {
@@ -161,8 +186,24 @@ const readGlobals = (stream: Uint8Array, limits: Required<ReaderLimitOptions>): 
   if (checkBof(stream, first) !== GLOBALS_SUBSTREAM) {
     throw invalidFile('The Workbook stream does not start with the workbook globals');
   }
-  const globals: Globals = { sheets: [], strings: [], formats: {}, xfFormats: [], date1904: false };
+  const book: FormulaBook = { sheetNames: [], definedNames: [], books: [], references: [] };
+  const globals: Globals = {
+    sheets: [],
+    strings: [],
+    formats: {},
+    xfFormats: [],
+    date1904: false,
+    book,
+  };
   let sheetCount = 0;
+  let externalBooks = 0;
+  const attempt = <T>(read: () => T): T | undefined => {
+    try {
+      return read();
+    } catch {
+      return undefined;
+    }
+  };
   for (let offset = first.end; offset < stream.length;) {
     const record = recordAt(stream, offset);
     const { type, start, end } = record;
@@ -183,6 +224,61 @@ const readGlobals = (stream: Uint8Array, limits: Required<ReaderLimitOptions>): 
       globals.strings = readSharedStrings(stream, continued.ranges);
       offset = continued.next;
     }
+    if (type === NAME) {
+      book.definedNames.push(
+        attempt(() => {
+          const cursor = cursorOver(stream, [start + 14, end]);
+          const name = nextString(cursor, stream[start + 3]);
+          return readUint16(stream, start) & 0x20
+            ? `_xlnm.${BUILT_IN_NAMES[name.charCodeAt(0)] ?? name}`
+            : name;
+        })
+      );
+    }
+    if (type === SUPBOOK) {
+      const continued = continuedRanges(stream, record);
+      offset = continued.next;
+      const marker = readUint16(stream, start + 2);
+      const referenced: ReferencedBook = {
+        kind:
+          marker === SELF_REFERENCE ? 'self' : marker === ADD_IN_REFERENCE ? 'addIn' : 'external',
+        number: 0,
+        sheetNames: [],
+        names: [],
+      };
+      if (referenced.kind === 'external') {
+        externalBooks += 1;
+        referenced.number = externalBooks;
+        attempt(() => {
+          const cursor = cursorOver(stream, continued.ranges);
+          const sheets = readInteger(cursor, 2);
+          nextString(cursor, readInteger(cursor, 2));
+          for (let index = 0; index < sheets; index++) {
+            referenced.sheetNames.push(nextString(cursor, readInteger(cursor, 2)));
+          }
+        });
+      }
+      book.books.push(referenced);
+    }
+    if (type === EXTERNNAME && end - start >= 8) {
+      const name = attempt(() => readString(stream, [start + 6, end], 1));
+      book.books.at(-1)?.names.push(name ?? '');
+    }
+    if (type === EXTERNSHEET) {
+      const continued = continuedRanges(stream, record);
+      offset = continued.next;
+      attempt(() => {
+        const cursor = cursorOver(stream, continued.ranges);
+        const count = readInteger(cursor, 2);
+        for (let index = 0; index < count; index++) {
+          book.references.push([
+            readInteger(cursor, 2),
+            readInteger(cursor, 2),
+            readInteger(cursor, 2),
+          ]);
+        }
+      });
+    }
     if (type === BOUNDSHEET) {
       sheetCount += 1;
       if (sheetCount > limits.maxSheets) {
@@ -192,10 +288,14 @@ const readGlobals = (stream: Uint8Array, limits: Required<ReaderLimitOptions>): 
           `Workbook has at least ${sheetCount} sheets`
         );
       }
-      if (stream[start + 5] !== 0) continue;
+      const isWorksheet = stream[start + 5] === 0;
+      const readName = () => readString(stream, [start + 6, end], 1);
+      const name = isWorksheet ? readName() : attempt(readName);
+      book.sheetNames.push(name ?? '');
+      if (!isWorksheet) continue;
       const visibility = stream[start + 4] & 3;
       globals.sheets.push({
-        name: readString(stream, [start + 6, end], 1),
+        name: name as string,
         offset: readUint32(stream, start),
         ...(visibility === 1
           ? { state: 'hidden' }
@@ -240,6 +340,34 @@ const readSheet = (context: WorkbookContext, entry: SheetEntry): ParsedSheet | u
   let frozenRows = 0;
   let frozenColumns = 0;
   let pendingString: { value: string } | undefined;
+  let lastFormula = '';
+  const formulaDefinitions = new Map<string, FormulaDefinition>();
+  const sharedFormulaCells: Array<{ cell: ParsedCell; row: number; column: number; key: string }> =
+    [];
+
+  const attachFormula = (cell: ParsedCell, start: number, end: number) => {
+    if (end - start < 22) return;
+    const size = readUint16(stream, start + 20);
+    const tokens = start + 22;
+    const { rowIndex: row, columnIndex: column } = cell;
+    if (size === 5 && stream[tokens] === PTG_EXP && tokens + 5 <= end) {
+      const key = `${readUint16(stream, tokens + 1)}-${readUint16(stream, tokens + 3)}`;
+      sharedFormulaCells.push({ cell, row, column, key });
+      return;
+    }
+    const formula = decodeFormula(stream, tokens, size, end, row, column, globals.book);
+    if (formula !== undefined) cell.formula = formula;
+  };
+
+  const defineFormula = (end: number, tokens: number, isArray: boolean) => {
+    if (!lastFormula || tokens > end) return;
+    formulaDefinitions.set(lastFormula, {
+      start: tokens,
+      size: readUint16(stream, tokens - 2),
+      end,
+      isArray,
+    });
+  };
 
   const place = (row: number, column: number, xf: number, content: CellContent) => {
     if (column > LAST_COLUMN) {
@@ -256,7 +384,7 @@ const readSheet = (context: WorkbookContext, entry: SheetEntry): ParsedSheet | u
         );
       }
     }
-    const cell = {
+    const cell: ParsedCell = {
       coordinate: indexToCoordinate(row, column),
       rowIndex: row,
       columnIndex: column,
@@ -333,22 +461,31 @@ const readSheet = (context: WorkbookContext, entry: SheetEntry): ParsedSheet | u
         );
         break;
       case FORMULA: {
+        lastFormula = `${row}-${column}`;
         const result = start + 6;
-        if (readUint16(stream, result + 6) !== 0xffff) {
-          place(row, column, xf, numberContent(view.getFloat64(result, true), xf));
-          break;
-        }
+        let content: CellContent | undefined;
         const kind = stream[result];
-        if (kind === 0 || kind === 3) {
-          const cell = place(row, column, xf, { type: 'string', value: '' });
-          if (kind === 0) pendingString = cell as { value: string };
+        if (readUint16(stream, result + 6) !== 0xffff) {
+          content = numberContent(view.getFloat64(result, true), xf);
+        } else if (kind === 0 || kind === 3) {
+          content = { type: 'string', value: '' };
         } else if (kind === 1) {
-          place(row, column, xf, { type: 'boolean', value: stream[result + 2] !== 0 });
+          content = { type: 'boolean', value: stream[result + 2] !== 0 };
         } else if (kind === 2) {
-          place(row, column, xf, errorContent(stream[result + 2]));
+          content = errorContent(stream[result + 2]);
         }
+        if (!content) break;
+        const cell = place(row, column, xf, content);
+        if (content.type === 'string' && kind === 0) pendingString = cell as { value: string };
+        attachFormula(cell, start, end);
         break;
       }
+      case SHRFMLA:
+        defineFormula(end, start + 10, false);
+        break;
+      case ARRAY:
+        defineFormula(end, start + 14, true);
+        break;
       case STRING: {
         const continued = continuedRanges(stream, record);
         offset = continued.next;
@@ -399,6 +536,14 @@ const readSheet = (context: WorkbookContext, entry: SheetEntry): ParsedSheet | u
         frozenRows = readUint16(stream, start + 2);
         break;
     }
+  }
+
+  for (const { cell, row, column, key } of sharedFormulaCells) {
+    const definition = formulaDefinitions.get(key);
+    if (!definition || (definition.isArray && key !== `${row}-${column}`)) continue;
+    const { start, size, end } = definition;
+    const formula = decodeFormula(stream, start, size, end, row, column, globals.book);
+    if (formula !== undefined) cell.formula = formula;
   }
 
   context.scannedBytes += offset - entry.offset;

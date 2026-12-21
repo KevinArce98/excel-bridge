@@ -44,13 +44,21 @@ const streamed = await streamToBuffer(
 const streamedSheet = new ExcelReader().parseFromBuffer(streamed).sheets[0];
 assert(streamedSheet.data[1][1].value === 10, 'streamed cell lost');
 
+const workerBytes = await createWorkbookInWorker([{ data: [['via', 'worker'], [1, 2]] }]);
+const workerSheet = (await parseExcelInWorker(workerBytes)).sheets[0];
+assert(workerSheet.data[1][1].value === 2, 'worker round trip lost');
+const workerBlob = await parseExcelInWorker(new Blob([workerBytes]));
+assert(workerBlob.sheets[0].data[0][0].value === 'via', 'worker Blob read lost');
+terminateExcelWorker();
+
 console.log('ok');
 `;
 
 const names = 'ExcelWriter, ExcelReader, Workbook, createExcelWorkbookStream, streamToBuffer';
+const workerNames = 'createWorkbookInWorker, parseExcelInWorker, terminateExcelWorker';
 const files = {
-  'smoke.mjs': `import { ${names} } from 'excel-bridge';\nconst entry = import.meta.resolve('excel-bridge');\nif (!entry.endsWith('/dist/index.mjs')) throw new Error('ESM resolved to ' + entry);\n${body}`,
-  'smoke.cjs': `const { ${names} } = require('excel-bridge');\n(async () => {\nconst entry = require.resolve('excel-bridge');\nif (!entry.endsWith('/dist/index.js')) throw new Error('CJS resolved to ' + entry);\n${body}\n})().catch(error => {\n  console.error(error);\n  process.exit(1);\n});\n`,
+  'smoke.mjs': `import { ${names} } from 'excel-bridge';\nimport { ${workerNames} } from 'excel-bridge/worker';\nconst entry = import.meta.resolve('excel-bridge');\nif (!entry.endsWith('/dist/index.mjs')) throw new Error('ESM resolved to ' + entry);\n${body}`,
+  'smoke.cjs': `const { ${names} } = require('excel-bridge');\nconst { ${workerNames} } = require('excel-bridge/worker');\n(async () => {\nconst entry = require.resolve('excel-bridge');\nif (!entry.endsWith('/dist/index.js')) throw new Error('CJS resolved to ' + entry);\n${body}\n})().catch(error => {\n  console.error(error);\n  process.exit(1);\n});\n`,
 };
 
 const runtimes = [

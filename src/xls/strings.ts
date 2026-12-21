@@ -1,6 +1,6 @@
 import { invalidFile } from './cfb';
 
-interface Cursor {
+export interface Cursor {
   bytes: Uint8Array;
   ranges: number[];
   index: number;
@@ -9,7 +9,7 @@ interface Cursor {
 
 const CHARACTERS_PER_CALL = 8192;
 
-const cursorOver = (bytes: Uint8Array, ranges: number[]): Cursor => ({
+export const cursorOver = (bytes: Uint8Array, ranges: number[]): Cursor => ({
   bytes,
   ranges,
   index: 0,
@@ -26,18 +26,18 @@ const moveToNextRange = (cursor: Cursor): void => {
   cursor.position = cursor.ranges[cursor.index * 2];
 };
 
-const readByte = (cursor: Cursor): number => {
+export const readByte = (cursor: Cursor): number => {
   while (remaining(cursor) <= 0) moveToNextRange(cursor);
   return cursor.bytes[cursor.position++];
 };
 
-const readInteger = (cursor: Cursor, size: number): number => {
+export const readInteger = (cursor: Cursor, size: number): number => {
   let value = 0;
   for (let index = 0; index < size; index++) value += readByte(cursor) * 2 ** (8 * index);
   return value;
 };
 
-const skip = (cursor: Cursor, count: number): void => {
+export const skip = (cursor: Cursor, count: number): void => {
   while (count > 0) {
     if (remaining(cursor) <= 0) moveToNextRange(cursor);
     const step = Math.min(count, remaining(cursor));
@@ -68,7 +68,7 @@ const decode = (bytes: Uint8Array, start: number, count: number, wide: boolean):
   return text;
 };
 
-const readCharacters = (cursor: Cursor, count: number, wide: boolean): string => {
+export const readCharacters = (cursor: Cursor, count: number, wide: boolean): string => {
   let text = '';
   while (count > 0) {
     if (remaining(cursor) <= 0) {
@@ -86,10 +86,12 @@ const readCharacters = (cursor: Cursor, count: number, wide: boolean): string =>
   return text;
 };
 
+export const nextString = (cursor: Cursor, count: number): string =>
+  readCharacters(cursor, count, (readByte(cursor) & 1) === 1);
+
 export const readString = (bytes: Uint8Array, ranges: number[], lengthSize: number): string => {
   const cursor = cursorOver(bytes, ranges);
-  const count = readInteger(cursor, lengthSize);
-  return readCharacters(cursor, count, (readByte(cursor) & 1) === 1);
+  return nextString(cursor, readInteger(cursor, lengthSize));
 };
 
 export const readSharedStrings = (bytes: Uint8Array, ranges: number[]): string[] => {

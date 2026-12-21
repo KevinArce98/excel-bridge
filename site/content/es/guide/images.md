@@ -63,7 +63,7 @@ for (const picture of sheets[0].images ?? []) {
 
 Para escribir en un archivo nuevo una imagen que leíste, pásala a `image(picture.data, picture.range, { width, height, name, description })`. Esa función acepta PNG, JPEG y GIF, y coloca la imagen sobre celdas completas.
 
-Solo se leen las imágenes ancladas a celdas. Se omiten los gráficos, las formas, las imágenes dentro de un grupo, las imágenes ancladas a una posición fija de la hoja y las imágenes vinculadas, cuyos bytes no están en el archivo. Las partes de dibujo y de imagen cuentan para `maxPartBytes` y `maxTotalBytes`. [`streamSheetRows`](../reading/#lee-un-archivo-grande-fila-por-fila) no lee imágenes.
+Solo se leen las imágenes ancladas a celdas. Se omiten las formas, las imágenes dentro de un grupo, las imágenes ancladas a una posición fija de la hoja y las imágenes vinculadas, cuyos bytes no están en el archivo. Los gráficos se leen con [`readCharts()`](../charts/#lee-graficos). Las partes de dibujo y de imagen cuentan para `maxPartBytes` y `maxTotalBytes`. [`streamSheetRows`](../reading/#lee-un-archivo-grande-fila-por-fila) no lee imágenes.
 
 ## Conserva imágenes en un Workbook
 
@@ -72,5 +72,5 @@ Solo se leen las imágenes ancladas a celdas. Se omiten los gráficos, las forma
 ## Lo que no hace
 
 - `image()` acepta bytes `Uint8Array` o `ArrayBuffer` de PNG, JPEG o GIF; otros formatos lanzan un error.
-- Un viaje de ida y vuelta con `Workbook` conserva las imágenes que devuelve el lector, como se explica arriba. Escribe cada una para que se mueva con sus celdas sin cambiar de tamaño, y descarta las imágenes que el lector omite. Para conservar tal cual todos los dibujos de un archivo existente, edítalo con una [plantilla](../templates/).
+- Un viaje de ida y vuelta con `Workbook` conserva las imágenes que devuelve el lector, como se explica arriba, y escribe cada una para que se mueva con sus celdas sin cambiar de tamaño. Cuando el dibujo de una hoja también contiene algo más que imágenes y gráficos anclados a celdas, como una forma, un grupo o una imagen vinculada, un `Workbook` cargado con [`unknownParts: workbookUnknownParts()`](../workbook/#partes-opcionales) conserva ese dibujo entero tal cual, y mueve sus anclajes cuando insertas o eliminas filas y columnas. Sin esa parte, se conservan las imágenes y se descarta el resto del dibujo. Consulta [Qué conserva un ciclo de ida y vuelta](../workbook/#que-conserva-un-ciclo-de-ida-y-vuelta).
 - El [escritor de streaming](../streaming/) también acepta `images`. Los bytes de las imágenes se escriben antes de la primera fila, así que mantenlos en memoria hasta que termine el stream.

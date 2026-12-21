@@ -2,7 +2,7 @@ export type ExcelDataType = 'b' | 'n' | 'e' | 's' | 'd' | 'z';
 
 export type NumberFormat = string | number;
 
-export type BookType = 'xlsx' | 'csv';
+export type BookType = 'xlsx' | 'xls' | 'biff8' | 'csv';
 
 export interface CellAddress {
   c: number;

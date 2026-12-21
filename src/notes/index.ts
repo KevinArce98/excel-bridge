@@ -5,7 +5,12 @@ import { XML_NS } from '../core/constants';
 import { EXCEL_LIMITS } from '../core/date-utils';
 import { checkNumber } from '../core/sheet-setup';
 import { MAX_NOTE_PIXELS, NOTE_SIZE, nextNumber } from '../core/drawings';
-import type { AttachmentPackage, SheetNote } from '../core/drawings';
+import type {
+  AttachmentPackage,
+  PackageCounters,
+  PreparedAttachment,
+  SheetNote,
+} from '../core/drawings';
 import type { Note } from '../core/types';
 
 export type { SheetNote } from '../core/drawings';
@@ -49,54 +54,72 @@ const shapeXml = (entry: Note, shapeId: number, zIndex: number): string => {
   return `<v:shape id="_x0000_s${shapeId}" type="#_x0000_t202" style="${style}" fillcolor="#ffffe1" o:insetmode="auto"><v:fill color2="#ffffe1"/><v:shadow on="t" color="black" obscured="t"/><v:path o:connecttype="none"/><v:textbox style="mso-direction-alt:auto"><div style="text-align:left"></div></v:textbox><x:ClientData ObjectType="Note"><x:MoveWithCells/><x:SizeWithCells/><x:Anchor>${[left, leftOffset, top, topOffset, right, rightOffset, bottom, bottomOffset].join(', ')}</x:Anchor><x:AutoFill>False</x:AutoFill><x:Row>${row}</x:Row><x:Column>${col}</x:Column>${entry.visible ? '<x:Visible/>' : ''}</x:ClientData></v:shape>`;
 };
 
+export interface LegacyComment extends Note {
+  uid?: string;
+}
+
+const REVISION_NAMESPACES =
+  ' xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="xr" xmlns:xr="http://schemas.microsoft.com/office/spreadsheetml/2014/revision"';
+
+export const notesOf = (items: readonly SheetNote[]): Note[] => {
+  const seen = new Set<string>();
+  return items.map(item => {
+    if (seen.has(item.note.cell)) throw invalidInput(`Two notes on cell ${item.note.cell}`);
+    seen.add(item.note.cell);
+    return item.note;
+  });
+};
+
+export const commentsAttachment = (
+  entries: readonly LegacyComment[],
+  counters: PackageCounters
+): PreparedAttachment => {
+  const notes = [...entries].sort((a, b) => {
+    const first = positionOf(a.cell);
+    const second = positionOf(b.cell);
+    return first.row - second.row || first.col - second.col;
+  });
+  const number = nextNumber(counters, 'comments');
+  const blocks = Math.ceil((notes.length + 1) / SHAPES_PER_BLOCK);
+  const firstBlock = nextNumber(counters, 'vmlBlock', blocks) - blocks + 1;
+  const authors = [...new Set(notes.map(entry => entry.author ?? ''))];
+  const commentsPath = `xl/comments${number}.xml`;
+  const vmlPath = `xl/drawings/vmlDrawing${number}.vml`;
+
+  const commentsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<comments xmlns="${XML_NS.spreadsheetml}"${notes.some(entry => entry.uid) ? REVISION_NAMESPACES : ''}><authors>${authors
+    .map(author => `<author>${escapeXml(author)}</author>`)
+    .join('')}</authors><commentList>${notes
+    .map(
+      entry =>
+        `<comment ref="${entry.cell}" authorId="${authors.indexOf(entry.author ?? '')}"${entry.uid ? ` shapeId="0" xr:uid="${entry.uid}"` : ''}><text><r><rPr><sz val="9"/><color indexed="81"/><rFont val="Tahoma"/><family val="2"/></rPr><t xml:space="preserve">${escapeCellText(entry.text)}</t></r></text></comment>`
+    )
+    .join('')}</commentList></comments>`;
+
+  const vmlXml = `<xml xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><o:shapelayout v:ext="edit"><o:idmap v:ext="edit" data="${Array.from({ length: blocks }, (_, index) => firstBlock + index).join(',')}"/></o:shapelayout><v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202" path="m,l,21600r21600,l21600,xe"><v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype>${notes
+    .map((entry, index) => shapeXml(entry, firstBlock * SHAPES_PER_BLOCK + index + 1, index + 1))
+    .join('')}</xml>`;
+
+  return {
+    parts: [
+      [commentsPath, commentsXml],
+      [vmlPath, vmlXml],
+    ],
+    defaults: [['vml', VML_CONTENT_TYPE]],
+    overrides: [[commentsPath, COMMENTS_CONTENT_TYPE]],
+    relationships: [
+      [`${RELATIONSHIPS}vmlDrawing`, `../drawings/vmlDrawing${number}.vml`],
+      [`${RELATIONSHIPS}comments`, `../comments${number}.xml`],
+    ],
+    sheetXml: ([vmlId]) => `\n  <legacyDrawing r:id="${vmlId}"/>`,
+  };
+};
+
 const notesPackage: AttachmentPackage<SheetNote> = {
-  prepare: (items, counters) => {
-    const seen = new Set<string>();
-    const notes = items
-      .map(item => {
-        if (seen.has(item.note.cell)) throw invalidInput(`Two notes on cell ${item.note.cell}`);
-        seen.add(item.note.cell);
-        return item.note;
-      })
-      .sort((a, b) => {
-        const first = positionOf(a.cell);
-        const second = positionOf(b.cell);
-        return first.row - second.row || first.col - second.col;
-      });
-    const number = nextNumber(counters, 'comments');
-    const blocks = Math.ceil((notes.length + 1) / SHAPES_PER_BLOCK);
-    const firstBlock = nextNumber(counters, 'vmlBlock', blocks) - blocks + 1;
-    const authors = [...new Set(notes.map(entry => entry.author ?? ''))];
-    const commentsPath = `xl/comments${number}.xml`;
-    const vmlPath = `xl/drawings/vmlDrawing${number}.vml`;
-
-    const commentsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<comments xmlns="${XML_NS.spreadsheetml}"><authors>${authors
-      .map(author => `<author>${escapeXml(author)}</author>`)
-      .join('')}</authors><commentList>${notes
-      .map(
-        entry =>
-          `<comment ref="${entry.cell}" authorId="${authors.indexOf(entry.author ?? '')}"><text><r><rPr><sz val="9"/><color indexed="81"/><rFont val="Tahoma"/><family val="2"/></rPr><t xml:space="preserve">${escapeCellText(entry.text)}</t></r></text></comment>`
-      )
-      .join('')}</commentList></comments>`;
-
-    const vmlXml = `<xml xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><o:shapelayout v:ext="edit"><o:idmap v:ext="edit" data="${Array.from({ length: blocks }, (_, index) => firstBlock + index).join(',')}"/></o:shapelayout><v:shapetype id="_x0000_t202" coordsize="21600,21600" o:spt="202" path="m,l,21600r21600,l21600,xe"><v:stroke joinstyle="miter"/><v:path gradientshapeok="t" o:connecttype="rect"/></v:shapetype>${notes
-      .map((entry, index) => shapeXml(entry, firstBlock * SHAPES_PER_BLOCK + index + 1, index + 1))
-      .join('')}</xml>`;
-
-    return {
-      parts: [
-        [commentsPath, commentsXml],
-        [vmlPath, vmlXml],
-      ],
-      defaults: [['vml', VML_CONTENT_TYPE]],
-      overrides: [[commentsPath, COMMENTS_CONTENT_TYPE]],
-      relationships: [
-        [`${RELATIONSHIPS}vmlDrawing`, `../drawings/vmlDrawing${number}.vml`],
-        [`${RELATIONSHIPS}comments`, `../comments${number}.xml`],
-      ],
-      sheetXml: ([vmlId]) => `\n  <legacyDrawing r:id="${vmlId}"/>`,
-    };
+  prepare: (items, counters) => commentsAttachment(notesOf(items), counters),
+  stream: (items, counters, sheet) => {
+    const { parts, ...prepared } = notesPackage.prepare(items, counters, sheet);
+    return { ...prepared, parts: [], finishStream: () => ({ parts }) };
   },
 };
 

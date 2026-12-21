@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   ExcelBridgeError,
+  ODS_CONTENT_TYPE,
   createExcelFileBuffer,
+  createOdsBuffer,
   detectSpreadsheetFormat,
   isExcelBridgeError,
   parseXls,
@@ -529,7 +531,18 @@ describe('BIFF8 cell records', () => {
       ['string', 'belongs to I1'],
       ['number', 1],
     ]);
-    expect(sheet.data[0].some(cell => 'formula' in cell)).toBe(false);
+    expect(sheet.data[0].map(cell => cell.formula)).toEqual([
+      '1',
+      '1',
+      '1',
+      '1',
+      '1',
+      '1',
+      '1',
+      undefined,
+      '1',
+      undefined,
+    ]);
   });
 
   it('reads a formula string result that continues in CONTINUE records', () => {
@@ -885,9 +898,47 @@ describe('parseXls input', () => {
   });
 });
 
+const odsWithMimetype = (
+  mimetype: string,
+  {
+    sizes,
+    extra = 0,
+    method = 0,
+    name = 'mimetype',
+  }: { sizes?: number; extra?: number; method?: number; name?: string } = {}
+): Uint8Array => {
+  const data = new TextEncoder().encode(mimetype);
+  const header = new Uint8Array(30 + name.length + extra);
+  const view = new DataView(header.buffer);
+  view.setUint32(0, 0x04034b50, true);
+  view.setUint16(8, method, true);
+  view.setUint32(18, sizes ?? data.length, true);
+  view.setUint32(22, sizes ?? data.length, true);
+  view.setUint16(26, name.length, true);
+  view.setUint16(28, extra, true);
+  header.set(new TextEncoder().encode(name), 30);
+  return concat([header, data, Uint8Array.of(0x50, 0x4b, 0x03, 0x04)]);
+};
+
 describe('detectSpreadsheetFormat', () => {
   it.each([
     ['a ZIP file', createExcelFileBuffer([['a']]), 'xlsx'],
+    ['an OpenDocument spreadsheet', createOdsBuffer([{ data: [['a']] }]), 'ods'],
+    [
+      'an ODS whose mimetype has a data descriptor',
+      odsWithMimetype(ODS_CONTENT_TYPE, { sizes: 0 }),
+      'ods',
+    ],
+    ['an ODS with an extra field', odsWithMimetype(ODS_CONTENT_TYPE, { extra: 4 }), 'ods'],
+    ['an ODS template', odsWithMimetype(`${ODS_CONTENT_TYPE}-template`), 'xlsx'],
+    ['a text document', odsWithMimetype('application/vnd.oasis.opendocument.text'), 'xlsx'],
+    ['a compressed mimetype', odsWithMimetype(ODS_CONTENT_TYPE, { method: 8 }), 'xlsx'],
+    [
+      'a ZIP whose first entry is not the mimetype',
+      odsWithMimetype(ODS_CONTENT_TYPE, { name: 'mimetypX' }),
+      'xlsx',
+    ],
+    ['a truncated ODS header', createOdsBuffer([{ data: [] }]).subarray(0, 40), 'xlsx'],
     ['a compound file', buildXls(), 'xls'],
     ['text', new TextEncoder().encode('a,b\n1,2'), 'unknown'],
     ['an empty file', new Uint8Array(0), 'unknown'],

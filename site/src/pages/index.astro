@@ -5,15 +5,15 @@ import { LIVE_VERSION, NPM, REPO, SITE } from '../lib/site.mjs';
 import { tokenize } from '../lib/docs.mjs';
 
 const keys = [
-  { id: 'ExcelWriter', label: 'ExcelWriter', kb: '14.6', imports: '{ ExcelWriter }' },
-  { id: 'ExcelReader', label: 'ExcelReader', kb: '11.9', imports: '{ ExcelReader }' },
-  { id: 'Workbook', label: 'Workbook', kb: '27.2', imports: '{ Workbook }' },
-  { id: 'Stream', label: 'Stream', kb: '14.3', imports: '{ createExcelWorkbookStream }' },
-  { id: 'Everything', label: 'Everything', kb: '43.5', imports: '* as excelBridge' },
+  { id: 'ExcelWriter', label: 'ExcelWriter', kb: '16.7', imports: '{ ExcelWriter }' },
+  { id: 'ExcelReader', label: 'ExcelReader', kb: '14.4', imports: '{ ExcelReader }' },
+  { id: 'Workbook', label: 'Workbook', kb: '46.9', imports: '{ Workbook }' },
+  { id: 'Stream', label: 'Stream', kb: '11.3', imports: '{ createExcelWorkbookStream }' },
+  { id: 'Everything', label: 'Everything', kb: '152.3', imports: '* as excelBridge' },
 ];
 
 const weights = [
-  { name: 'excel-bridge', detail: 'ExcelWriter', kb: 14.6, us: true },
+  { name: 'excel-bridge', detail: 'ExcelWriter', kb: 16.7, us: true },
   { name: 'SheetJS', detail: 'utils + write', kb: 95.8 },
   { name: 'ExcelJS', detail: 'browser build', kb: 272.1 },
 ].map(weight => ({ ...weight, scale: Math.cbrt(weight.kb).toFixed(3) }));
@@ -22,26 +22,26 @@ const certificate = [
   ['Package', `excel-bridge ${LIVE_VERSION}`],
   ['Method', 'min+gzip'],
   ['Bundler', 'esbuild 0.28.2'],
-  ['Measured', '2026-12-17'],
-  ['ExcelWriter', '14.6 KB'],
-  ['createExcelWorkbookStream', '14.3 KB'],
-  ['ExcelReader', '11.9 KB'],
-  ['streamSheetRows', '8.9 KB'],
-  ['Workbook', '27.2 KB'],
-  ['ExcelBridge', '27.3 KB'],
-  ['Everything', '43.5 KB'],
+  ['Measured', '2026-12-21'],
+  ['ExcelWriter', '16.7 KB'],
+  ['createExcelWorkbookStream', '11.3 KB'],
+  ['ExcelReader', '14.4 KB'],
+  ['streamSheetRows', '11.3 KB'],
+  ['Workbook', '46.9 KB'],
+  ['ExcelBridge', '47.0 KB'],
+  ['Everything', '152.3 KB'],
   ['Runtime deps', 'fflate'],
   ['Licence', 'MIT'],
 ];
 
 const imports = [
-  { name: 'createExcelWorkbookStream', kb: 14.3 },
-  { name: 'ExcelWriter', kb: 14.6 },
-  { name: 'ExcelReader', kb: 11.9 },
-  { name: 'streamSheetRows', kb: 8.9, note: 'row by row, without ExcelReader' },
-  { name: 'Workbook', kb: 27.2, note: 'reader + writer' },
-  { name: 'ExcelBridge', kb: 27.3, note: 'convenience object' },
-  { name: 'Everything', kb: 43.5, plain: true },
+  { name: 'createExcelWorkbookStream', kb: 11.3 },
+  { name: 'ExcelWriter', kb: 16.7 },
+  { name: 'ExcelReader', kb: 14.4 },
+  { name: 'streamSheetRows', kb: 11.3, note: 'row by row, without ExcelReader' },
+  { name: 'Workbook', kb: 46.9, note: 'reader + writer' },
+  { name: 'ExcelBridge', kb: 47.0, note: 'convenience object' },
+  { name: 'Everything', kb: 152.3, plain: true },
 ];
 const others = [
   { name: 'SheetJS utils + write', kb: 95.8, note: 'xlsx 0.18.5 on npm' },
@@ -49,14 +49,16 @@ const others = [
 ];
 
 const contents = [
-  ['Read & write', 'Styling, fonts, per-side borders, formulas, dates, merged cells, freeze panes, row heights, conditional formatting, data validation, autofilters and hyperlinks, parsed back by the reader.', '12', '14.6 KB write · 11.9 KB read'],
+  ['Read & write', 'Styling, fonts, per-side borders, formulas, dates, merged cells, freeze panes, row heights, conditional formatting, data validation, autofilters and hyperlinks, parsed back by the reader.', '12', '16.7 KB write · 14.4 KB read'],
   ['Runtime dependencies', 'fflate, for the zip container. The XML is read by the library itself. No ExcelJS or SheetJS inside.', '1', '—'],
   ['Runtimes', 'File/Blob in the browser, Uint8Array in Node.js, one API.', '2', '—'],
-  ['Streaming writer', 'Million-row exports from a sync or async iterable, never held whole in memory.', '1M rows', '14.3 KB'],
-  ['Row-by-row reader', 'streamSheetRows reads one sheet a row at a time from a Uint8Array, ArrayBuffer or Blob, values only, so a sheet of a million rows reads in a steady amount of memory.', '1 function', '8.9 KB'],
-  ['Workbook API', 'Load a workbook, edit cells, styles, merges, freeze panes, filters, links, print setup and names, then save it back. Content it does not model is dropped.', '1 class', '27.2 KB'],
-  ['Templates', 'fillTemplate and patchWorkbook change cell values and copy every other part through: charts, images, pivots and macros survive.', '2 functions', '14.2 KB'],
-  ['Opt-in sheet extras', 'image() for PNG, JPEG and GIF, pageSetup() for printing, sheetView() and definedNames(). Shipped only when imported.', '4 helpers', '+0.2–1.2 KB each'],
+  ['Streaming writer', 'Million-row exports from a sync or async iterable, never held whole in memory. It compresses with the runtime\'s own CompressionStream.', '1M rows', '11.3 KB'],
+  ['Row-by-row reader', 'streamSheetRows reads one sheet a row at a time from bytes, a Blob or a one-way stream such as fetch().body, so a sheet of a million rows reads in a steady amount of memory.', '1 function', '11.3 KB'],
+  ['Workbook API', 'Load a workbook, edit cells, styles, merges, freeze panes, filters, links, print setup and names, then save it back. Opt-in parts keep charts, pivot tables, comments and most content it does not model.', '1 class', '46.9 KB'],
+  ['Templates', 'fillTemplate and patchWorkbook change cell values and copy every other part through: charts, images, pivots and macros survive.', '2 functions', '22.0 KB'],
+  ['Opt-in sheet extras', 'image(), note(), table(), pageSetup(), sheetView(), definedNames() and sheetProtection(). Shipped only when imported.', '7 helpers', '+0.2–3.0 KB each'],
+  ['Charts, pivots & comments', 'chart() for seven common chart types, pivotTable() for range summaries and threadedComment(). Shipped only when imported.', '3 helpers', '+2.9–6.0 KB each'],
+  ['Other formats', 'Read and write legacy .xls, .xlsb and OpenDocument .ods, one function each way.', '6 functions', '7.8–15.5 KB each'],
   ['Import & export', 'readSheetWithSchema for typed rows with an error per bad cell, CSV in and out, and HTML tables to sheets.', '4 functions', '0.9–2.6 KB'],
   ['TypeScript types', 'IntelliSense for every export, in both ESM and CJS builds.', 'all exports', '0 KB at runtime'],
   ['Signed releases', 'Releases from 1.2.0 on are published to npm with build provenance.', 'since 1.2.0', '—'],
@@ -76,11 +78,12 @@ const comparison = [
   ['First-class TypeScript types', 'yes', 'yes', 'yes'],
   ['ESM & CJS, tree-shakeable', 'yes', 'cjs', 'yes'],
   ['Direct runtime dependencies', '1', '9', '7'],
-  ['Bundle size to write a file ¹', '14.6 KB', '272.1 KB', '95.8 KB'],
+  ['Bundle size to write a file ¹', '16.7 KB', '272.1 KB', '95.8 KB'],
 ];
 
 const benchmark = [
   { name: 'excel-bridge', ms: 560, size: '2.41 MiB', ratio: '1×', us: true },
+  { name: 'excel-bridge (streaming)', ms: 220, size: '2.33 MiB', ratio: '0.4×', us: true },
   { name: 'exceljs', ms: 1430, size: '2.82 MiB', ratio: '2.6×' },
   { name: 'xlsx / SheetJS', ms: 510, size: '18.23 MiB', ratio: '0.9×' },
 ];
@@ -180,7 +183,7 @@ const managers = ['npm', 'pnpm', 'yarn', 'bun'];
 const maxImport = 272.1;
 const maxMs = Math.max(...benchmark.map(row => row.ms));
 const title = 'excel-bridge — read & write .xlsx, without the weight';
-const description = 'Read and write styled .xlsx in the browser and Node.js. The excel-bridge writer adds 14.6 KB to your bundle, where SheetJS adds 95.8 KB and ExcelJS 272.1 KB.';
+const description = 'Read and write styled .xlsx in the browser and Node.js. The excel-bridge writer adds 16.7 KB to your bundle, where SheetJS adds 95.8 KB and ExcelJS 272.1 KB.';
 ---
 <Base title={title} description={description} lang="en" canonical={`${SITE}/`} current="home" bodyClass="home">
   <main id="content" data-live-version={LIVE_VERSION}>
@@ -212,8 +215,8 @@ const description = 'Read and write styled .xlsx in the browser and Node.js. The
           <figcaption id="balance-caption" class="sr-only">Bundle weight of each excel-bridge import, min+gzip</figcaption>
           <div class="display">
             <span class="indicator" data-indicator><i aria-hidden="true"></i><span data-indicator-text>Stable</span></span>
-            <p class="reading" aria-hidden="true"><span class="digits tnum" data-reading>14.6</span><span class="unit">KB</span></p>
-            <p class="sr-only" aria-live="polite" data-reading-live>ExcelWriter weighs 14.6 KB, min+gzip.</p>
+            <p class="reading" aria-hidden="true"><span class="digits tnum" data-reading>16.7</span><span class="unit">KB</span></p>
+            <p class="sr-only" aria-live="polite" data-reading-live>ExcelWriter weighs 16.7 KB, min+gzip.</p>
             <p class="display-method">min+gzip · esbuild 0.28.2 · <code data-reading-import>import {'{ ExcelWriter }'}</code></p>
           </div>
           <div class="keys" role="radiogroup" aria-label="Import to weigh">
@@ -353,7 +356,7 @@ const description = 'Read and write styled .xlsx in the browser and Node.js. The
             </tbody>
           </table>
         </div>
-        <p class="method-note">Measured 2026-12-17 on the excel-bridge 2.2.0 build (SheetJS and ExcelJS on 2026-10-07): each row bundles a one-line <code>export {'{ … }'}</code> entry with esbuild 0.28.2 (<code>--bundle --minify --platform=browser --format=esm</code>) and gzips it with Node's zlib; 1 KB = 1,000 bytes. Reproduce with <code>pnpm run size</code>.</p>
+        <p class="method-note">Measured 2026-12-21 on the excel-bridge 3.0.0 build (SheetJS and ExcelJS on 2026-10-07): each row bundles a one-line <code>export {'{ … }'}</code> entry with esbuild 0.28.2 (<code>--bundle --minify --platform=browser --format=esm</code>) and gzips it with Node's zlib; 1 KB = 1,000 bytes. Reproduce with <code>pnpm run size</code>.</p>
 
         <h3 class="sub-head">What the package contains</h3>
         <div class="table-frame" tabindex="0" role="region" aria-label="What the package contains">
@@ -411,7 +414,7 @@ const description = 'Read and write styled .xlsx in the browser and Node.js. The
             </tbody>
           </table>
         </div>
-        <p class="method-note">¹ Min+gzip of what a browser bundle needs to write an .xlsx: <code>ExcelWriter</code>, ExcelJS's default browser build (not tree-shakeable), and SheetJS <code>utils</code> + <code>write</code> from npm <code>xlsx@0.18.5</code>. Bundled with esbuild 0.28.2 and gzipped on 2026-12-17 for excel-bridge 2.2.0 and on 2026-10-07 for the others; reproduce with <code>pnpm run size</code>. Reading adds the reader, which parses the XML with its own small tokenizer: <code>ExcelReader</code> is 11.9 KB and the whole library 43.5 KB. Bundlephobia measures whole packages with its own toolchain: <a href="https://bundlephobia.com/package/excel-bridge" rel="noopener">excel-bridge</a> · <a href="https://bundlephobia.com/package/exceljs" rel="noopener">exceljs</a> · <a href="https://bundlephobia.com/package/xlsx" rel="noopener">xlsx</a>.</p>
+        <p class="method-note">¹ Min+gzip of what a browser bundle needs to write an .xlsx: <code>ExcelWriter</code>, ExcelJS's default browser build (not tree-shakeable), and SheetJS <code>utils</code> + <code>write</code> from npm <code>xlsx@0.18.5</code>. Bundled with esbuild 0.28.2 and gzipped on 2026-12-21 for excel-bridge 3.0.0 and on 2026-10-07 for the others; reproduce with <code>pnpm run size</code>. Reading adds the reader, which parses the XML with its own small tokenizer: <code>ExcelReader</code> is 14.4 KB and the whole library 152.3 KB. Bundlephobia measures whole packages with its own toolchain: <a href="https://bundlephobia.com/package/excel-bridge" rel="noopener">excel-bridge</a> · <a href="https://bundlephobia.com/package/exceljs" rel="noopener">exceljs</a> · <a href="https://bundlephobia.com/package/xlsx" rel="noopener">xlsx</a>.</p>
 
         <h3 class="sub-head">Write time</h3>
         <div class="table-frame" tabindex="0" role="region" aria-label="Write benchmark, 50,000 rows by 10 columns">
@@ -432,7 +435,7 @@ const description = 'Read and write styled .xlsx in the browser and Node.js. The
             </tbody>
           </table>
         </div>
-        <p class="method-note">Writing 50,000 rows × 10 columns, median of 5 runs (excel-bridge 2.0, Node 24.19, Apple M4, 2026-10-08). Numbers vary by machine; reproduce them with <code>pnpm run bench</code>. SheetJS is fast to write but its default output is far larger.</p>
+        <p class="method-note">Writing 50,000 rows × 10 columns, median of 5 runs (Node 24.19, Apple M4, 2026-10-08; the streaming row is excel-bridge 3.0.0, 2026-12-21). Numbers vary by machine; reproduce them with <code>pnpm run bench</code>. SheetJS is fast to write but its default output is far larger.</p>
       </div>
     </section>
 

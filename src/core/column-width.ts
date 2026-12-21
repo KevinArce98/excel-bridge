@@ -45,10 +45,10 @@ function estimateTextWidth(text: string): number {
   return Math.ceil(width);
 }
 
-const DEFAULT_COLUMN_WIDTH = 9.140625;
+export const DEFAULT_COLUMN_WIDTH = 9.140625;
 const MAX_COLUMN_WIDTH = 255;
 
-const checkColumnWidth = (width: unknown, index: number): number => {
+export const checkColumnWidth = (width: unknown, index: number): number => {
   if (
     typeof width !== 'number' ||
     !Number.isFinite(width) ||

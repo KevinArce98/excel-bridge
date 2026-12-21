@@ -13,9 +13,24 @@ export type {
   ParsedWorkbook,
 } from './reader';
 export { streamSheetRows } from './reader/stream';
-export type { StreamedRow, StreamSheetRowsOptions } from './reader/stream';
+export type { StreamedRow, StreamSheetRowsOptions, StyledCell } from './reader/stream';
+export { readStreamStyles } from './reader/stream-styles';
+export type { ReadStreamStylesPart } from './reader/stream-styles';
 export { Workbook } from './workbook';
-export type { WorkbookMetadata } from './workbook';
+export type { WorkbookLoadOptions, WorkbookMetadata } from './workbook';
+export { workbookCharts } from './workbook/charts';
+export { workbookPivotTables } from './workbook/pivot-tables';
+export { workbookThreadedComments } from './workbook/threaded-comments';
+export { workbookFormatExtensions } from './workbook/format-extensions';
+export { workbookUnknownParts } from './workbook/unknown-parts';
+export type {
+  WorkbookChartsPart,
+  WorkbookFormatExtensionsPart,
+  WorkbookParts,
+  WorkbookPivotTablesPart,
+  WorkbookThreadedCommentsPart,
+  WorkbookUnknownPartsPart,
+} from './workbook/parts';
 export { fillTemplate, patchWorkbook } from './template';
 export type { CellEdit, TemplateData, TemplateOptions, TemplateValue } from './template';
 
@@ -80,6 +95,8 @@ export type { ImageOptions, SheetImage } from './images';
 
 export { createExcelWorkbookStream, streamToBuffer } from './writer/stream';
 export type { StreamingSheetInput } from './writer/stream';
+export { sheetRules } from './rules';
+export type { SheetRules, SheetRulesPart } from './rules';
 
 export { dateToExcelSerial, excelSerialToDate, isDate, EXCEL_LIMITS } from './core/date-utils';
 
@@ -195,19 +212,41 @@ export { readTables } from './reader/tables';
 export type { ReadTablesPart } from './reader/tables';
 export { readProtection } from './reader/protection';
 export type { ReadProtectionPart } from './reader/protection';
-export type { DuplicateRowEdit, FillTemplateOptions } from './template';
+export type {
+  DeleteColumnsEdit,
+  DeleteRowsEdit,
+  DuplicateRowEdit,
+  FillTemplateOptions,
+  InsertColumnsEdit,
+  InsertRowsEdit,
+  LineEdit,
+  PatchEdit,
+} from './template';
 export { note } from './notes';
 export type { NoteOptions, SheetNote } from './notes';
 export { table } from './tables';
+export { tableStyle } from './tables/styles';
+export type { TableStylePart } from './tables/styles';
+export { dataBar, iconSet } from './conditional';
+export { readFormatExtensions } from './reader/format-extensions';
+export type { ReadFormatExtensionsPart } from './reader/format-extensions';
 export type { SheetTable } from './tables';
 export { sheetProtection, workbookProtection } from './protection';
 export type { SheetProtectionPart, WorkbookProtectionPart } from './protection';
 export type { PackageParts } from './writer';
 export type {
+  ConditionalFormatExtension,
   ConditionalFormatThreshold,
+  DataBarAxisPosition,
   DataBarConditionalFormat,
+  DataBarDirection,
+  DataBarOptions,
+  DataBarThreshold,
+  FormatExtensionSheet,
   IconSetConditionalFormat,
+  IconSetIcon,
   IconSetName,
+  IconSetOptions,
   Note,
   PasswordHash,
   RichTextCell,
@@ -216,10 +255,56 @@ export type {
   TableDefinition,
   TableOptions,
   TableStyle,
+  TableStyleBorder,
+  TableStyleBorderSides,
+  TableStyleDefinition,
+  TableStyleElement,
+  TableStyleElementName,
+  TableStyleElements,
   TotalsRowFunction,
+  TotalsRowValue,
   WorkbookProtection,
 } from './core/types';
 export { formatCellValue } from './format';
 export type { FormatCellValueOptions, FormattableValue } from './format';
 export { sheetToHtml } from './html/sheet';
 export type { SheetToHtmlOptions } from './html/sheet';
+export { chart } from './charts';
+export type { SheetChart } from './charts';
+export { readCharts } from './reader/charts';
+export type { ChartPlacement, ParsedChart, ReadChartsPart } from './reader/charts';
+export type {
+  ChartAxis,
+  ChartDataLabels,
+  ChartDefinition,
+  ChartLegendPosition,
+  ChartOptions,
+  ChartSeries,
+  ChartSeriesName,
+  ChartType,
+} from './core/types';
+export { pivotTable } from './pivot-tables';
+export type { SheetPivotTable } from './pivot-tables';
+export { threadedComment } from './threaded-comments';
+export type { SheetThreadedComment } from './threaded-comments';
+export { readPivotTables } from './reader/pivot-tables';
+export type { ParsedPivotTable, ReadPivotTablesPart } from './reader/pivot-tables';
+export { readThreadedComments } from './reader/threaded-comments';
+export type { ReadThreadedCommentsPart } from './reader/threaded-comments';
+export type {
+  PivotSummarize,
+  PivotTableDefinition,
+  PivotTableOptions,
+  PivotTableStyle,
+  PivotValueField,
+  ThreadedComment,
+  ThreadedCommentOptions,
+  ThreadedCommentReply,
+} from './core/types';
+export { parseXlsb, parseXlsbFromFile } from './xlsb/read';
+export { createXlsb, createXlsbBuffer } from './xlsb/write';
+export type { XlsbWriterOptions } from './xlsb/write';
+export { parseOds, parseOdsFromFile, createOds, createOdsBuffer, ODS_CONTENT_TYPE } from './ods';
+export type { OdsWriterOptions } from './ods';
+export { createXls, createXlsBuffer, XLS_CONTENT_TYPE } from './xls/write';
+export type { XlsWriterOptions } from './xls/write';

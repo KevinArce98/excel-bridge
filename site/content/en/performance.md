@@ -16,19 +16,19 @@ Bundlers keep the exports you import and drop the rest. This is what each entry 
 
 | Import from `excel-bridge` | min+gzip |
 | --- | ---: |
-| `createExcelWorkbookStream` | 15.1 KB |
-| `ExcelWriter` | 16.0 KB |
-| `ExcelReader` | 14.0 KB |
-| `streamSheetRows` (without `ExcelReader`) | 10.9 KB |
-| `Workbook` (reader + writer) | 41.1 KB |
-| `ExcelBridge` (convenience object) | 41.2 KB |
+| `createExcelWorkbookStream` | 11.3 KB |
+| `ExcelWriter` | 16.7 KB |
+| `ExcelReader` | 14.4 KB |
+| `streamSheetRows` (without `ExcelReader`) | 11.3 KB |
+| `Workbook` (reader + writer) | 46.9 KB |
+| `ExcelBridge` (convenience object) | 47.0 KB |
 | `readSheetWithSchema` (without the reader) | 2.6 KB |
 | `tableToSheet` (without the writer) | 1.0 KB |
 | `sheetToCsv` (without the reader) | 0.9 KB |
 | `csvToRows` | 0.9 KB |
-| `fillTemplate` (without the reader or writer) | 19.3 KB |
-| `patchWorkbook` (without the reader or writer) | 18.5 KB |
-| Everything | 73.8 KB |
+| `fillTemplate` (without the reader or writer) | 22.0 KB |
+| `patchWorkbook` (without the reader or writer) | 21.5 KB |
+| Everything | 152.3 KB |
 
 The same measurement for other libraries (2026-10-07):
 
@@ -44,9 +44,9 @@ The same measurement for other libraries (2026-10-07):
 | SheetJS (`xlsx` 0.18.5 on npm) | `utils` + `write` | 95.8 KB |
 | ExcelJS 4.4.0 | default browser build, not tree-shakeable | 272.1 KB |
 
-**excel-bridge is not the smallest on every row.** `ExcelWriter` writes styles, borders, conditional formatting, data validation, autofilters and hyperlinks in 16.0 KB. Some libraries are smaller for one job, or give up a feature to get there: the `excelents` entry has no conditional formatting at 1.0.1, and reads and writes in less than the whole of excel-bridge. Compare what you get for the bytes, not the bytes alone.
+**excel-bridge is not the smallest on every row.** `ExcelWriter` writes styles, borders, conditional formatting, data validation, autofilters and hyperlinks in 16.7 KB. Some libraries are smaller for one job, or give up a feature to get there: the `excelents` entry has no conditional formatting at 1.0.1, and reads and writes in less than the whole of excel-bridge. Compare what you get for the bytes, not the bytes alone.
 
-Tree-shaking uses the ESM build, which bundlers pick for `import`. `require('excel-bridge')` loads the whole CommonJS build. `ExcelBridge` is 41.2 KB against 16.0 KB for `ExcelWriter`, because bundlers keep an object whole: even one `ExcelBridge.write` call ships the reader too.
+Tree-shaking uses the ESM build, which bundlers pick for `import`. `require('excel-bridge')` loads the whole CommonJS build. `ExcelBridge` is 47.0 KB against 16.7 KB for `ExcelWriter`, because bundlers keep an object whole: even one `ExcelBridge.write` call ships the reader too.
 
 **How these numbers were measured**
 
@@ -72,7 +72,7 @@ Tree-shaking uses the ESM build, which bundlers pick for `import`. `require('exc
 | First-class TypeScript types | ✅ | ✅ | ✅ |
 | ESM **and** CJS, tree-shakeable | ✅ | ⚠️ CJS-first | ✅ |
 | Direct runtime dependencies ² | 1 | 9 | 7 |
-| Bundle size to write a file ¹ | **16.0 KB** | 272.1 KB | 95.8 KB |
+| Bundle size to write a file ¹ | **16.7 KB** | 272.1 KB | 95.8 KB |
 
 ¹ Minified and gzipped code that a browser bundle needs to write an `.xlsx`: `ExcelWriter`, ExcelJS's default browser build (not tree-shakeable) and SheetJS `utils` + `write` from npm `xlsx@0.18.5`, bundled with esbuild. Bundlephobia measures each whole package with its own toolchain, so its numbers differ: [excel-bridge](https://bundlephobia.com/package/excel-bridge), [exceljs](https://bundlephobia.com/package/exceljs) and [xlsx](https://bundlephobia.com/package/xlsx).
 
@@ -85,11 +85,13 @@ Writing 50,000 rows × 10 columns (Node 24.19, Apple M4, 2026-10-08). Each time 
 | Library | Write time | Output size |
 | --- | ---: | ---: |
 | **excel-bridge** | **560 ms** | **2.41 MiB** |
-| excel-bridge (streaming) | 580 ms | 2.48 MiB |
+| excel-bridge (streaming) | 220 ms | 2.33 MiB |
 | hucre | 390 ms | 2.79 MiB |
 | xlsx / SheetJS (default, no compression) | 510 ms | 18.23 MiB |
 | xlsx / SheetJS (`compression: true`) | 580 ms | 6.26 MiB |
 | exceljs | 1430 ms | 2.82 MiB |
+
+The streaming row was measured again on 2026-12-21, with the same script and machine, after the streaming writer moved to the runtime's own compression. In Chrome 156 the same change took about 30% off the time, not 60%.
 
 - **Against ExcelJS:** about 2.6× faster.
 - **Against hucre:** hucre writes this workload faster, in about 390 ms.

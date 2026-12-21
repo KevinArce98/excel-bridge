@@ -4,11 +4,14 @@ import {
   ExcelWriter,
   Workbook,
   XLSX_CONTENT_TYPE,
+  createExcelWorkbookStream,
   downloadXlsx,
   parseExcel,
   streamSheetRows,
+  streamToBuffer,
 } from '../../src';
 import type { StreamedRow } from '../../src';
+import { createWorkbookInWorker, parseExcelInWorker, terminateExcelWorker } from '../../src/worker';
 
 const writeReport = () =>
   new ExcelWriter().createWorkbookBuffer([
@@ -44,6 +47,15 @@ describe('excel-bridge in a real browser', () => {
   it('runs in a DOM', () => {
     expect(typeof window).toBe('object');
     expect(typeof document.createElement).toBe('function');
+  });
+
+  it('writes with the streaming writer and reads back with parseExcel', async () => {
+    const rows = Array.from({ length: 5_000 }, (_, i) => [`Row ${i}`, i]);
+    const bytes = await streamToBuffer(createExcelWorkbookStream([{ name: 'Stream', rows }]));
+    const [sheet] = parseExcel(bytes).sheets;
+
+    expect(sheet.name).toBe('Stream');
+    expect(sheet.data[4_999].map(cell => cell.value)).toEqual(['Row 4999', 4_999]);
   });
 
   it('writes with ExcelWriter and reads back with parseExcel', () => {
@@ -87,6 +99,36 @@ describe('excel-bridge in a real browser', () => {
         .sheets[0].data.map((cells, index) => ({ index, cells }))
         .filter(row => row.cells !== undefined)
     );
+  });
+
+  it('writes and reads in a Web Worker started from the inline source', async () => {
+    const bytes = await createWorkbookInWorker(
+      [
+        {
+          data: [
+            ['item', 'qty'],
+            ['pen', 2],
+          ],
+          options: { name: 'Stock' },
+        },
+      ],
+      { fallback: false }
+    );
+    expect(bytes).toBeInstanceOf(Uint8Array);
+
+    const file = new File([bytes as BlobPart], 'report.xlsx', { type: XLSX_CONTENT_TYPE });
+    const fromFile = await parseExcelInWorker(file, { fallback: false });
+    expect(fromFile.sheets[0].name).toBe('Stock');
+    expect(fromFile.sheets[0].data[1][1].value).toBe(2);
+
+    const copy = bytes.slice();
+    const fromBytes = await parseExcelInWorker(copy, { fallback: false, transfer: true });
+    expect(fromBytes).toEqual(parseExcel(bytes));
+    expect(copy.byteLength).toBe(0);
+
+    const report = await parseExcelInWorker(writeReport(), { fallback: false });
+    expect(report.sheets[0].data[1][2].value).toEqual(new Date(2024, 0, 15));
+    terminateExcelWorker();
   });
 
   it('round trips a Workbook through a Blob', async () => {

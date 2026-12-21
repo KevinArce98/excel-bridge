@@ -1,4 +1,3 @@
-import { Zip, ZipDeflate, ZipPassThrough, strToU8 } from 'fflate';
 import { StyleManager } from '../core/style-manager';
 import {
   generateRowXml,
@@ -21,13 +20,14 @@ import {
 } from '../core/xml-templates';
 import { calculateColumnWidths, generateColsXml } from '../core/column-width';
 import { attachmentContentTypes, newPackageCounters, prepareAttachments } from '../core/drawings';
-import type { SheetImage } from '../core/drawings';
+import type { SheetImage, SheetNote, SheetTable } from '../core/drawings';
 import { generateSheetFormatPrXml } from '../core/sheet-setup';
 import { checkPart, printDefinedNames, sheetPrXml } from '../core/parts';
 import type {
   DefinedNamesPart,
   PageSetupPart,
   SheetProtectionPart,
+  SheetRulesPart,
   SheetViewPart,
   WorkbookProtectionPart,
 } from '../core/parts';
@@ -36,6 +36,7 @@ import { prepareLayout } from '../core/sheet-layout';
 import { prepareHyperlinks, withHyperlinkStyles } from '../core/hyperlinks';
 import { invalidInput } from '../core/errors';
 import { AutoFilter, CellValue, CellStyle, Hyperlink, SheetLayout } from '../core/types';
+import { NativeZip } from './native-zip';
 import type { ExcelWriterOptions } from './index';
 
 const ROW_BATCH_CHARACTERS = 65_536;
@@ -48,6 +49,9 @@ export interface StreamingSheetInput extends SheetLayout {
   autoFilter?: AutoFilter;
   hyperlinks?: Hyperlink[];
   images?: SheetImage[];
+  notes?: SheetNote[];
+  tables?: SheetTable[];
+  rules?: SheetRulesPart;
   view?: SheetViewPart;
   pageSetup?: PageSetupPart;
   protection?: SheetProtectionPart;
@@ -102,6 +106,14 @@ const autoWidthRowCount = (sheet: StreamingSheetInput): number => {
 const hasFrozenSplit = (freezePane?: { row?: number; col?: number }): boolean =>
   !!freezePane && ((freezePane.row ?? 0) > 0 || (freezePane.col ?? 0) > 0);
 
+const overlay = (base: CellValue[] = [], cells: CellValue[]): CellValue[] => {
+  const row = [...base];
+  cells.forEach((cell, col) => {
+    if (cell !== undefined) row[col] = cell;
+  });
+  return row;
+};
+
 const validateStyles = (sheets: StreamingSheetInput[]): void => {
   const probe = new StyleManager();
   sheets.forEach(sheet =>
@@ -133,12 +145,13 @@ export async function* createExcelWorkbookStream(
       []),
   ];
   const styleManager = new StyleManager();
+  const rules = sheets.map(
+    sheet => checkPart<SheetRulesPart>(sheet.rules, 'sheetRules')?.xml(styleManager) ?? ''
+  );
   const pending: Uint8Array[] = [];
 
-  const zip = new Zip((err, chunk) => {
-    if (err) throw err;
-    if (chunk) pending.push(chunk);
-  });
+  const encoder = new TextEncoder();
+  const zip = new NativeZip(chunk => pending.push(chunk));
 
   function* drain(): Generator<Uint8Array> {
     while (pending.length > 0) {
@@ -146,32 +159,36 @@ export async function* createExcelWorkbookStream(
     }
   }
 
-  const addStaticEntry = (path: string, content: string): void => {
-    const entry = new ZipDeflate(path, { level: 6 });
-    zip.add(entry);
-    entry.push(strToU8(content), true);
-  };
+  const addPart = (path: string, content: string | Uint8Array): Promise<void> =>
+    typeof content === 'string'
+      ? zip.add(path, encoder.encode(content))
+      : zip.add(path, content, true);
 
   const counters = newPackageCounters();
-  const attachments = sheets.map(sheet => prepareAttachments(counters, { images: sheet.images }));
-  addStaticEntry(
+  const attachments = sheets.map(sheet =>
+    prepareAttachments(
+      counters,
+      {
+        images: sheet.images,
+        notes: sheet.notes,
+        tables: sheet.tables,
+        mergeCells: sheet.mergeCells,
+        options: { autoFilter: sheet.autoFilter },
+      },
+      undefined,
+      true
+    )
+  );
+  await addPart(
     '[Content_Types].xml',
     generateContentTypesXml(sheets.length, false, attachmentContentTypes(attachments))
   );
   for (const attachment of attachments.flat()) {
-    for (const [path, content] of attachment.parts) {
-      if (typeof content === 'string') {
-        addStaticEntry(path, content);
-      } else {
-        const media = new ZipPassThrough(path);
-        zip.add(media);
-        media.push(content, true);
-      }
-    }
+    for (const [path, content] of attachment.parts) await addPart(path, content);
   }
-  addStaticEntry('_rels/.rels', generateRootRelsXml());
-  addStaticEntry('xl/_rels/workbook.xml.rels', generateWorkbookRelsXml(sheets.length, false));
-  addStaticEntry(
+  await addPart('_rels/.rels', generateRootRelsXml());
+  await addPart('xl/_rels/workbook.xml.rels', generateWorkbookRelsXml(sheets.length, false));
+  await addPart(
     'xl/workbook.xml',
     generateWorkbookXml(
       sheetNames,
@@ -188,9 +205,9 @@ export async function* createExcelWorkbookStream(
     const layout = layouts[sheetIndex];
     const styles = withHyperlinkStyles(sheet.styles, links);
     const relationships = generateSheetRelationships(links, attachments[sheetIndex]);
-    const entry = new ZipDeflate(`xl/worksheets/sheet${sheetIndex + 1}.xml`, { level: 6 });
-    zip.add(entry);
+    const entry = zip.open(`xl/worksheets/sheet${sheetIndex + 1}.xml`);
 
+    const rowHooks = attachments[sheetIndex].flatMap(attachment => attachment.row ?? []);
     const iterator = rowIterator(sheet.rows);
     const sample = sheet.autoWidth ? await takeRows(iterator, autoWidthRowCount(sheet)) : [];
     const columnWidths =
@@ -210,14 +227,14 @@ export async function* createExcelWorkbookStream(
       }
     );
     const pageXml = pages[sheetIndex]?.pageXml;
-    entry.push(strToU8(worksheetStart), false);
+    await entry.write(encoder.encode(worksheetStart));
     yield* drain();
 
     let batch = '';
     let rowIndex = 0;
     for await (const row of sampleThenRest(sample, iterator)) {
       batch += generateRowXml(
-        row,
+        rowHooks.reduce((cells, hook) => hook(cells, rowIndex), row),
         rowIndex,
         styles,
         styleManager,
@@ -226,50 +243,61 @@ export async function* createExcelWorkbookStream(
       );
       rowIndex++;
       if (batch.length >= ROW_BATCH_CHARACTERS) {
-        entry.push(strToU8(batch), false);
+        await entry.write(encoder.encode(batch));
         batch = '';
         yield* drain();
       }
     }
 
-    for (const layoutRow of layout.rows.filter(index => index >= rowIndex)) {
+    const finished = attachments[sheetIndex].map(attachment => attachment.finishStream?.(rowIndex));
+    const trailingRows = new Map<number, CellValue[]>(
+      layout.rows.filter(index => index >= rowIndex).map(index => [index, []])
+    );
+    for (const [index, cells] of finished.flatMap(done => done?.rows ?? [])) {
+      trailingRows.set(index, overlay(trailingRows.get(index), cells));
+    }
+    for (const index of [...trailingRows.keys()].sort((a, b) => a - b)) {
       batch += generateRowXml(
-        [],
-        layoutRow,
+        trailingRows.get(index) as CellValue[],
+        index,
         styles,
         styleManager,
         undefined,
-        layout.rowAttributes(layoutRow)
+        layout.rowAttributes(index)
       );
     }
     if (batch) {
-      entry.push(strToU8(batch), false);
+      await entry.write(encoder.encode(batch));
       yield* drain();
     }
 
     const worksheetEnd = generateWorksheetEnd(
       protections[sheetIndex] + generateAutoFilterXml(sheet.autoFilter),
       generateMergeCellsXml(sheet.mergeCells),
-      '',
+      rules[sheetIndex],
       '',
       generateHyperlinksXml(links),
       pageXml,
       relationships.xml
     );
-    entry.push(strToU8(worksheetEnd), true);
+    await entry.write(encoder.encode(worksheetEnd));
+    await entry.close();
 
     if (relationships.rels) {
-      addStaticEntry(sheetRelsPath(sheetIndex + 1), relationships.rels);
+      await addPart(sheetRelsPath(sheetIndex + 1), relationships.rels);
+    }
+    for (const [path, content] of finished.flatMap(done => done?.parts ?? [])) {
+      await addPart(path, content);
     }
     yield* drain();
   }
 
-  addStaticEntry('xl/styles.xml', generateStylesXml(styleManager));
-  addStaticEntry(
+  await addPart('xl/styles.xml', generateStylesXml(styleManager));
+  await addPart(
     'docProps/core.xml',
     generateCorePropsXml(options.creator, options.title, options.subject)
   );
-  addStaticEntry('docProps/app.xml', generateAppPropsXml());
+  await addPart('docProps/app.xml', generateAppPropsXml());
   yield* drain();
 
   zip.end();

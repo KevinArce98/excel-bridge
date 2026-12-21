@@ -10,9 +10,25 @@ order: 4
 
 Notas sobre los cambios que pueden afectar al código escrito para una versión anterior. Las notas de la versión enumeran qué cambió; esta página dice qué hacer al respecto.
 
-## De 2.2 a 2.3
+## De 2.2 a 3.0
 
-La versión 2.3 añade funciones y lee más partes de un archivo. El código escrito para 2.2 sigue funcionando, pero el lector devuelve más datos, así que cambian las instantáneas de archivos leídos completos.
+La versión 3.0 deja de admitir Node.js 20, necesita `CompressionStream` para el escritor de streaming, cambia un código de error, añade funciones y lee más partes de un archivo. Las versiones candidatas `2.3.0-rc.N` traían las mismas funciones; no hay versión 2.3.0. El código escrito para 2.2 sigue funcionando en Node.js 22.13 o posterior, pero el lector devuelve más datos, así que cambian las instantáneas de archivos leídos completos.
+
+### Node.js 20 ya no es compatible
+
+`engines` ahora es `^22.13.0 || >=24`. Node.js 20 llegó al final de su vida útil el 30 de abril de 2026, y la suite de pruebas ya no se ejecuta en él. Un gestor de paquetes con `engine-strict` se niega a instalar 3.0 en Node.js 20. Quédate en 2.2 hasta que puedas pasar a Node.js 22.13 o posterior.
+
+### El escritor de streaming necesita `CompressionStream`
+
+`createExcelWorkbookStream` ahora comprime con el `CompressionStream('deflate-raw')` del propio entorno en lugar de fflate. Lo tienen Node.js 22.13, las versiones actuales de Bun y Deno, Chrome y Edge 103, Firefox 113 y Safari 16.4 o posteriores. En un navegador más antiguo, el stream lanza un `ExcelBridgeError` con el código `UNSUPPORTED` antes de leer una fila; usa ahí `ExcelWriter`, que sigue comprimiendo con fflate.
+
+La API y el XML dentro del archivo son los mismos. Los bytes comprimidos cambian, así que una prueba que compare archivos completos o su hash necesita una nueva referencia. Una parte o un libro de más de 4 GiB lanza `UNSUPPORTED`. Escribir 50,000 filas × 10 columnas tardó más de 50% menos en Node.js 22 y 24 y alrededor de 30% menos en Chrome 156.
+
+### Un tamaño de parte falsificado lanza `INVALID_FILE`
+
+Un encabezado ZIP que declara una parte mucho mayor de lo que caben en sus bytes comprimidos, como 2 GiB para unos cientos de bytes, ahora lanza un `ExcelBridgeError` con el código `INVALID_FILE`. 2.2 lanzaba `LIMIT_EXCEEDED` con `limit: 'maxPartBytes'`. La comprobación viene de fflate 0.8.4, que compara cada tamaño declarado con lo máximo que DEFLATE puede expandir los datos antes de descomprimir nada, así que ninguna de las dos versiones reserva memoria. Se aplica a todas las API que cargan el archivo completo: `ExcelReader`, `parseExcel`, `Workbook`, `fillTemplate` y `patchWorkbook`. `streamSheetRows` cuenta los bytes a medida que los descomprime y no cambia. Las instalaciones de 2.2 que resolvieron fflate 0.8.4 ya se comportan así.
+
+Un tamaño declarado que DEFLATE sí podría alcanzar pero que supera `maxPartBytes` sigue lanzando `LIMIT_EXCEEDED`. Si tratas `LIMIT_EXCEEDED` como señal de un archivo hostil, trata `INVALID_FILE` de la misma forma.
 
 ### Valores que devuelve el lector
 
@@ -26,31 +42,51 @@ La versión 2.3 añade funciones y lee más partes de un archivo. El código esc
 
 - Un viaje de ida y vuelta conserva las imágenes ancladas a celdas, las notas, las tablas de Excel, la protección de hojas y del libro, el texto enriquecido y los bordes diagonales, que 2.2 descartaba.
 - `insertRows`, `deleteRows`, `insertColumns`, `deleteColumns` y `duplicateRow` mueven celdas, fórmulas y rangos como lo hace Excel. Una edición que cortaría la fila de encabezado o de totales de una tabla de Excel, o que insertaría o eliminaría columnas dentro de una tabla, lanza `INVALID_INPUT`.
+- Los gráficos, las tablas dinámicas, los comentarios encadenados, las opciones de Excel 2010 de las barras de datos y los conjuntos de iconos, y las partes que la biblioteca no modela, como el tema y las macros, se siguen descartando de forma predeterminada, como en 2.2. Para conservarlos, pasa sus partes opcionales al cargar el archivo:
+
+```ts
+import { Workbook, workbookCharts, workbookUnknownParts } from 'excel-bridge';
+
+const load = (bytes: Uint8Array): Workbook =>
+  Workbook.fromBuffer(bytes, {
+    charts: workbookCharts(),
+    unknownParts: workbookUnknownParts(),
+  });
+```
+
+  Las otras tres son `pivotTables: workbookPivotTables()`, `threadedComments: workbookThreadedComments()` y `formatExtensions: workbookFormatExtensions()`. Consulta [Partes opcionales](https://excel-bridge.kevinarias.dev/es/guide/workbook/#partes-opcionales).
 
 ### Tamaño
 
 Tamaño del paquete, min+gzip, medido con la misma llamada a esbuild el 2026-12-21:
 
-| Entrada | 2.2 | 2.3 |
+| Entrada | 2.2 | 3.0 |
 | --- | ---: | ---: |
-| `createExcelWorkbookStream` | 14.3 KB | 15.1 KB |
-| `ExcelWriter` | 14.6 KB | 16.0 KB |
-| `ExcelReader` | 11.9 KB | 14.0 KB |
-| `streamSheetRows` | 8.9 KB | 10.9 KB |
-| `Workbook` | 27.2 KB | 41.1 KB |
-| `fillTemplate` | 14.2 KB | 19.3 KB |
-| Todo | 43.5 KB | 73.8 KB |
+| `createExcelWorkbookStream` | 14.3 KB | 11.3 KB |
+| `ExcelWriter` | 14.6 KB | 16.7 KB |
+| `ExcelReader` | 11.9 KB | 14.4 KB |
+| `streamSheetRows` | 8.9 KB | 11.3 KB |
+| `Workbook` | 27.2 KB | 46.9 KB |
+| `fillTemplate` | 14.2 KB | 22.0 KB |
+| Todo | 43.5 KB | 152.3 KB |
 
-El escritor crece por los nuevos campos de estilo, el texto enriquecido, las barras de datos, los conjuntos de iconos y el hook `transform`. El lector crece porque vuelve a leer colores, texto enriquecido, los nuevos campos de estilo y las reglas nuevas; leer notas, tablas y protección es una importación aparte. `Workbook` es el que más crece, porque un viaje de ida y vuelta incluye el lector, el escritor y los helpers de imágenes, notas, tablas y protección. Las demás exportaciones nuevas no añaden nada si no las importas.
+fflate 0.8.4 aporta entre 0.2 y 0.4 KB a cada una de las demás entradas que comprime o descomprime.
+
+El escritor de streaming se reduce porque ya no incluye fflate. El escritor crece por los nuevos campos de estilo, el texto enriquecido, las barras de datos, los conjuntos de iconos y el hook `transform`. El lector crece porque vuelve a leer colores, texto enriquecido, los nuevos campos de estilo y las reglas nuevas; leer notas, tablas y protección es una importación aparte. `Workbook` es el que más crece, porque un viaje de ida y vuelta incluye el lector, el escritor y los helpers de imágenes, notas, tablas y protección. Las cinco partes opcionales de `Workbook` juntas lo llevan a 77.3 KB. "Todo" crece a más del triple porque ahora incluye los lectores y escritores de `.xls`, `.xlsb` y ODS, los gráficos y las tablas dinámicas; las demás exportaciones nuevas no añaden nada si no las importas.
 
 ### Novedades
 
-- `parseXls`, `parseXlsFromFile` y `detectSpreadsheetFormat` para archivos `.xls` de Excel 97-2003.
+- `parseXls`, `parseXlsFromFile` y `createXlsBuffer` para archivos `.xls` de Excel 97-2003, `parseXlsb` y `createXlsbBuffer` para `.xlsb`, `parseOds` y `createOdsBuffer` para hojas de cálculo OpenDocument, y `detectSpreadsheetFormat` para distinguirlos.
+- `chart()`, `pivotTable()` y `threadedComment()`, con `readCharts()`, `readPivotTables()` y `readThreadedComments()` para volver a leerlos.
+- `dataBar()` e `iconSet()` para las opciones de Excel 2010, con `readFormatExtensions()`, y `tableStyle()` para estilos de tabla propios.
+- Las partes opcionales de `Workbook`: `workbookCharts()`, `workbookPivotTables()`, `workbookThreadedComments()`, `workbookFormatExtensions()` y `workbookUnknownParts()`.
+- Notas, tablas, imágenes y `sheetRules()` en el escritor por streaming, y `readStreamStyles()` para `streamSheetRows`.
+- La entrada `excel-bridge/worker`, que lee y escribe en un Web Worker.
 - La entrada `excel-bridge/sheetjs`, una API compatible con SheetJS, y el comando `excel-bridge migrate-sheetjs`.
 - `formatCellValue` y `sheetToHtml`.
 - `note()`, `table()`, `sheetProtection()` y `workbookProtection()`, las celdas con texto enriquecido, las barras de datos, los conjuntos de iconos y la opción `transform` del escritor.
 - `readImages()`, `readNotes()`, `readTables()` y `readProtection()`, y `streamSheetRows` desde un `ReadableStream` o un `AsyncIterable`.
-- `fillTemplate` con `insertRows`, y `patchWorkbook` con ediciones `duplicateRow`.
+- `fillTemplate` con `insertRows`, y `patchWorkbook` con ediciones que duplican, insertan y eliminan filas e insertan y eliminan columnas.
 - `tanStackTableToSheet`, `agGridToSheet` y `muiDataGridToSheet`.
 
 ## De 2.1 a 2.2

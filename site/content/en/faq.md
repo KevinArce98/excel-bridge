@@ -20,15 +20,15 @@ The writers return a plain `Uint8Array`, not a `Buffer`, and Express 4 sends a `
 
 ## Can it keep charts, images or comments?
 
-It depends on how you edit the file. [`fillTemplate` and `patchWorkbook`](../guide/templates/) change cell values and copy every other part through unchanged, so a template's charts, images, comments, pivot tables and macros survive. `Workbook` rebuilds the file from what it models: it keeps notes (Excel's classic comments), Excel tables, sheet protection, print setup, defined names and pictures anchored to cells, but drops charts, threaded comments and pivot tables. To create images, use [`image()`](../guide/images/), to read them, [`readImages()`](../guide/images/#read-images), and for notes and tables, [`note()` and `table()`](../guide/notes-tables/); creating charts and pivot tables is not supported. See [Limits and alternatives](../limitations/).
+Yes. [`fillTemplate` and `patchWorkbook`](../guide/templates/) change cell values and copy every other part through unchanged. `Workbook` models pictures anchored to cells, notes (Excel's classic comments), Excel tables, sheet protection, print setup and defined names. With its [optional parts](../guide/workbook/#optional-parts) it also keeps charts anchored to cells, threaded comments, pivot tables over a range of the workbook, and the parts it does not model, such as shapes, sparklines, slicers, the theme and macros, moving what they point at when you insert or delete rows and columns. It writes common charts again from their options, which drops formatting such as fonts and trendlines, and copies other charts as they were; see [Keep charts in a Workbook](../guide/charts/#keep-charts-in-a-workbook). It drops chart sheets, form controls and embedded objects: see [What a round trip keeps](../guide/workbook/#what-a-round-trip-keeps). To create images, use [`image()`](../guide/images/), to read them, [`readImages()`](../guide/images/#read-images), for charts, [`chart()` and `readCharts()`](../guide/charts/), for notes and tables, [`note()` and `table()`](../guide/notes-tables/), and for pivot tables and threaded comments, [`pivotTable()` and `threadedComment()`](../guide/pivots-comments/). See [Limits and alternatives](../limitations/).
 
 ## Can I fill in a template and keep everything else?
 
-Yes, with [`fillTemplate`](../guide/templates/), which replaces `{{placeholders}}` in cell text, or `patchWorkbook`, which sets cells by address. Both keep charts, macros, defined names, themes and every other part. They change cell values and, with `insertRows`, repeat a template row once per item, but they do not add styles, delete rows or edit sheets. For those, load the file with `Workbook`, which [drops what it does not model](../guide/workbook/#what-it-changes-or-drops).
+Yes, with [`fillTemplate`](../guide/templates/), which replaces `{{placeholders}}` in cell text, or `patchWorkbook`, which sets cells by address. Both keep charts, macros, defined names, themes and every other part. They change cell values and, with `insertRows`, repeat a template row once per item; `patchWorkbook` also inserts and deletes rows and columns. They do not add styles or add, rename or remove sheets. For those, load the file with `Workbook`, which keeps what it models, keeps charts, pivot tables, threaded comments and most other parts when you pass their [optional parts](../guide/workbook/#optional-parts), and [drops the rest](../guide/workbook/#what-it-changes-or-drops).
 
 ## How big is it?
 
-It depends on what you import. `ExcelWriter` adds 16.0 KB min+gzip to a browser bundle, `ExcelReader` 14.0 KB, `streamSheetRows` 10.9 KB, `createExcelWorkbookStream` 15.1 KB and everything 73.8 KB. It is not the smallest on every row of the comparison. See [Performance and size](../performance/).
+It depends on what you import. `ExcelWriter` adds 16.7 KB min+gzip to a browser bundle, `ExcelReader` 14.4 KB, `streamSheetRows` 11.3 KB, `createExcelWorkbookStream` 11.3 KB and everything 152.3 KB. It is not the smallest on every row of the comparison. See [Performance and size](../performance/).
 
 ## Is it the fastest?
 
@@ -56,15 +56,19 @@ The library never calculates formulas. The file asks Excel to recalculate on ope
 
 ## Does it read or write CSV?
 
-Yes. [`sheetToCsv`](../guide/import-export/) turns a read sheet into RFC 4180 CSV, and `csvToRows` parses CSV into rows the writer takes. ODS and `.xlsb` are not supported; use hucre or SheetJS for those. See [Limits and alternatives](../limitations/).
+Yes. [`sheetToCsv`](../guide/import-export/) turns a read sheet into RFC 4180 CSV, and `csvToRows` parses CSV into rows the writer takes. OpenDocument spreadsheets are read and written by [`parseOds` and `createOdsBuffer`](../guide/import-export/#read-and-write-opendocument-ods). `.xlsb` files are read and written by [`parseXlsb` and `createXlsbBuffer`](../guide/reading/#read-an-xlsb-file). See [Limits and alternatives](../limitations/).
 
 ## Can it read an old .xls file?
 
 Yes. `parseXls` reads an Excel 97-2003 `.xls` into the same `ParsedWorkbook` as `parseExcel`, with values, dates, number formats, merged ranges and layout, but without other styles or formula text. It does not write `.xls`, and it does not read Excel 5.0/95 or password-protected files. See [Read a legacy .xls file](../guide/reading/#read-a-legacy-xls-file).
 
+## Can it read and write .xlsb files?
+
+Yes. `parseXlsb` reads an Excel Binary Workbook into the same `ParsedWorkbook` as `parseExcel`, with values, dates, number formats, merged ranges and layout, but without other styles or formula text. `createXlsbBuffer` writes the same sheets as `ExcelWriter`, with cell styles, but stores each formula as its cached `result`. See [Read an .xlsb file](../guide/reading/#read-an-xlsb-file) and [Write an .xlsb file](../guide/import-export/#write-an-xlsb-file).
+
 ## Can it read a huge file without loading it whole?
 
-Yes, the values of one sheet. [`streamSheetRows`](../guide/reading/#read-a-large-file-row-by-row) reads it row by row from bytes or a `Blob`, such as `fs.openAsBlob(path)` in Node.js, and does not read styles or layout. `ExcelReader` holds the whole file in memory. For writing, the [streaming writer](../guide/streaming/) produces million-row files without holding them in memory.
+Yes, the values of one sheet. [`streamSheetRows`](../guide/reading/#read-a-large-file-row-by-row) reads it row by row from bytes or a `Blob`, such as `fs.openAsBlob(path)` in Node.js, and reads [cell styles and row layout](../guide/reading/#styles-and-row-layout) only when you ask. `ExcelReader` holds the whole file in memory. For writing, the [streaming writer](../guide/streaming/) produces million-row files without holding them in memory.
 
 ## Why is `error instanceof ExcelBridgeError` false?
 
@@ -76,4 +80,4 @@ Without an annotation, TypeScript widens literals such as `align: 'center'` to `
 
 ## Has the output been tested in Excel?
 
-The files are written for Excel 2016 and later, but CI does not open them in Excel, LibreOffice or Google Sheets. The reader is tested on files written by ExcelJS, SheetJS and hucre, and the `.xls` reader on files written by SheetJS. See [Limits and alternatives](../limitations/#where-it-has-been-tested).
+The files are written for Excel 2016 and later, but CI does not open them in Excel, LibreOffice or Google Sheets. The reader is tested on files written by ExcelJS, SheetJS and hucre, the `.xls` reader on files written by SheetJS, and the `.xlsb` reader and writer against SheetJS in both directions. See [Limits and alternatives](../limitations/#where-it-has-been-tested).

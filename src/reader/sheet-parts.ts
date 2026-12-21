@@ -16,7 +16,13 @@ export const parseOptionalPart = (xml?: string): XmlTree | undefined => {
   }
 };
 
-const RELATIONSHIP_KINDS = ['comments', 'vmlDrawing', 'table'] as const;
+const RELATIONSHIP_KINDS = [
+  'comments',
+  'vmlDrawing',
+  'table',
+  'threadedComment',
+  'pivotTable',
+] as const;
 
 export type SheetRelationshipKind = (typeof RELATIONSHIP_KINDS)[number];
 
@@ -50,6 +56,7 @@ export interface SheetPartReader<Kind extends string, Value> {
   readonly read: (
     worksheet: XmlTree | undefined,
     relationships: SheetRelationship[],
-    files: Record<string, string>
+    files: Record<string, string>,
+    load: (paths: string[]) => void
   ) => Value[];
 }

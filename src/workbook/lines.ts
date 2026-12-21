@@ -1,5 +1,6 @@
 import { invalidInput } from '../core/errors';
-import { coordinateToIndex, indexToCoordinate, parseRange } from '../core/cell-ref';
+import { coordinateToIndex, indexToCoordinate, parseRange, quoteSheetName } from '../core/cell-ref';
+import { splitSheetReference } from '../core/rule-names';
 import { normalizeSqref } from '../core/sqref';
 import {
   isSameSheet,
@@ -12,7 +13,7 @@ import {
 } from '../core/shift';
 import type { GridAxis, GridShift } from '../core/shift';
 import { rangeOf } from '../reader/images';
-import type { ImageAnchorPoint, ParsedImage } from '../reader/images';
+import type { ImageAnchorPoint } from '../reader/images';
 import type {
   CellValue,
   ConditionalFormat,
@@ -21,10 +22,14 @@ import type {
   FormulaCell,
   Hyperlink,
   PageSetup,
+  TableDefinition,
 } from '../core/types';
 import type { WorkbookSheet } from './model';
+import type { WorkbookChartsPart } from './parts';
 
 const REMOVED = '#REF!';
+
+type ChartShift = WorkbookChartsPart['shift'];
 
 const isFormulaCell = (value: CellValue): value is FormulaCell =>
   typeof value === 'object' &&
@@ -162,6 +167,34 @@ const shiftHyperlink = (link: Hyperlink, range: string, shift: GridShift, host: 
     ? { ...link, range }
     : { ...link, range, location: shiftFormula(link.location, shift, host) };
 
+const shiftTableFormulas = (
+  entry: TableDefinition,
+  shift: GridShift,
+  host: string
+): TableDefinition => {
+  const shiftValues = <T>(record: Record<string, T>, update: (value: T) => T) =>
+    Object.fromEntries(Object.entries(record).map(([key, value]) => [key, update(value)]));
+  return {
+    ...entry,
+    ...(entry.calculatedColumns
+      ? {
+          calculatedColumns: shiftValues(entry.calculatedColumns, formula =>
+            shiftFormula(formula, shift, host)
+          ),
+        }
+      : {}),
+    ...(entry.totalsRow
+      ? {
+          totalsRow: shiftValues(entry.totalsRow, total =>
+            typeof total === 'object' && 'formula' in total
+              ? { formula: shiftFormula(total.formula, shift, host) }
+              : total
+          ),
+        }
+      : {}),
+  };
+};
+
 const shiftRules = (sheet: WorkbookSheet, shift: GridShift): void => {
   const edited = isSameSheet(sheet.name, shift.sheet);
   const host = sheet.name;
@@ -194,6 +227,7 @@ const shiftRules = (sheet: WorkbookSheet, shift: GridShift): void => {
   });
 
   const plain = withoutDuplicate(shift);
+  sheet.tables = sheet.tables.map(entry => shiftTableFormulas(entry, plain, host));
   sheet.hyperlinks = sheet.hyperlinks.flatMap(link => {
     const range = edited ? shiftRangeText(link.range, plain) : link.range;
     return range === undefined ? [] : [shiftHyperlink(link, range, plain, host) as Hyperlink];
@@ -229,13 +263,24 @@ const deletionEdge = (point: ImageAnchorPoint, shift: GridShift): ImageAnchorPoi
     ? { ...point, row: shift.index, rowOffset: 0 }
     : { ...point, col: shift.index, colOffset: 0 };
 
-const moveImage = (image: ParsedImage, shift: GridShift): ParsedImage | undefined => {
+interface Anchored {
+  range: string;
+  from: ImageAnchorPoint;
+  to?: ImageAnchorPoint;
+}
+
+const moveImage = <T extends Anchored>(image: T, shift: GridShift): T | undefined => {
   const from = movePoint(image.from, shift);
   const to = image.to && movePoint(image.to, shift);
   if (!from && (!image.to || !to)) return undefined;
   const nextFrom = from ?? deletionEdge(image.from, shift);
   const nextTo = image.to && (to ?? deletionEdge(image.to, shift));
   return { ...image, from: nextFrom, to: nextTo, range: rangeOf(nextFrom, nextTo) };
+};
+
+const shiftChartFormulas = (sheet: WorkbookSheet, shift: GridShift, shiftChart: ChartShift) => {
+  const move = (formula: string) => shiftFormula(formula, shift, sheet.name);
+  sheet.charts = sheet.charts.map(chart => shiftChart(chart, move));
 };
 
 const tableEditError = (name: string, axis: GridAxis) =>
@@ -275,6 +320,15 @@ const moveNote = <T extends { cell: string }>(note: T, shift: GridShift): T | un
     ...note,
     cell: shift.axis === 'row' ? indexToCoordinate(moved, col) : indexToCoordinate(row, moved),
   };
+};
+
+const shiftPivotSources = (sheet: WorkbookSheet, shift: GridShift): void => {
+  sheet.pivotTables = sheet.pivotTables.flatMap(entry => {
+    const source = splitSheetReference(entry.source);
+    if (!source || !isSameSheet(source.sheet, shift.sheet)) return [entry];
+    const range = shiftRangeText(source.range, withoutDuplicate(shift));
+    return range ? [{ ...entry, source: `${quoteSheetName(source.sheet)}!${range}` }] : [];
+  });
 };
 
 const moveLines = (sheet: WorkbookSheet, shift: GridShift): void => {
@@ -320,7 +374,13 @@ const moveLines = (sheet: WorkbookSheet, shift: GridShift): void => {
   if (sheet.pageSetup) sheet.pageSetup = shiftPrintSetup(sheet.pageSetup, shift);
 
   sheet.images = sheet.images.flatMap(image => moveImage(image, plain) ?? []);
+  sheet.charts = sheet.charts.flatMap(chart => moveImage(chart, plain) ?? []);
   sheet.notes = sheet.notes.flatMap(note => moveNote(note, plain) ?? []);
+  sheet.threadedComments = sheet.threadedComments.flatMap(entry => moveNote(entry, plain) ?? []);
+  sheet.pivotTables = sheet.pivotTables.flatMap(entry => {
+    const moved = moveNote({ cell: entry.target }, plain);
+    return moved ? [{ ...entry, target: moved.cell }] : [];
+  });
   sheet.tables = sheet.tables.flatMap(entry => {
     const range = shiftRangeText(entry.range, shift);
     return range ? [{ ...entry, range }] : [];
@@ -331,7 +391,8 @@ export const shiftLines = (
   sheets: WorkbookSheet[],
   sheet: WorkbookSheet,
   names: DefinedNameInput[],
-  shift: GridShift
+  shift: GridShift,
+  shiftChart?: ChartShift
 ): DefinedNameInput[] => {
   for (const { range } of [...sheet.validations, ...sheet.conditionalFormats])
     normalizeSqref(range);
@@ -341,6 +402,8 @@ export const shiftLines = (
   for (const each of sheets) {
     shiftCellFormulas(each, shift);
     shiftRules(each, shift);
+    if (shiftChart) shiftChartFormulas(each, shift, shiftChart);
+    shiftPivotSources(each, shift);
   }
   moveLines(sheet, shift);
   return names.map(name => ({ ...name, refersTo: shiftFormula(name.refersTo, shift) }));

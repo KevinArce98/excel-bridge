@@ -59,7 +59,7 @@ describe('migrateSource', () => {
       'const merge = { s: { r: 0, c: 0 }, e: { r: 1, c: 1 } };',
       'XLSX.read(data, { cellStyles: true });',
       "XLSX.writeFile(wb, 'out.xlsb');",
-      "XLSX.readFile('legacy.xls');",
+      "XLSX.readFile('legacy.xlsb');",
       'XLSX.CFB.read(data);',
       'XLSX.writeFileAsync(name, wb, () => {});',
       'XLSX.utils.aoa_to_sheet(rows, { dense: true });',
@@ -74,6 +74,10 @@ describe('migrateSource', () => {
       "XLSX.write(wb, { bookType: 'ods', type: 'buffer' });",
       "XLSX.write(wb, { bookType: 'xlsx', type: 'buffer' });",
       "XLSX.write(wb, { bookType: 'csv', type: 'string' });",
+      "XLSX.write(wb, { bookType: 'xls', type: 'buffer' });",
+      "XLSX.write(wb, { bookType: 'biff8', type: 'buffer' });",
+      "XLSX.writeFile(wb, 'legacy.xls');",
+      "XLSX.readFile('legacy.xls');",
     ].join('\n');
 
     const lines = migrateSource(source).warnings.map(warning => warning.line);
@@ -86,8 +90,8 @@ describe('migrateSource', () => {
       .join('\n');
     expect(messages).toContain('XLSX.stream is not covered');
     expect(messages).toContain('bookType "ods" is not supported');
-    expect(messages).toContain('only .xlsx and .csv files can be written');
-    expect(messages).toContain('legacy .xls');
+    expect(messages).toContain('only .xlsx, .xls and .csv files can be written');
+    expect(messages).toContain('.xlsb, .ods and .numbers are not supported');
   });
 });
 

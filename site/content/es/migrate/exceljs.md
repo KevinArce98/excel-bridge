@@ -108,15 +108,15 @@ No hay estilos a nivel de fila: dale a cada celda su estilo, que es fácil de co
 
 Quédate con ExcelJS si dependes de alguno de estos puntos. La lista completa está en [Límites y alternativas](../../limitations/).
 
-- Crear gráficos y tablas dinámicas. Las imágenes ([`image()`](../../guide/images/), que se leen con `readImages()`), la configuración de impresión ([`pageSetup()`](../../guide/layout/#impresion)), las notas, las tablas de Excel y la protección de hojas ([`note()`, `table()` y `sheetProtection()`](../../guide/notes-tables/)), el texto enriquecido y los bordes diagonales ([Da estilo a las celdas](../../guide/styling/)) sí están soportados.
-- Editar un archivo más allá de los valores de celda y conservar todo lo demás. [`fillTemplate` y `patchWorkbook`](../../guide/templates/) conservan gráficos y macros, cambian valores de celda y repiten filas de plantilla; `Workbook` puede editar más, pero descarta lo que no modela.
+- Crear tablas dinámicas con selecciones de filtros, campos calculados o grupos, y gráficos fuera de los siete tipos comunes. Los gráficos ([`chart()`](../../guide/charts/), que se leen con `readCharts()`), las imágenes ([`image()`](../../guide/images/), que se leen con `readImages()`), la configuración de impresión ([`pageSetup()`](../../guide/layout/#impresion)), las notas, las tablas de Excel y la protección de hojas ([`note()`, `table()` y `sheetProtection()`](../../guide/notes-tables/)), las tablas dinámicas sobre un rango y los comentarios encadenados ([`pivotTable()` y `threadedComment()`](../../guide/pivots-comments/)), el texto enriquecido y los bordes diagonales ([Da estilo a las celdas](../../guide/styling/)) sí están soportados.
+- Editar un archivo más allá de los valores de celda y conservar todo lo demás. [`fillTemplate` y `patchWorkbook`](../../guide/templates/) conservan gráficos y macros, cambian valores de celda y repiten filas de plantilla; `Workbook` puede editar más y, con sus [partes opcionales](../../guide/workbook/#partes-opcionales), conserva los gráficos, las tablas dinámicas, los comentarios encadenados y la mayoría de lo que no modela.
 - Leer un archivo muy grande con sus estilos. [`streamSheetRows`](../../guide/reading/#lee-un-archivo-grande-fila-por-fila) lee valores fila por fila desde bytes, un `Blob` o un stream de una sola pasada como `fs.createReadStream`.
 - Los criterios de filtro y el estado de ordenación, y los mensajes de entrada y de error de una regla de validación de datos.
-- El escritor de streaming no admite `validations`, `conditionalFormats` ni un `state` de hoja.
+- El escritor de streaming recibe las validaciones y los formatos condicionales con [`sheetRules()`](../../guide/streaming/#notas-tablas-y-reglas-en-un-stream), con sus rangos fijados antes de la primera fila. No admite gráficos, tablas dinámicas, comentarios en hilo ni un `state` de hoja.
 
 ## Por qué cambiar
 
-- **Tamaño.** Escribir un archivo con `ExcelWriter` agrega 16.0 KB min+gzip a un paquete de navegador, frente a 272.1 KB de la compilación predeterminada de ExcelJS para navegador, que no admite tree-shaking. Leer con `ExcelReader` agrega 14.0 KB. Consulta [Rendimiento y tamaño](../../performance/) para ver el método.
+- **Tamaño.** Escribir un archivo con `ExcelWriter` agrega 16.7 KB min+gzip a un paquete de navegador, frente a 272.1 KB de la compilación predeterminada de ExcelJS para navegador, que no admite tree-shaking. Leer con `ExcelReader` agrega 14.4 KB. Consulta [Rendimiento y tamaño](../../performance/) para ver el método.
 - **Una sola dependencia en tiempo de ejecución**, `fflate`, frente a las 9 que declara `exceljs@4.4.0`.
 - **Compilaciones ESM y CommonJS con tree-shaking**, con tipos para cada exportación.
 - **Versiones firmadas.** Las versiones desde la 1.2.0 se publican en npm con procedencia (provenance).

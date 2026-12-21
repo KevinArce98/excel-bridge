@@ -6,7 +6,9 @@ import type { SheetPart, TemplateOptions } from './package';
 import { scanSheet, writeCells } from './sheet-xml';
 import type { CellWrite, SheetNode } from './sheet-xml';
 import { cellPosition, cellReference, cellRenderer, cellText, formulaGuard } from './cell-xml';
-import { duplicateSheetRow } from './rows';
+import { duplicateSheetRow, shiftSheetLines } from './rows';
+import { columnLetterToIndex } from '../core/cell-ref';
+import type { GridShift } from '../core/shift';
 
 export type { TemplateOptions } from './package';
 
@@ -29,6 +31,40 @@ export interface DuplicateRowEdit {
   duplicateRow: number;
   count?: number;
 }
+
+export interface InsertRowsEdit {
+  sheet: string;
+  insertRows: number;
+  count?: number;
+  copyStyle?: boolean;
+}
+
+export interface DeleteRowsEdit {
+  sheet: string;
+  deleteRows: number;
+  count?: number;
+}
+
+export interface InsertColumnsEdit {
+  sheet: string;
+  insertColumns: string;
+  count?: number;
+}
+
+export interface DeleteColumnsEdit {
+  sheet: string;
+  deleteColumns: string;
+  count?: number;
+}
+
+export type LineEdit =
+  | DuplicateRowEdit
+  | InsertRowsEdit
+  | DeleteRowsEdit
+  | InsertColumnsEdit
+  | DeleteColumnsEdit;
+
+export type PatchEdit = CellEdit | LineEdit;
 
 type Writes = Map<number, CellWrite<CellValue>>;
 
@@ -227,23 +263,50 @@ export const fillTemplate = (
   return pkg.save();
 };
 
-const isRowEdit = (edit: CellEdit | DuplicateRowEdit): edit is DuplicateRowEdit =>
-  typeof edit === 'object' && edit !== null && 'duplicateRow' in edit;
+const LINE_EDITS = ['duplicateRow', 'insertRows', 'deleteRows', 'insertColumns', 'deleteColumns'];
 
-const checkRowEdit = ({ duplicateRow: row, count = 1 }: DuplicateRowEdit): number => {
-  const lastRow = EXCEL_LIMITS.MAX_ROWS;
-  if (!Number.isInteger(row) || row < 1 || row >= lastRow) {
-    throw invalidInput(`duplicateRow ${row} must be a row number from 1 to ${lastRow - 1}`);
+const lineEditOf = (edit: PatchEdit): string | undefined =>
+  typeof edit === 'object' && edit !== null ? LINE_EDITS.find(name => name in edit) : undefined;
+
+const COLUMN = /^[A-Za-z]{1,3}$/;
+
+const lineShift = (edit: LineEdit, kind: string, sheet: string): GridShift => {
+  const value = (edit as unknown as Record<string, unknown>)[kind];
+  const byRow = kind.endsWith('Row') || kind.endsWith('Rows');
+  const limit = byRow ? EXCEL_LIMITS.MAX_ROWS : EXCEL_LIMITS.MAX_COLS;
+  const duplicate = kind === 'duplicateRow';
+  const reserved = duplicate ? 1 : 0;
+  const position = byRow
+    ? Number.isInteger(value)
+      ? (value as number)
+      : NaN
+    : typeof value === 'string' && COLUMN.test(value)
+      ? columnLetterToIndex(value.toUpperCase()) + 1
+      : NaN;
+  if (!(position >= 1 && position + reserved <= limit)) {
+    throw invalidInput(
+      byRow
+        ? `${kind} ${String(value)} must be a row number from 1 to ${limit - reserved}`
+        : `${kind} "${String(value)}" must be a column from A to XFD`
+    );
   }
-  if (!Number.isInteger(count) || count < 1 || row + count > lastRow) {
-    throw invalidInput(`count ${count} must be a whole number from 1 to ${lastRow - row}`);
+  const count = edit.count ?? 1;
+  const room = limit - position + 1 - reserved;
+  if (!Number.isInteger(count) || count < 1 || count > room) {
+    throw invalidInput(`count ${count} must be a whole number from 1 to ${room}`);
   }
-  return count;
+  return {
+    sheet,
+    axis: byRow ? 'row' : 'col',
+    index: position - 1 + reserved,
+    count: kind.startsWith('delete') ? -count : count,
+    ...(duplicate ? { duplicate: true } : {}),
+  };
 };
 
 export const patchWorkbook = (
   input: Uint8Array | ArrayBuffer,
-  edits: Array<CellEdit | DuplicateRowEdit>,
+  edits: PatchEdit[],
   options?: TemplateOptions
 ): Uint8Array => {
   if (!Array.isArray(edits)) throw invalidInput('patchWorkbook needs an array of cell edits');
@@ -265,15 +328,17 @@ export const patchWorkbook = (
   for (const edit of edits) {
     const part = pkg.sheets.find(candidate => candidate.name === edit?.sheet);
     if (!part) throw invalidInput(`No sheet named "${String(edit?.sheet)}"`);
-    if (isRowEdit(edit)) {
-      const count = checkRowEdit(edit);
+    const kind = lineEditOf(edit);
+    if (kind !== undefined) {
+      const shift = lineShift(edit as LineEdit, kind, part.name);
       flush();
-      duplicateSheetRow(pkg, part, edit.duplicateRow - 1, count);
+      shiftSheetLines(pkg, part, shift, (edit as InsertRowsEdit).copyStyle === true);
       continue;
     }
-    const { row, col } = cellPosition(edit.cell);
+    const cellEdit = edit as CellEdit;
+    const { row, col } = cellPosition(cellEdit.cell);
     const writes = writesBySheet.get(part) ?? new Map();
-    writes.set(positionKey(row, col), { row, col, value: edit.value });
+    writes.set(positionKey(row, col), { row, col, value: cellEdit.value });
     writesBySheet.set(part, writes);
   }
   flush();
