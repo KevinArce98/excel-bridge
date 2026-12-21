@@ -112,7 +112,7 @@ Quédate con ExcelJS si dependes de alguno de estos puntos. La lista completa es
 - Editar un archivo más allá de los valores de celda y conservar todo lo demás. [`fillTemplate` y `patchWorkbook`](../../guide/templates/) conservan gráficos y macros, cambian valores de celda y repiten filas de plantilla; `Workbook` puede editar más y, con sus [partes opcionales](../../guide/workbook/#partes-opcionales), conserva los gráficos, las tablas dinámicas, los comentarios encadenados y la mayoría de lo que no modela.
 - Leer un archivo muy grande con sus estilos. [`streamSheetRows`](../../guide/reading/#lee-un-archivo-grande-fila-por-fila) lee valores fila por fila desde bytes, un `Blob` o un stream de una sola pasada como `fs.createReadStream`.
 - Los criterios de filtro y el estado de ordenación, y los mensajes de entrada y de error de una regla de validación de datos.
-- El escritor de streaming no admite `validations`, `conditionalFormats` ni un `state` de hoja.
+- El escritor de streaming recibe las validaciones y los formatos condicionales con [`sheetRules()`](../../guide/streaming/#notas-tablas-y-reglas-en-un-stream), con sus rangos fijados antes de la primera fila. No admite gráficos, tablas dinámicas, comentarios en hilo ni un `state` de hoja.
 
 ## Por qué cambiar
 

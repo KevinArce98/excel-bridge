@@ -68,7 +68,7 @@ Yes. `parseXlsb` reads an Excel Binary Workbook into the same `ParsedWorkbook` a
 
 ## Can it read a huge file without loading it whole?
 
-Yes, the values of one sheet. [`streamSheetRows`](../guide/reading/#read-a-large-file-row-by-row) reads it row by row from bytes or a `Blob`, such as `fs.openAsBlob(path)` in Node.js, and does not read styles or layout. `ExcelReader` holds the whole file in memory. For writing, the [streaming writer](../guide/streaming/) produces million-row files without holding them in memory.
+Yes, the values of one sheet. [`streamSheetRows`](../guide/reading/#read-a-large-file-row-by-row) reads it row by row from bytes or a `Blob`, such as `fs.openAsBlob(path)` in Node.js, and reads [cell styles and row layout](../guide/reading/#styles-and-row-layout) only when you ask. `ExcelReader` holds the whole file in memory. For writing, the [streaming writer](../guide/streaming/) produces million-row files without holding them in memory.
 
 ## Why is `error instanceof ExcelBridgeError` false?
 

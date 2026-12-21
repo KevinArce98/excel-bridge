@@ -255,4 +255,4 @@ for await (const chunk of createExcelWorkbookStream([sheet])) {
 out.end();
 ```
 
-El escritor de streaming no admite `autoWidth`, `validations`, `conditionalFormats`, `sharedStrings` ni un `state` de hoja. Consulta [Exporta archivos grandes con streaming](../streaming/).
+El escritor de streaming calcula los anchos con `autoWidth` solo a partir de las primeras filas, y recibe las validaciones y los formatos condicionales con `sheetRules()`. No admite `charts`, `threadedComments`, `pivotTables`, `sharedStrings`, `transform` ni un `state` de hoja. Consulta [Exporta archivos grandes con streaming](../streaming/).

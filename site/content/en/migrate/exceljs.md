@@ -112,7 +112,7 @@ Stay on ExcelJS if you depend on any of these. The full list is in [Limits and a
 - Editing a file beyond cell values while keeping everything else. [`fillTemplate` and `patchWorkbook`](../../guide/templates/) keep charts and macros, change cell values and repeat template rows; `Workbook` can edit more and, with its [optional parts](../../guide/workbook/#optional-parts), keeps charts, pivot tables, threaded comments and most of what it does not model.
 - Reading a very large file with its styles. [`streamSheetRows`](../../guide/reading/#read-a-large-file-row-by-row) reads values row by row from bytes, a `Blob` or a one-way stream such as `fs.createReadStream`.
 - Filter criteria and sort state, and the input and error messages of a data validation rule.
-- The streaming writer does not support `validations`, `conditionalFormats` or a sheet `state`.
+- The streaming writer takes validations and conditional formats through [`sheetRules()`](../../guide/streaming/#notes-tables-and-rules-in-a-stream), with their ranges set before the first row. It does not support charts, pivot tables, threaded comments or a sheet `state`.
 
 ## Why switch
 
