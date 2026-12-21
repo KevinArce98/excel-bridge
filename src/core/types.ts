@@ -36,10 +36,24 @@ export interface FormulaCell {
 }
 
 export type CellValue =
-  string | number | boolean | Date | null | undefined | FormulaCell | TextCell | ErrorCell;
+  | string
+  | number
+  | boolean
+  | Date
+  | null
+  | undefined
+  | FormulaCell
+  | TextCell
+  | ErrorCell;
 
 export type DataValidationType =
-  'list' | 'whole' | 'decimal' | 'textLength' | 'date' | 'time' | 'custom';
+  | 'list'
+  | 'whole'
+  | 'decimal'
+  | 'textLength'
+  | 'date'
+  | 'time'
+  | 'custom';
 
 export type SheetState = 'visible' | 'hidden' | 'veryHidden';
 
@@ -104,7 +118,9 @@ export interface ColorScaleConditionalFormat {
 }
 
 export type ConditionalFormat =
-  CellValueConditionalFormat | ExpressionConditionalFormat | ColorScaleConditionalFormat;
+  | CellValueConditionalFormat
+  | ExpressionConditionalFormat
+  | ColorScaleConditionalFormat;
 
 export interface AutoFilter {
   range: string;

@@ -23,8 +23,8 @@ which include the docs and size checks. Run the ones that touch your change befo
 request.
 
 ```bash
-pnpm run lint               # ESLint on src, tests, scripts and benchmarks
-pnpm run format:check       # Prettier on the same files
+pnpm run lint               # oxlint on src, tests, scripts and benchmarks
+pnpm run format:check       # oxfmt on the same files
 pnpm run test:coverage      # the test suite with coverage thresholds
 pnpm run test:browser       # the browser smoke test in Chromium (needs a Playwright Chromium)
 pnpm run check:package      # publint and arethetypeswrong on the built package
