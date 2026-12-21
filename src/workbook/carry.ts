@@ -4,6 +4,7 @@ import { resolveLimits } from '../core/reader-limits';
 import type { ReaderLimitOptions } from '../core/reader-limits';
 import { readTag } from '../template/sheet-xml';
 import { CONDITIONAL_FORMATTINGS_URI } from '../core/excel2010';
+import { escapeRegExp } from '../core/regexp';
 import { colorResolver } from '../reader/colors';
 import type { ColorResolver } from '../reader/colors';
 import { parseXml } from '../reader/xml';
@@ -187,8 +188,6 @@ const holdsUnmodeledContent = (
   );
 };
 
-const escapePrefix = (prefix: string): string => prefix.replace(/\./g, '\\.');
-
 const withoutModeledRules = (
   ext: string,
   linked: Set<string>,
@@ -202,7 +201,7 @@ const withoutModeledRules = (
       : [];
     let position = 0;
     let remaining = 0;
-    const rules = element.replace(CF_RULE(escapePrefix(prefix)), rule => {
+    const rules = element.replace(CF_RULE(escapeRegExp(prefix)), rule => {
       const id = attribute(rule.slice(0, rule.indexOf('>') + 1), 'id');
       const isModeled = modeled[position++];
       if (isModeled || (id !== undefined && linked.has(id))) return '';

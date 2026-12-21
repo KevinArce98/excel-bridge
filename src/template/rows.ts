@@ -1,4 +1,5 @@
 import { ExcelBridgeError, invalidInput } from '../core/errors';
+import { escapeRegExp } from '../core/regexp';
 import { formatRange, indexToColumnLetter, indexToCoordinate, parseRange } from '../core/cell-ref';
 import type { CellRange } from '../core/cell-ref';
 import {
@@ -820,8 +821,6 @@ const rewriteComments = (xml: string, plain: GridShift): string => {
     rewriteAttribute(tag, 'ref', ref => shiftRangeText(ref, plain, false))
   );
 };
-
-const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const mentions = (xml: string, name: string): boolean =>
   /['"&<>]/.test(name) || new RegExp(escapeRegExp(name), 'i').test(xml);

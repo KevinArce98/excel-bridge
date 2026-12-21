@@ -17,15 +17,21 @@ const SHARED_COUNTERS: Record<string, string> = {
 const RELATIONSHIP = /<(?:[\w.-]+:)?Relationship\b[^>]*>/g;
 const TARGET = /(\sTarget\s*=\s*)(["'])([^"']*)\2/;
 const EXTERNAL = /\sTargetMode\s*=\s*["']External["']/;
-const CHART_FORMULA = /<((?:[\w.-]+:)?)f((?:\s[^>]*)?)>([^<]*)<\/\1f\s*>/g;
+const CHART_FORMULA = /<((?:[\w.-]+:)?)f((?:\s[^<>]*)?)>([^<]*)<\/\1f\s*>/g;
 
 const directoryOf = (path: string): string => path.slice(0, path.lastIndexOf('/'));
+
+const withoutTrailingDigits = (text: string): string => {
+  let end = text.length;
+  while (end > 0 && text[end - 1] >= '0' && text[end - 1] <= '9') end--;
+  return text.slice(0, end);
+};
 
 const renamedPath = (path: string, counters: PackageCounters): string => {
   const file = path.slice(path.lastIndexOf('/') + 1);
   const dot = file.lastIndexOf('.');
   const extension = dot > 0 ? file.slice(dot) : '';
-  const stem = (dot > 0 ? file.slice(0, dot) : file).replace(/\d+$/, '') || 'part';
+  const stem = withoutTrailingDigits(dot > 0 ? file.slice(0, dot) : file) || 'part';
   const key = `${directoryOf(path)}/${stem}`;
   return `${key}${nextNumber(counters, SHARED_COUNTERS[key] ?? key)}${extension}`;
 };

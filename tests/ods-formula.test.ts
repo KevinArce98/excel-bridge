@@ -80,6 +80,7 @@ describe('excelToOpenFormula', () => {
     ["'broken", "of:='broken"],
     ['A1,B1', 'of:=[.A1]~[.B1]'],
     ['{1;2}', 'of:={1|2}'],
+    ['XFD1048576+$1048576:$1048576', 'of:=[.XFD1048576]+[.$1048576:.$1048576]'],
     ['ÉTÉ!A1+café', "of:=[$'ÉTÉ'.A1]+café"],
   ])('%s becomes %s', (source, expected) => {
     expect(excelToOpenFormula(source)).toBe(expected);
@@ -96,5 +97,13 @@ describe('excelToOpenFormula', () => {
     'IF(TRUE,1,2)',
   ])('round trips %s', formula => {
     expect(openFormulaToExcel(excelToOpenFormula(formula))).toBe(formula);
+  });
+
+  it('stays fast on a long run of digits', () => {
+    const digits = '9'.repeat(200_000);
+    const started = performance.now();
+    expect(excelToOpenFormula(digits)).toBe(`of:=${digits}`);
+    expect(excelToOpenFormula(`A${digits}`)).toBe(`of:=A${digits}`);
+    expect(performance.now() - started).toBeLessThan(200);
   });
 });

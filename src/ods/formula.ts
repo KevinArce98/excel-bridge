@@ -6,7 +6,7 @@ const PLAIN_EXCEL_SHEET = /^[A-Za-z_][A-Za-z0-9_.]*$/;
 const PLAIN_ODS_SHEET = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const REFERENCE_LIKE_NAME = /^(?:[A-Za-z]{1,3}\d+|[Rr]\d*[Cc]?\d*|[Cc]\d*|TRUE|FALSE)$/i;
 const EXCEL_REFERENCE =
-  /(?:('(?:[^']|'')+'|[A-Za-z_\u00C0-\uFFFF][\w.\u00C0-\uFFFF]*)(?::('(?:[^']|'')+'|[A-Za-z_\u00C0-\uFFFF][\w.\u00C0-\uFFFF]*))?!)?(\$?[A-Za-z]{1,3}\$?\d+(?::\$?[A-Za-z]{1,3}\$?\d+)?|\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3}|\$?\d+:\$?\d+)(?![\w.(!:\u00C0-\uFFFF])/y;
+  /(?:('(?:[^']|'')+'|[A-Za-z_\u00C0-\uFFFF][\w.\u00C0-\uFFFF]*)(?::('(?:[^']|'')+'|[A-Za-z_\u00C0-\uFFFF][\w.\u00C0-\uFFFF]*))?!)?(\$?[A-Za-z]{1,3}\$?\d{1,7}(?::\$?[A-Za-z]{1,3}\$?\d{1,7})?|\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3}|\$?\d{1,7}:\$?\d{1,7})(?![\w.(!:\u00C0-\uFFFF])/y;
 const OPEN_FORMULA_PREFIX = /^([A-Za-z][\w-]*):=?/;
 const EXCEL_FUNCTION_PREFIX = /^_xlfn\.(?:_xlws\.)?/i;
 const OPEN_FORMULA_FUNCTION_PREFIX = /^COM\.MICROSOFT\./i;
