@@ -44,7 +44,7 @@ between runs — run it yourself for your own hardware.
 | Library | Write time | Output size |
 | --- | ---: | ---: |
 | **excel-bridge** (write) | **560 ms** | **2.41 MiB** |
-| excel-bridge (stream) | 580 ms | 2.48 MiB |
+| excel-bridge (stream), 2026-12-21 | 220 ms | 2.33 MiB |
 | hucre (write) | 390 ms | 2.79 MiB |
 | xlsx / SheetJS (write, no compression) | 510 ms | 18.23 MiB |
 | xlsx / SheetJS (write, `compression: true`) | 580 ms | 6.26 MiB |
@@ -55,9 +55,10 @@ Takeaways for this workload:
 - **~2.6× faster than ExcelJS** with a smaller file.
 - hucre is faster (about 390 ms). SheetJS is on par: 510 ms with its default output, which is
   ~7.5× larger because it does not compress, and 580 ms with `compression: true`, ~2.6× larger.
-- The streaming writer is not faster than the in-memory writer; it keeps memory lower (roughly
-  250 MB against 375 MB peak resident memory for 50,000 rows, collecting the stream with
-  `streamToBuffer`), and the gap grows with row count.
+- The streaming writer is about 2.5× faster than the in-memory writer on Node.js, because it
+  compresses with the runtime's native `CompressionStream` on another thread. It also keeps memory
+  lower (roughly 117 MiB against 363 MiB peak resident memory for 50,000 rows, collecting the stream
+  with `streamToBuffer`, one run each on 2026-12-21), and the gap grows with row count.
 
 > Every library was driven with its documented defaults; no per-library tuning was
 > applied. Treat these as directional, not absolute.
@@ -131,7 +132,7 @@ The excel-bridge rows were measured 2026-12-21 and the other rows 2026-10-07, wi
 
 | Package | Import | Min | Min+gzip |
 | --- | --- | ---: | ---: |
-| excel-bridge@2.0.0 (dist) | `{ createExcelWorkbookStream }` | 38.8 KB | 15.8 KB |
+| excel-bridge@2.0.0 (dist) | `{ createExcelWorkbookStream }` | 28.8 KB | 11.3 KB |
 | excel-bridge@2.0.0 (dist) | `{ ExcelWriter }` | 41.2 KB | 16.7 KB |
 | excel-bridge@2.0.0 (dist) | `{ ExcelReader }` | 34.2 KB | 14.4 KB |
 | excel-bridge@2.0.0 (dist) | `{ streamSheetRows }` | 27.4 KB | 11.3 KB |
@@ -143,7 +144,7 @@ The excel-bridge rows were measured 2026-12-21 and the other rows 2026-10-07, wi
 | excel-bridge@2.0.0 (dist) | `{ tableToSheet }` | 1.6 KB | 1.0 KB |
 | excel-bridge@2.0.0 (dist) | `{ sheetToCsv }` | 1.5 KB | 0.9 KB |
 | excel-bridge@2.0.0 (dist) | `{ csvToRows }` | 1.5 KB | 0.9 KB |
-| excel-bridge@2.0.0 (dist) | `* (everything)` | 406.5 KB | 152.6 KB |
+| excel-bridge@2.0.0 (dist) | `* (everything)` | 405.2 KB | 152.3 KB |
 | hucre@1.2.0 | `{ writeXlsx }` | 136.2 KB | 41.6 KB |
 | hucre@1.2.0 | `{ readXlsx }` | 136.6 KB | 41.1 KB |
 | hucre/xlsx@1.2.0 | `{ XlsxStreamWriter }` | 36.8 KB | 12.1 KB |

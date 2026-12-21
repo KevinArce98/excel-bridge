@@ -5,11 +5,17 @@ what changed; this file says what to do about it.
 
 ## From 2.2 to 3.0
 
-Version 3.0 drops Node.js 20, changes one error code, adds features and reads more of a file. The `2.3.0-rc.N` release candidates carried the same features; there is no 2.3.0 release. Code written for 2.2 keeps working on Node.js 22.13 or later, but the reader returns more, so snapshots of whole parsed files change.
+Version 3.0 drops Node.js 20, needs `CompressionStream` for the streaming writer, changes one error code, adds features and reads more of a file. The `2.3.0-rc.N` release candidates carried the same features; there is no 2.3.0 release. Code written for 2.2 keeps working on Node.js 22.13 or later, but the reader returns more, so snapshots of whole parsed files change.
 
 ### Node.js 20 is no longer supported
 
 `engines` is now `^22.13.0 || >=24`. Node.js 20 reached its end of life on 30 April 2026, and the test suite no longer runs on it. A package manager with `engine-strict` refuses to install 3.0 on Node.js 20. Stay on 2.2 until you can move to Node.js 22.13 or later.
+
+### The streaming writer needs `CompressionStream`
+
+`createExcelWorkbookStream` now compresses with the runtime's own `CompressionStream('deflate-raw')` instead of fflate. Node.js 22.13, Chrome and Edge 103, Firefox 113 and Safari 16.4 or later have it, as do current Bun and Deno releases. In an older browser the stream throws an `ExcelBridgeError` with code `UNSUPPORTED` before it reads a row; use `ExcelWriter` there, which still compresses with fflate.
+
+The API and the XML inside the file are the same. The compressed bytes differ, so a test that compares or hashes whole files needs a new baseline. A part or a workbook over 4 GiB throws `UNSUPPORTED`. Writing 50,000 rows × 10 columns took more than 50% less time on Node.js 22 and 24 and about 30% less in Chrome 156.
 
 ### A forged part size throws `INVALID_FILE`
 
@@ -49,17 +55,17 @@ Bundle size, min+gzip, measured with the same esbuild call on 2026-12-21:
 
 | Entry | 2.2 | 3.0 |
 | --- | ---: | ---: |
-| `createExcelWorkbookStream` | 14.3 KB | 15.8 KB |
+| `createExcelWorkbookStream` | 14.3 KB | 11.3 KB |
 | `ExcelWriter` | 14.6 KB | 16.7 KB |
 | `ExcelReader` | 11.9 KB | 14.4 KB |
 | `streamSheetRows` | 8.9 KB | 11.3 KB |
 | `Workbook` | 27.2 KB | 46.9 KB |
 | `fillTemplate` | 14.2 KB | 22.0 KB |
-| Everything | 43.5 KB | 152.6 KB |
+| Everything | 43.5 KB | 152.3 KB |
 
-fflate 0.8.4 accounts for 0.2 to 0.4 KB of each entry that zips or unzips.
+fflate 0.8.4 accounts for 0.2 to 0.4 KB of each other entry that zips or unzips.
 
-The writer grows with the new style fields, rich text, data bars, icon sets and the `transform` hook. The reader grows because it reads colours, rich text, the new style fields and the new rules back; reading notes, tables and protection is a separate import. `Workbook` grows most, because a round trip pulls in the reader, the writer and the helpers for images, notes, tables and protection. All five optional parts of `Workbook` together bring it to 77.3 KB. "Everything" more than triples because it now holds the readers and writers for `.xls`, `.xlsb` and ODS, charts and pivot tables; the other new exports add nothing unless you import them.
+The streaming writer shrinks because it no longer includes fflate. The writer grows with the new style fields, rich text, data bars, icon sets and the `transform` hook. The reader grows because it reads colours, rich text, the new style fields and the new rules back; reading notes, tables and protection is a separate import. `Workbook` grows most, because a round trip pulls in the reader, the writer and the helpers for images, notes, tables and protection. All five optional parts of `Workbook` together bring it to 77.3 KB. "Everything" more than triples because it now holds the readers and writers for `.xls`, `.xlsb` and ODS, charts and pivot tables; the other new exports add nothing unless you import them.
 
 ### New
 

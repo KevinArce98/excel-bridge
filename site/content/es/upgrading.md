@@ -12,11 +12,17 @@ Notas sobre los cambios que pueden afectar al código escrito para una versión 
 
 ## De 2.2 a 3.0
 
-La versión 3.0 deja de admitir Node.js 20, cambia un código de error, añade funciones y lee más partes de un archivo. Las versiones candidatas `2.3.0-rc.N` traían las mismas funciones; no hay versión 2.3.0. El código escrito para 2.2 sigue funcionando en Node.js 22.13 o posterior, pero el lector devuelve más datos, así que cambian las instantáneas de archivos leídos completos.
+La versión 3.0 deja de admitir Node.js 20, necesita `CompressionStream` para el escritor de streaming, cambia un código de error, añade funciones y lee más partes de un archivo. Las versiones candidatas `2.3.0-rc.N` traían las mismas funciones; no hay versión 2.3.0. El código escrito para 2.2 sigue funcionando en Node.js 22.13 o posterior, pero el lector devuelve más datos, así que cambian las instantáneas de archivos leídos completos.
 
 ### Node.js 20 ya no es compatible
 
 `engines` ahora es `^22.13.0 || >=24`. Node.js 20 llegó al final de su vida útil el 30 de abril de 2026, y la suite de pruebas ya no se ejecuta en él. Un gestor de paquetes con `engine-strict` se niega a instalar 3.0 en Node.js 20. Quédate en 2.2 hasta que puedas pasar a Node.js 22.13 o posterior.
+
+### El escritor de streaming necesita `CompressionStream`
+
+`createExcelWorkbookStream` ahora comprime con el `CompressionStream('deflate-raw')` del propio entorno en lugar de fflate. Lo tienen Node.js 22.13, las versiones actuales de Bun y Deno, Chrome y Edge 103, Firefox 113 y Safari 16.4 o posteriores. En un navegador más antiguo, el stream lanza un `ExcelBridgeError` con el código `UNSUPPORTED` antes de leer una fila; usa ahí `ExcelWriter`, que sigue comprimiendo con fflate.
+
+La API y el XML dentro del archivo son los mismos. Los bytes comprimidos cambian, así que una prueba que compare archivos completos o su hash necesita una nueva referencia. Una parte o un libro de más de 4 GiB lanza `UNSUPPORTED`. Escribir 50,000 filas × 10 columnas tardó más de 50% menos en Node.js 22 y 24 y alrededor de 30% menos en Chrome 156.
 
 ### Un tamaño de parte falsificado lanza `INVALID_FILE`
 
@@ -56,17 +62,17 @@ Tamaño del paquete, min+gzip, medido con la misma llamada a esbuild el 2026-12-
 
 | Entrada | 2.2 | 3.0 |
 | --- | ---: | ---: |
-| `createExcelWorkbookStream` | 14.3 KB | 15.8 KB |
+| `createExcelWorkbookStream` | 14.3 KB | 11.3 KB |
 | `ExcelWriter` | 14.6 KB | 16.7 KB |
 | `ExcelReader` | 11.9 KB | 14.4 KB |
 | `streamSheetRows` | 8.9 KB | 11.3 KB |
 | `Workbook` | 27.2 KB | 46.9 KB |
 | `fillTemplate` | 14.2 KB | 22.0 KB |
-| Todo | 43.5 KB | 152.6 KB |
+| Todo | 43.5 KB | 152.3 KB |
 
-fflate 0.8.4 aporta entre 0.2 y 0.4 KB a cada entrada que comprime o descomprime.
+fflate 0.8.4 aporta entre 0.2 y 0.4 KB a cada una de las demás entradas que comprime o descomprime.
 
-El escritor crece por los nuevos campos de estilo, el texto enriquecido, las barras de datos, los conjuntos de iconos y el hook `transform`. El lector crece porque vuelve a leer colores, texto enriquecido, los nuevos campos de estilo y las reglas nuevas; leer notas, tablas y protección es una importación aparte. `Workbook` es el que más crece, porque un viaje de ida y vuelta incluye el lector, el escritor y los helpers de imágenes, notas, tablas y protección. Las cinco partes opcionales de `Workbook` juntas lo llevan a 77.3 KB. "Todo" crece a más del triple porque ahora incluye los lectores y escritores de `.xls`, `.xlsb` y ODS, los gráficos y las tablas dinámicas; las demás exportaciones nuevas no añaden nada si no las importas.
+El escritor de streaming se reduce porque ya no incluye fflate. El escritor crece por los nuevos campos de estilo, el texto enriquecido, las barras de datos, los conjuntos de iconos y el hook `transform`. El lector crece porque vuelve a leer colores, texto enriquecido, los nuevos campos de estilo y las reglas nuevas; leer notas, tablas y protección es una importación aparte. `Workbook` es el que más crece, porque un viaje de ida y vuelta incluye el lector, el escritor y los helpers de imágenes, notas, tablas y protección. Las cinco partes opcionales de `Workbook` juntas lo llevan a 77.3 KB. "Todo" crece a más del triple porque ahora incluye los lectores y escritores de `.xls`, `.xlsb` y ODS, los gráficos y las tablas dinámicas; las demás exportaciones nuevas no añaden nada si no las importas.
 
 ### Novedades
 

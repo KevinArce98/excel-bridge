@@ -1,4 +1,3 @@
-import { Zip, ZipDeflate, ZipPassThrough, strToU8 } from 'fflate';
 import { StyleManager } from '../core/style-manager';
 import {
   generateRowXml,
@@ -37,6 +36,7 @@ import { prepareLayout } from '../core/sheet-layout';
 import { prepareHyperlinks, withHyperlinkStyles } from '../core/hyperlinks';
 import { invalidInput } from '../core/errors';
 import { AutoFilter, CellValue, CellStyle, Hyperlink, SheetLayout } from '../core/types';
+import { NativeZip } from './native-zip';
 import type { ExcelWriterOptions } from './index';
 
 const ROW_BATCH_CHARACTERS = 65_536;
@@ -150,10 +150,8 @@ export async function* createExcelWorkbookStream(
   );
   const pending: Uint8Array[] = [];
 
-  const zip = new Zip((err, chunk) => {
-    if (err) throw err;
-    if (chunk) pending.push(chunk);
-  });
+  const encoder = new TextEncoder();
+  const zip = new NativeZip(chunk => pending.push(chunk));
 
   function* drain(): Generator<Uint8Array> {
     while (pending.length > 0) {
@@ -161,11 +159,10 @@ export async function* createExcelWorkbookStream(
     }
   }
 
-  const addStaticEntry = (path: string, content: string): void => {
-    const entry = new ZipDeflate(path, { level: 6 });
-    zip.add(entry);
-    entry.push(strToU8(content), true);
-  };
+  const addPart = (path: string, content: string | Uint8Array): Promise<void> =>
+    typeof content === 'string'
+      ? zip.add(path, encoder.encode(content))
+      : zip.add(path, content, true);
 
   const counters = newPackageCounters();
   const attachments = sheets.map(sheet =>
@@ -182,25 +179,16 @@ export async function* createExcelWorkbookStream(
       true
     )
   );
-  addStaticEntry(
+  await addPart(
     '[Content_Types].xml',
     generateContentTypesXml(sheets.length, false, attachmentContentTypes(attachments))
   );
-  const addPart = (path: string, content: string | Uint8Array): void => {
-    if (typeof content === 'string') {
-      addStaticEntry(path, content);
-    } else {
-      const media = new ZipPassThrough(path);
-      zip.add(media);
-      media.push(content, true);
-    }
-  };
   for (const attachment of attachments.flat()) {
-    for (const [path, content] of attachment.parts) addPart(path, content);
+    for (const [path, content] of attachment.parts) await addPart(path, content);
   }
-  addStaticEntry('_rels/.rels', generateRootRelsXml());
-  addStaticEntry('xl/_rels/workbook.xml.rels', generateWorkbookRelsXml(sheets.length, false));
-  addStaticEntry(
+  await addPart('_rels/.rels', generateRootRelsXml());
+  await addPart('xl/_rels/workbook.xml.rels', generateWorkbookRelsXml(sheets.length, false));
+  await addPart(
     'xl/workbook.xml',
     generateWorkbookXml(
       sheetNames,
@@ -217,8 +205,7 @@ export async function* createExcelWorkbookStream(
     const layout = layouts[sheetIndex];
     const styles = withHyperlinkStyles(sheet.styles, links);
     const relationships = generateSheetRelationships(links, attachments[sheetIndex]);
-    const entry = new ZipDeflate(`xl/worksheets/sheet${sheetIndex + 1}.xml`, { level: 6 });
-    zip.add(entry);
+    const entry = zip.open(`xl/worksheets/sheet${sheetIndex + 1}.xml`);
 
     const rowHooks = attachments[sheetIndex].flatMap(attachment => attachment.row ?? []);
     const iterator = rowIterator(sheet.rows);
@@ -240,7 +227,7 @@ export async function* createExcelWorkbookStream(
       }
     );
     const pageXml = pages[sheetIndex]?.pageXml;
-    entry.push(strToU8(worksheetStart), false);
+    await entry.write(encoder.encode(worksheetStart));
     yield* drain();
 
     let batch = '';
@@ -256,7 +243,7 @@ export async function* createExcelWorkbookStream(
       );
       rowIndex++;
       if (batch.length >= ROW_BATCH_CHARACTERS) {
-        entry.push(strToU8(batch), false);
+        await entry.write(encoder.encode(batch));
         batch = '';
         yield* drain();
       }
@@ -280,7 +267,7 @@ export async function* createExcelWorkbookStream(
       );
     }
     if (batch) {
-      entry.push(strToU8(batch), false);
+      await entry.write(encoder.encode(batch));
       yield* drain();
     }
 
@@ -293,23 +280,24 @@ export async function* createExcelWorkbookStream(
       pageXml,
       relationships.xml
     );
-    entry.push(strToU8(worksheetEnd), true);
+    await entry.write(encoder.encode(worksheetEnd));
+    await entry.close();
 
     if (relationships.rels) {
-      addStaticEntry(sheetRelsPath(sheetIndex + 1), relationships.rels);
+      await addPart(sheetRelsPath(sheetIndex + 1), relationships.rels);
     }
     for (const [path, content] of finished.flatMap(done => done?.parts ?? [])) {
-      addPart(path, content);
+      await addPart(path, content);
     }
     yield* drain();
   }
 
-  addStaticEntry('xl/styles.xml', generateStylesXml(styleManager));
-  addStaticEntry(
+  await addPart('xl/styles.xml', generateStylesXml(styleManager));
+  await addPart(
     'docProps/core.xml',
     generateCorePropsXml(options.creator, options.title, options.subject)
   );
-  addStaticEntry('docProps/app.xml', generateAppPropsXml());
+  await addPart('docProps/app.xml', generateAppPropsXml());
   yield* drain();
 
   zip.end();
