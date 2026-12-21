@@ -28,7 +28,7 @@ Yes, with [`fillTemplate`](../guide/templates/), which replaces `{{placeholders}
 
 ## How big is it?
 
-It depends on what you import. `ExcelWriter` adds 16.7 KB min+gzip to a browser bundle, `ExcelReader` 14.4 KB, `streamSheetRows` 11.3 KB, `createExcelWorkbookStream` 15.8 KB and everything 152.6 KB. It is not the smallest on every row of the comparison. See [Performance and size](../performance/).
+It depends on what you import. `ExcelWriter` adds 16.7 KB min+gzip to a browser bundle, `ExcelReader` 14.4 KB, `streamSheetRows` 11.3 KB, `createExcelWorkbookStream` 11.3 KB and everything 152.3 KB. It is not the smallest on every row of the comparison. See [Performance and size](../performance/).
 
 ## Is it the fastest?
 

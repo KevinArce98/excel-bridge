@@ -4,9 +4,11 @@ import {
   ExcelWriter,
   Workbook,
   XLSX_CONTENT_TYPE,
+  createExcelWorkbookStream,
   downloadXlsx,
   parseExcel,
   streamSheetRows,
+  streamToBuffer,
 } from '../../src';
 import type { StreamedRow } from '../../src';
 import { createWorkbookInWorker, parseExcelInWorker, terminateExcelWorker } from '../../src/worker';
@@ -45,6 +47,15 @@ describe('excel-bridge in a real browser', () => {
   it('runs in a DOM', () => {
     expect(typeof window).toBe('object');
     expect(typeof document.createElement).toBe('function');
+  });
+
+  it('writes with the streaming writer and reads back with parseExcel', async () => {
+    const rows = Array.from({ length: 5_000 }, (_, i) => [`Row ${i}`, i]);
+    const bytes = await streamToBuffer(createExcelWorkbookStream([{ name: 'Stream', rows }]));
+    const [sheet] = parseExcel(bytes).sheets;
+
+    expect(sheet.name).toBe('Stream');
+    expect(sheet.data[4_999].map(cell => cell.value)).toEqual(['Row 4999', 4_999]);
   });
 
   it('writes with ExcelWriter and reads back with parseExcel', () => {

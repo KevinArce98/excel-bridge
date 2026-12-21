@@ -28,7 +28,7 @@ Sí, con [`fillTemplate`](../guide/templates/), que reemplaza los `{{marcadores}
 
 ## ¿Cuánto pesa?
 
-Depende de lo que importes. `ExcelWriter` agrega 16.7 KB min+gzip a un paquete de navegador, `ExcelReader` 14.4 KB, `streamSheetRows` 11.3 KB, `createExcelWorkbookStream` 15.8 KB y todo junto 152.6 KB. No es el más pequeño en cada fila de la comparación. Consulta [Rendimiento y tamaño](../performance/).
+Depende de lo que importes. `ExcelWriter` agrega 16.7 KB min+gzip a un paquete de navegador, `ExcelReader` 14.4 KB, `streamSheetRows` 11.3 KB, `createExcelWorkbookStream` 11.3 KB y todo junto 152.3 KB. No es el más pequeño en cada fila de la comparación. Consulta [Rendimiento y tamaño](../performance/).
 
 ## ¿Es el más rápido?
 

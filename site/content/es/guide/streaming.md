@@ -30,6 +30,8 @@ const bytes = await streamToBuffer(createExcelWorkbookStream([{ name: 'Data', ro
 
 Envía los fragmentos directamente al disco, o recógelos con `streamToBuffer` cuando aún necesites un solo buffer. El ejemplo genera 1,000 filas. Cambia el bucle a `1_000_000` para un millón: las filas se producen una a la vez.
 
+El stream comprime con el `CompressionStream` del entorno, así que necesita Node.js 22.13, Chrome o Edge 103, Firefox 113 o Safari 16.4, o versiones posteriores, o una versión actual de Bun o Deno. En otros entornos lanza un `ExcelBridgeError` con el código `UNSUPPORTED` antes de leer una fila, y `ExcelWriter` sigue funcionando.
+
 ## Qué admite una hoja de streaming
 
 Un `StreamingSheetInput` acepta `name`, `rows`, `styles`, `freezePane`, `columnWidths`, `rowHeights`, `hiddenRows`, `hiddenColumns`, `rowOutlineLevels`, `columnOutlineLevels`, `view`, `pageSetup`, `protection`, `mergeCells`, `autoFilter`, `hyperlinks`, `images`, `notes`, `tables` y `rules`. Las filas pueden contener texto enriquecido. Pasa desde el principio el rango final del filtro, los vínculos, las imágenes, las notas y las reglas: se validan, y el rango se escribe en la parte del libro, antes de la primera fila. Crea `view` con `sheetView()`, `pageSetup` con `pageSetup()`, `protection` con `sheetProtection()` y `rules` con `sheetRules()`. `definedNames([...])` y `protection: workbookProtection(...)` van en las opciones del stream, como con `ExcelWriter`.

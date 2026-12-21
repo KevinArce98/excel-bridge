@@ -16,7 +16,7 @@ Bundlers keep the exports you import and drop the rest. This is what each entry 
 
 | Import from `excel-bridge` | min+gzip |
 | --- | ---: |
-| `createExcelWorkbookStream` | 15.8 KB |
+| `createExcelWorkbookStream` | 11.3 KB |
 | `ExcelWriter` | 16.7 KB |
 | `ExcelReader` | 14.4 KB |
 | `streamSheetRows` (without `ExcelReader`) | 11.3 KB |
@@ -28,7 +28,7 @@ Bundlers keep the exports you import and drop the rest. This is what each entry 
 | `csvToRows` | 0.9 KB |
 | `fillTemplate` (without the reader or writer) | 22.0 KB |
 | `patchWorkbook` (without the reader or writer) | 21.5 KB |
-| Everything | 152.6 KB |
+| Everything | 152.3 KB |
 
 The same measurement for other libraries (2026-10-07):
 
@@ -85,11 +85,13 @@ Writing 50,000 rows × 10 columns (Node 24.19, Apple M4, 2026-10-08). Each time 
 | Library | Write time | Output size |
 | --- | ---: | ---: |
 | **excel-bridge** | **560 ms** | **2.41 MiB** |
-| excel-bridge (streaming) | 580 ms | 2.48 MiB |
+| excel-bridge (streaming) | 220 ms | 2.33 MiB |
 | hucre | 390 ms | 2.79 MiB |
 | xlsx / SheetJS (default, no compression) | 510 ms | 18.23 MiB |
 | xlsx / SheetJS (`compression: true`) | 580 ms | 6.26 MiB |
 | exceljs | 1430 ms | 2.82 MiB |
+
+The streaming row was measured again on 2026-12-21, with the same script and machine, after the streaming writer moved to the runtime's own compression. In Chrome 156 the same change took about 30% off the time, not 60%.
 
 - **Against ExcelJS:** about 2.6× faster.
 - **Against hucre:** hucre writes this workload faster, in about 390 ms.
