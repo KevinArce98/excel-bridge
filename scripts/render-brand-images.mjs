@@ -98,7 +98,7 @@ ${baseCss(theme)}
 <p class="tagline">Read and write styled .xlsx in the browser and Node.</p>
 <p class="facts engraved">1 runtime dependency · tree-shakeable · ESM + CJS · TypeScript</p>
 </div>
-<div class="display"><span class="lamp"><i></i>Stable</span><p class="reading"><b>16.0</b><span>KB</span></p><p class="method">min+gzip · <code>import { ExcelWriter }</code></p></div>
+<div class="display"><span class="lamp"><i></i>Stable</span><p class="reading"><b>16.7</b><span>KB</span></p><p class="method">min+gzip · <code>import { ExcelWriter }</code></p></div>
 <div class="scale"></div>
 </div></body></html>`;
 
@@ -134,10 +134,10 @@ h1{margin-top:44px;font-family:'Barlow',sans-serif;font-weight:700;font-size:58p
 <h1>Read and write styled .xlsx in the browser and Node.</h1>
 <div class="install"><span>npm i</span>excel-bridge</div>
 </div>
-<div class="housing"><div class="display"><span class="lamp"><i></i>Stable</span><p class="reading"><b>16.0</b><span>KB</span></p><p class="method">min+gzip · <code>import { ExcelWriter }</code></p></div></div>
-<div class="weights"><div class="weight">${weight(theme, 16.0, 15, true)}</div><div class="weight">${weight(theme, 95.8, 15)}</div><div class="weight">${weight(theme, 272.1, 15)}</div></div>
+<div class="housing"><div class="display"><span class="lamp"><i></i>Stable</span><p class="reading"><b>16.7</b><span>KB</span></p><p class="method">min+gzip · <code>import { ExcelWriter }</code></p></div></div>
+<div class="weights"><div class="weight">${weight(theme, 16.7, 15, true)}</div><div class="weight">${weight(theme, 95.8, 15)}</div><div class="weight">${weight(theme, 272.1, 15)}</div></div>
 <div class="scale"></div>
-<div class="labels"><div><span class="engraved us">excel-bridge</span><b>16.0 KB</b></div><div><span class="engraved">SheetJS</span><b>95.8 KB</b></div><div><span class="engraved">ExcelJS</span><b>272.1 KB</b></div></div>
+<div class="labels"><div><span class="engraved us">excel-bridge</span><b>16.7 KB</b></div><div><span class="engraved">SheetJS</span><b>95.8 KB</b></div><div><span class="engraved">ExcelJS</span><b>272.1 KB</b></div></div>
 <p class="foot engraved">Bundle weight to write an .xlsx · min+gzip · esbuild</p>
 </div></body></html>`;
 

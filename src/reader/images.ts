@@ -47,7 +47,7 @@ const EMU_PER_PIXEL = 9525;
 const DRAWING_RELATIONSHIP = /\/drawing$/;
 const IMAGE_RELATIONSHIP = /\/image$/;
 
-const child = (element: unknown, name: string): XmlTree[string] => {
+export const child = (element: unknown, name: string): XmlTree[string] => {
   if (!element || typeof element !== 'object') return undefined;
   for (const key of Object.keys(element)) {
     if (key === name || key.endsWith(`:${name}`)) return (element as XmlTree)[key];
@@ -55,7 +55,7 @@ const child = (element: unknown, name: string): XmlTree[string] => {
   return undefined;
 };
 
-const parseOptional = (xml: string | undefined): XmlTree | undefined => {
+export const parseOptional = (xml: string | undefined): XmlTree | undefined => {
   if (!xml) return undefined;
   try {
     return parseXml(xml);
@@ -64,11 +64,11 @@ const parseOptional = (xml: string | undefined): XmlTree | undefined => {
   }
 };
 
-const directoryOf = (path: string): string => path.slice(0, path.lastIndexOf('/'));
+export const directoryOf = (path: string): string => path.slice(0, path.lastIndexOf('/'));
 
 const relsPathFor = relationshipsPathFor;
 
-const relationshipTargets = (
+export const relationshipTargets = (
   xml: string | undefined,
   base: string,
   type: RegExp
@@ -81,12 +81,12 @@ const relationshipTargets = (
   return targets;
 };
 
-const pixels = (emu: unknown): number => {
+export const pixels = (emu: unknown): number => {
   const value = Number(emu);
   return Number.isFinite(value) ? Math.round(value / EMU_PER_PIXEL) : 0;
 };
 
-const pointOf = (marker: unknown): ImageAnchorPoint | undefined => {
+export const pointOf = (marker: unknown): ImageAnchorPoint | undefined => {
   const index = (name: string) => {
     const text = extractText(child(marker, name)).trim();
     return text === '' ? NaN : Number(text);
@@ -156,7 +156,11 @@ const picturesOf = (
   });
 };
 
-const contentTypeOf = (types: XmlTree | undefined, path: string, extension: string): string => {
+export const contentTypeOf = (
+  types: XmlTree | undefined,
+  path: string,
+  extension: string
+): string => {
   const override = toArray(types?.Override).find(
     (entry: XmlTree) => String(entry?.PartName).replace(/^\//, '') === path
   );

@@ -150,7 +150,7 @@ const borderXml = (border: CellStyle['border'] = false): string => {
 
 const VERTICAL_TEXT = 255;
 
-const rotationCode = (degrees: number): number => {
+export const rotationCode = (degrees: number): number => {
   if (degrees === VERTICAL_TEXT) return degrees;
   if (!Number.isInteger(degrees) || degrees < -90 || degrees > 90) {
     throw invalidInput(
@@ -256,9 +256,7 @@ export class StyleManager {
     const fontId = intern(this.fonts, fontXml(style));
     const fillId = intern(this.fills, fillXml(background));
     const borderId = intern(this.borders, borderXml(style.border));
-    const numFmtId = numberFormat
-      ? FIRST_CUSTOM_NUM_FMT_ID + intern(this.numFmts, numberFormat)
-      : defaultNumFmtId;
+    const numFmtId = numberFormat ? this.getNumFmtId(numberFormat) : defaultNumFmtId;
     return this.internXf(
       fontId,
       fillId,
@@ -274,6 +272,10 @@ export class StyleManager {
       },
       [alignment, protection]
     );
+  }
+
+  getNumFmtId(code: string): number {
+    return FIRST_CUSTOM_NUM_FMT_ID + intern(this.numFmts, code);
   }
 
   private internXf(
@@ -322,7 +324,11 @@ export class StyleManager {
   }
 
   getDxfId(style: ConditionalFormatStyle): number {
-    return intern(this.dxfs, dxfXml(style));
+    return this.addDxf(dxfXml(style));
+  }
+
+  addDxf(xml: string): number {
+    return intern(this.dxfs, xml);
   }
 
   generateDxfsXml(): string {

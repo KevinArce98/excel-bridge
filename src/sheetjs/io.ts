@@ -2,6 +2,7 @@ import { ExcelBridgeError, invalidInput } from '../core/errors';
 import { downloadBytes, downloadXlsx } from '../delivery/download';
 import { parseExcel } from '../reader';
 import { parseXls } from '../xls';
+import { XLS_CONTENT_TYPE, createXlsBuffer } from '../xls/write';
 import type { ParsedWorkbook } from '../reader';
 import { ExcelWriter } from '../writer';
 import { csvToSheet } from './csv';
@@ -179,14 +180,17 @@ const sheetNameFor = (workbook: WorkBook, sheet: WritingOptions['sheet']): strin
   return name;
 };
 
-const SUPPORTED_BOOK_TYPES: readonly string[] = ['xlsx', 'csv'];
+const SUPPORTED_BOOK_TYPES: readonly string[] = ['xlsx', 'xls', 'biff8', 'csv'];
+
+const isLegacyBookType = (bookType: BookType): boolean =>
+  bookType === 'xls' || bookType === 'biff8';
 
 const checkedBookType = (bookType: string | undefined): BookType => {
   const type = bookType ?? 'xlsx';
   if (!SUPPORTED_BOOK_TYPES.includes(type)) {
     throw new ExcelBridgeError(
       'UNSUPPORTED',
-      `bookType "${type}" is not supported by excel-bridge/sheetjs: use "xlsx" or "csv"`
+      `bookType "${type}" is not supported by excel-bridge/sheetjs: use "xlsx", "xls", "biff8" or "csv"`
     );
   }
   return type as BookType;
@@ -207,8 +211,11 @@ export function write(workbook: WorkBook, options: WritingOptions): unknown {
     if (type === 'string') return csv;
     return encodeBytes(new TextEncoder().encode(BOM + csv), type);
   }
-  if (type === 'string') throw invalidInput("'string' output type invalid for 'xlsx' files");
+  if (type === 'string') throw invalidInput(`'string' output type invalid for '${bookType}' files`);
   const { sheets, options: writerOptions } = sheetJsToExcelData(workbook, options);
+  if (isLegacyBookType(bookType)) {
+    return encodeBytes(createXlsBuffer(sheets, { definedNames: writerOptions.definedNames }), type);
+  }
   return encodeBytes(new ExcelWriter(writerOptions).createWorkbookBuffer(sheets), type);
 }
 
@@ -231,6 +238,8 @@ export function writeFile(
   if (system) system.writeFileSync(filename, bytes);
   else if (bookType === 'csv')
     downloadBytes(bytes, filename, 'text/csv;charset=utf-8', 'writeFile');
+  else if (isLegacyBookType(bookType))
+    downloadBytes(bytes, filename, XLS_CONTENT_TYPE, 'writeFile');
   else downloadXlsx(bytes, filename);
 }
 

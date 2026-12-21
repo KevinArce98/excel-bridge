@@ -502,3 +502,268 @@ export const buildXls = (spec: WorkbookSpec = {}, options?: CompoundOptions): Ui
 export const writeUint32 = (bytes: Uint8Array, offset: number, value: number): void => {
   bytes.set(u32(value), offset);
 };
+
+export const FORMULA_RECORD = {
+  NAME: 0x0018,
+  SUPBOOK: 0x01ae,
+  EXTERNNAME: 0x0023,
+  EXTERNSHEET: 0x0017,
+  SHRFMLA: 0x04bc,
+  ARRAY: 0x0221,
+  TABLE: 0x0236,
+} as const;
+
+export const CLASS = { reference: 0x00, value: 0x20, array: 0x40 } as const;
+
+export interface CellOptions {
+  rowAbsolute?: boolean;
+  columnAbsolute?: boolean;
+}
+
+const locationField = (column: number, { rowAbsolute, columnAbsolute }: CellOptions) =>
+  u16((column & 0x3fff) | (columnAbsolute ? 0 : 0x4000) | (rowAbsolute ? 0 : 0x8000));
+
+export const ptg = {
+  add: () => [0x03],
+  sub: () => [0x04],
+  mul: () => [0x05],
+  div: () => [0x06],
+  power: () => [0x07],
+  concat: () => [0x08],
+  lt: () => [0x09],
+  le: () => [0x0a],
+  eq: () => [0x0b],
+  ge: () => [0x0c],
+  gt: () => [0x0d],
+  ne: () => [0x0e],
+  isect: () => [0x0f],
+  union: () => [0x10],
+  range: () => [0x11],
+  uplus: () => [0x12],
+  uminus: () => [0x13],
+  percent: () => [0x14],
+  paren: () => [0x15],
+  missing: () => [0x16],
+  str: (text: string, wide = isWide(text)) => [0x17, ...unicodeString(text, 1, wide)],
+  attr: (kind: number, data = 0, tail: number[] = []) => [0x19, kind, ...u16(data), ...tail],
+  space: (type: number, count: number) => [0x19, 0x40, type, count],
+  err: (code: number) => [0x1c, code],
+  bool: (value: boolean) => [0x1d, value ? 1 : 0],
+  int: (value: number) => [0x1e, ...u16(value)],
+  num: (value: number) => [0x1f, ...f64(value)],
+  array: (cls: number = CLASS.array) => [0x20 + cls, 0, 0, 0, 0, 0, 0, 0],
+  func: (index: number, cls: number = CLASS.value) => [0x21 + cls, ...u16(index)],
+  funcVar: (index: number, count: number, cls: number = CLASS.value) => [
+    0x22 + cls,
+    count,
+    ...u16(index),
+  ],
+  name: (index: number, cls: number = CLASS.reference) => [0x23 + cls, ...u16(index), 0, 0],
+  ref: (row: number, column: number, options: CellOptions = {}, cls: number = CLASS.reference) => [
+    0x24 + cls,
+    ...u16(row),
+    ...locationField(column, options),
+  ],
+  area: (
+    [firstRow, lastRow, firstColumn, lastColumn]: [number, number, number, number],
+    options: CellOptions = {},
+    cls: number = CLASS.reference
+  ) => [
+    0x25 + cls,
+    ...u16(firstRow),
+    ...u16(lastRow),
+    ...locationField(firstColumn, options),
+    ...locationField(lastColumn, options),
+  ],
+  memArea: (size: number) => [0x26, 0, 0, 0, 0, ...u16(size)],
+  memErr: (size: number) => [0x27, 0, 0, 0, 0, ...u16(size)],
+  memNoMem: (size: number) => [0x28, 0, 0, 0, 0, ...u16(size)],
+  memFunc: (size: number) => [0x29, ...u16(size)],
+  refErr: () => [0x2a, 0, 0, 0, 0],
+  areaErr: () => [0x2b, 0, 0, 0, 0, 0, 0, 0, 0],
+  refN: (rowOffset: number, columnOffset: number, options: CellOptions = {}) => [
+    0x2c,
+    ...u16(rowOffset),
+    ...locationField(columnOffset & 0xff, options),
+  ],
+  areaN: (
+    [firstRow, lastRow, firstColumn, lastColumn]: [number, number, number, number],
+    options: CellOptions = {}
+  ) => [
+    0x2d,
+    ...u16(firstRow),
+    ...u16(lastRow),
+    ...locationField(firstColumn & 0xff, options),
+    ...locationField(lastColumn & 0xff, options),
+  ],
+  memAreaN: (size: number) => [0x2e, ...u16(size)],
+  memNoMemN: (size: number) => [0x2f, ...u16(size)],
+  nameX: (ixti: number, index: number, cls: number = CLASS.reference) => [
+    0x39 + cls,
+    ...u16(ixti),
+    ...u16(index),
+    0,
+    0,
+  ],
+  ref3d: (ixti: number, row: number, column: number, options: CellOptions = {}) => [
+    0x3a,
+    ...u16(ixti),
+    ...u16(row),
+    ...locationField(column, options),
+  ],
+  area3d: (
+    ixti: number,
+    [firstRow, lastRow, firstColumn, lastColumn]: [number, number, number, number],
+    options: CellOptions = {}
+  ) => [
+    0x3b,
+    ...u16(ixti),
+    ...u16(firstRow),
+    ...u16(lastRow),
+    ...locationField(firstColumn, options),
+    ...locationField(lastColumn, options),
+  ],
+  refErr3d: (ixti: number) => [0x3c, ...u16(ixti), 0, 0, 0, 0],
+  areaErr3d: (ixti: number) => [0x3d, ...u16(ixti), 0, 0, 0, 0, 0, 0, 0, 0],
+  exp: (row: number, column: number) => [0x01, ...u16(row), ...u16(column)],
+};
+
+export type ArrayItem = number | string | boolean | { error: number } | null;
+
+export const arrayData = (rows: ArrayItem[][]): number[] => [
+  rows[0].length - 1,
+  ...u16(rows.length - 1),
+  ...rows.flat().flatMap(item => {
+    if (item === null) return [0x00, 0, 0, 0, 0, 0, 0, 0, 0];
+    if (typeof item === 'number') return [0x01, ...f64(item)];
+    if (typeof item === 'string') return [0x02, ...unicodeString(item)];
+    if (typeof item === 'boolean') return [0x04, item ? 1 : 0, 0, 0, 0, 0, 0, 0, 0];
+    return [0x10, item.error, 0, 0, 0, 0, 0, 0, 0];
+  }),
+];
+
+export const tokenFormulaRecord = (
+  row: number,
+  column: number,
+  tokens: Bytes,
+  {
+    result = formulaResult.number(0),
+    extra = [],
+    xf = 15,
+    flags = 0,
+  }: {
+    result?: Bytes;
+    extra?: Bytes;
+    xf?: number;
+    flags?: number;
+  } = {}
+) =>
+  record(
+    RECORD.FORMULA,
+    u16(row),
+    u16(column),
+    u16(xf),
+    result,
+    u16(flags),
+    u32(0),
+    u16(tokens.length),
+    tokens,
+    extra
+  );
+
+export const sharedFormulaRecord = (
+  [firstRow, lastRow, firstColumn, lastColumn]: [number, number, number, number],
+  tokens: Bytes,
+  extra: Bytes = []
+) =>
+  record(
+    FORMULA_RECORD.SHRFMLA,
+    u16(firstRow),
+    u16(lastRow),
+    [firstColumn, lastColumn, 0, 1],
+    u16(tokens.length),
+    tokens,
+    extra
+  );
+
+export const arrayFormulaRecord = (
+  [firstRow, lastRow, firstColumn, lastColumn]: [number, number, number, number],
+  tokens: Bytes,
+  extra: Bytes = []
+) =>
+  record(
+    FORMULA_RECORD.ARRAY,
+    u16(firstRow),
+    u16(lastRow),
+    [firstColumn, lastColumn],
+    u16(0),
+    u32(0),
+    u16(tokens.length),
+    tokens,
+    extra
+  );
+
+export const selfBookRecord = (sheetCount: number) =>
+  record(FORMULA_RECORD.SUPBOOK, u16(sheetCount), u16(0x0401));
+
+export const addInBookRecord = () => record(FORMULA_RECORD.SUPBOOK, u16(1), u16(0x3a01));
+
+export const externalBookRecord = (path: string, sheetNames: string[]) =>
+  record(
+    FORMULA_RECORD.SUPBOOK,
+    u16(sheetNames.length),
+    u16(path.length),
+    [0],
+    characters(path, false),
+    ...sheetNames.map(name => unicodeString(name))
+  );
+
+export const externalNameRecord = (name: string) =>
+  record(FORMULA_RECORD.EXTERNNAME, u16(0), u32(0), unicodeString(name, 1), u16(0));
+
+export const externalSheetRecord = (references: Array<[number, number, number]>) =>
+  record(
+    FORMULA_RECORD.EXTERNSHEET,
+    u16(references.length),
+    references.flatMap(reference => reference.flatMap(u16))
+  );
+
+export const nameRecord = (
+  name: string,
+  tokens: Bytes = [],
+  { builtIn = false, sheet = 0, hidden = false } = {}
+) =>
+  record(
+    FORMULA_RECORD.NAME,
+    u16((hidden ? 0x01 : 0) | (builtIn ? 0x20 : 0)),
+    [0, name.length],
+    u16(tokens.length),
+    u16(0),
+    u16(sheet),
+    [0, 0, 0, 0],
+    [isWide(name) ? 1 : 0],
+    characters(name, isWide(name)),
+    tokens
+  );
+
+export interface StreamRecord {
+  type: number;
+  offset: number;
+  data: Uint8Array;
+}
+
+export const streamRecords = (stream: Uint8Array): StreamRecord[] => {
+  const records: StreamRecord[] = [];
+  for (let offset = 0; offset + 4 <= stream.length;) {
+    const type = stream[offset] | (stream[offset + 1] << 8);
+    const size = stream[offset + 2] | (stream[offset + 3] << 8);
+    records.push({ type, offset, data: stream.subarray(offset + 4, offset + 4 + size) });
+    offset += 4 + size;
+  }
+  return records;
+};
+
+export const readU16 = (data: Uint8Array, at: number): number => data[at] | (data[at + 1] << 8);
+
+export const readU32 = (data: Uint8Array, at: number): number =>
+  (readU16(data, at) | (readU16(data, at + 2) << 16)) >>> 0;

@@ -272,8 +272,11 @@ describe('write output types', () => {
       /Unrecognized type/
     );
     expect(() =>
-      EB.write(workbook(), { type: 'array', bookType: 'xls' as unknown as 'xlsx' })
+      EB.write(workbook(), { type: 'array', bookType: 'ods' as unknown as 'xlsx' })
     ).toThrow(expect.objectContaining({ code: 'UNSUPPORTED' }));
+    expect(() => EB.write(workbook(), { type: 'string', bookType: 'xls' })).toThrow(
+      expect.objectContaining({ code: 'INVALID_INPUT' })
+    );
     expect(() => EB.write({ SheetNames: [], Sheets: {} }, { type: 'array' })).toThrow(
       /Workbook is empty/
     );
@@ -500,7 +503,7 @@ describe('readFile and writeFile', () => {
   });
 
   it('refuses file types it cannot write', () => {
-    expect(() => EB.writeFile(workbook(), join(directory, 'out.xls'))).toThrow(
+    expect(() => EB.writeFile(workbook(), join(directory, 'out.ods'))).toThrow(
       expect.objectContaining({ code: 'UNSUPPORTED' })
     );
     expect(() =>

@@ -65,9 +65,11 @@ describe('table()', () => {
     [{}, 'Invalid table name "undefined"'],
     [{ name: 'T', style: 'TableStyleMedium29' }, 'Unknown table style "TableStyleMedium29"'],
     [{ name: 'T', style: 'TableStyleDark0' }, 'Unknown table style'],
-    [{ name: 'T', style: 'Fancy' }, 'Unknown table style'],
+    [{ name: 'T', style: '' }, 'Unknown table style ""'],
+    [{ name: 'T', style: 7 }, 'Unknown table style "7"'],
+    [{ name: 'T', style: 'tablestylelight99' }, 'Unknown table style'],
     [{ name: 'T', showRowStripes: 'yes' }, 'showRowStripes of table "T" must be true or false'],
-    [{ name: 'T', totalsRow: 'sum' }, 'must map column names to a function or a label'],
+    [{ name: 'T', totalsRow: 'sum' }, 'must map column names to a function, a label or a formula'],
     [{ name: 'T', totalsRow: { Units: 'median' } }, 'Totals for column "Units" of table "T"'],
     [{ name: 'T', totalsRow: { Units: 'toString' } }, 'Totals for column "Units"'],
     [{ name: 'T', totalsRow: { Units: { text: 'x' } } }, 'Totals for column "Units"'],
@@ -371,7 +373,7 @@ describe('reading tables', () => {
     );
 
     expect(parseExcel(bytes).sheets[0].tables).toEqual([
-      { range: 'A1:B3', name: 'Sales', totalsRow: {} },
+      { range: 'A1:B3', name: 'Sales', style: 'MyCustomStyle', totalsRow: {} },
     ]);
   });
 
@@ -390,7 +392,9 @@ describe('reading tables', () => {
     expect(parseExcel(foreign(xml, '<tablePart r:id="rId7"/>')).sheets[0]).not.toHaveProperty(
       'tables'
     );
-    expect(parseExcel(foreign(xml)).sheets[0].tables).toEqual([{ range: 'A1:B2', name: 'T' }]);
+    expect(parseExcel(foreign(xml)).sheets[0].tables).toEqual([
+      { range: 'A1:B2', name: 'T', style: 'none' },
+    ]);
   });
 });
 

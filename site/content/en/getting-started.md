@@ -13,7 +13,7 @@ order: 1
 > **You are reading the docs of the 3.0 release candidate.** Install the pre-release with `npm install excel-bridge@next`. A plain `npm install excel-bridge` still installs the stable 2.2. 3.0 drops Node.js 20 and changes one error code: see [Upgrading](../upgrading/).
 <!-- /channel:prerelease -->
 
-Write a styled spreadsheet and read it back, in the browser or Node.js, from one small package. Import a class and your bundler ships only that part: the writer adds 16.2 KB min+gzip.
+Write a styled spreadsheet and read it back, in the browser or Node.js, from one small package. Import a class and your bundler ships only that part: the writer adds 16.7 KB min+gzip.
 
 ## Install
 
@@ -94,7 +94,7 @@ fs.writeFileSync('people.xlsx', workbook.toBuffer());
 ```
 
 > [!LIMIT]
-> `Workbook` rebuilds the file from what it models, so charts and pivot tables of a loaded file are dropped. It keeps pictures anchored to cells, notes and Excel tables. See [Edit a workbook](../guide/workbook/).
+> `Workbook` rebuilds the sheets from what it models: pictures anchored to cells, notes and Excel tables. Charts, threaded comments, pivot tables and the parts it does not model, such as shapes, the theme and macros, are kept when you pass their [optional parts](../guide/workbook/#optional-parts). See [Edit a workbook](../guide/workbook/).
 
 ## Where to go next
 

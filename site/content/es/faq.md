@@ -20,15 +20,15 @@ Los escritores devuelven un `Uint8Array` simple, no un `Buffer`, y Express 4 env
 
 ## ¿Puede conservar gráficos, imágenes o comentarios?
 
-Depende de cómo edites el archivo. [`fillTemplate` y `patchWorkbook`](../guide/templates/) cambian valores de celda y copian todas las demás partes sin cambios, así que los gráficos, las imágenes, los comentarios, las tablas dinámicas y las macros de una plantilla se conservan. `Workbook` reconstruye el archivo a partir de lo que modela: conserva las notas (los comentarios clásicos de Excel), las tablas de Excel, la protección de hojas, la configuración de impresión, los nombres definidos y las imágenes ancladas a celdas, pero descarta gráficos, comentarios encadenados y tablas dinámicas. Para crear imágenes, usa [`image()`](../guide/images/); para leerlas, [`readImages()`](../guide/images/#lee-imagenes), y para notas y tablas, [`note()` y `table()`](../guide/notes-tables/); crear gráficos y tablas dinámicas no está soportado. Consulta [Límites y alternativas](../limitations/).
+Sí. [`fillTemplate` y `patchWorkbook`](../guide/templates/) cambian valores de celda y copian todas las demás partes sin cambios. `Workbook` modela las imágenes ancladas a celdas, las notas (los comentarios clásicos de Excel), las tablas de Excel, la protección de hojas, la configuración de impresión y los nombres definidos. Con sus [partes opcionales](../guide/workbook/#partes-opcionales) también conserva los gráficos anclados a celdas, los comentarios encadenados, las tablas dinámicas sobre un rango del libro y las partes que no modela, como las formas, los minigráficos, las segmentaciones, el tema y las macros, y mueve aquello a lo que apuntan cuando insertas o eliminas filas y columnas. Vuelve a escribir los gráficos comunes a partir de sus opciones, lo que descarta formato como las fuentes y las líneas de tendencia, y copia los demás gráficos tal como estaban; consulta [Conserva gráficos en un Workbook](../guide/charts/#conserva-graficos-en-un-workbook). Descarta las hojas de gráfico, los controles de formulario y los objetos incrustados: consulta [Qué conserva un ciclo de ida y vuelta](../guide/workbook/#que-conserva-un-ciclo-de-ida-y-vuelta). Para crear imágenes, usa [`image()`](../guide/images/); para leerlas, [`readImages()`](../guide/images/#lee-imagenes); para gráficos, [`chart()` y `readCharts()`](../guide/charts/); para notas y tablas, [`note()` y `table()`](../guide/notes-tables/), y para tablas dinámicas y comentarios encadenados, [`pivotTable()` y `threadedComment()`](../guide/pivots-comments/). Consulta [Límites y alternativas](../limitations/).
 
 ## ¿Puedo rellenar una plantilla y conservar todo lo demás?
 
-Sí, con [`fillTemplate`](../guide/templates/), que reemplaza los `{{marcadores}}` en el texto de las celdas, o con `patchWorkbook`, que define celdas por dirección. Ambos conservan gráficos, macros, nombres definidos, temas y todas las demás partes. Cambian valores de celda y, con `insertRows`, repiten una fila de plantilla una vez por elemento, pero no añaden estilos, no eliminan filas ni editan hojas. Para eso, carga el archivo con `Workbook`, que [descarta lo que no modela](../guide/workbook/#que-cambia-o-descarta).
+Sí, con [`fillTemplate`](../guide/templates/), que reemplaza los `{{marcadores}}` en el texto de las celdas, o con `patchWorkbook`, que define celdas por dirección. Ambos conservan gráficos, macros, nombres definidos, temas y todas las demás partes. Cambian valores de celda y, con `insertRows`, repiten una fila de plantilla una vez por elemento; `patchWorkbook` también inserta y elimina filas y columnas. No añaden estilos ni añaden, renombran o eliminan hojas. Para eso, carga el archivo con `Workbook`, que conserva lo que modela, conserva los gráficos, las tablas dinámicas, los comentarios encadenados y casi todas las demás partes cuando pasas sus [partes opcionales](../guide/workbook/#partes-opcionales), y [descarta el resto](../guide/workbook/#que-cambia-o-descarta).
 
 ## ¿Cuánto pesa?
 
-Depende de lo que importes. `ExcelWriter` agrega 16.0 KB min+gzip a un paquete de navegador, `ExcelReader` 14.0 KB, `streamSheetRows` 10.9 KB, `createExcelWorkbookStream` 15.1 KB y todo junto 73.8 KB. No es el más pequeño en cada fila de la comparación. Consulta [Rendimiento y tamaño](../performance/).
+Depende de lo que importes. `ExcelWriter` agrega 16.7 KB min+gzip a un paquete de navegador, `ExcelReader` 14.4 KB, `streamSheetRows` 11.3 KB, `createExcelWorkbookStream` 15.8 KB y todo junto 152.6 KB. No es el más pequeño en cada fila de la comparación. Consulta [Rendimiento y tamaño](../performance/).
 
 ## ¿Es el más rápido?
 
@@ -56,11 +56,15 @@ La biblioteca nunca calcula fórmulas. El archivo le pide a Excel que recalcule 
 
 ## ¿Lee o escribe CSV?
 
-Sí. [`sheetToCsv`](../guide/import-export/) convierte una hoja leída en CSV RFC 4180, y `csvToRows` analiza CSV en filas que acepta el escritor. ODS y `.xlsb` no están soportados; usa hucre o SheetJS para esos formatos. Consulta [Límites y alternativas](../limitations/).
+Sí. [`sheetToCsv`](../guide/import-export/) convierte una hoja leída en CSV RFC 4180, y `csvToRows` analiza CSV en filas que acepta el escritor. Las hojas de cálculo OpenDocument las leen y escriben [`parseOds` y `createOdsBuffer`](../guide/import-export/#lee-y-escribe-opendocument-ods). Los archivos `.xlsb` los leen y escriben [`parseXlsb` y `createXlsbBuffer`](../guide/reading/#lee-un-archivo-xlsb). Consulta [Límites y alternativas](../limitations/).
 
 ## ¿Puede leer un archivo .xls antiguo?
 
 Sí. `parseXls` lee un `.xls` de Excel 97-2003 en el mismo `ParsedWorkbook` que `parseExcel`, con valores, fechas, formatos de número, rangos combinados y diseño, pero sin los demás estilos ni el texto de las fórmulas. No escribe `.xls`, y no lee archivos de Excel 5.0/95 ni archivos protegidos con contraseña. Consulta [Lee un archivo .xls antiguo](../guide/reading/#lee-un-archivo-xls-antiguo).
+
+## ¿Puede leer y escribir archivos .xlsb?
+
+Sí. `parseXlsb` lee un libro binario de Excel en el mismo `ParsedWorkbook` que `parseExcel`, con valores, fechas, formatos de número, rangos combinados y diseño, pero sin los demás estilos ni el texto de las fórmulas. `createXlsbBuffer` escribe las mismas hojas que `ExcelWriter`, con estilos de celda, pero guarda cada fórmula como su `result` en caché. Consulta [Lee un archivo .xlsb](../guide/reading/#lee-un-archivo-xlsb) y [Escribe un archivo .xlsb](../guide/import-export/#escribe-un-archivo-xlsb).
 
 ## ¿Puede leer un archivo enorme sin cargarlo completo?
 
@@ -76,4 +80,4 @@ Sin una anotación, TypeScript amplía literales como `align: 'center'` a `strin
 
 ## ¿Se ha probado el resultado en Excel?
 
-Los archivos se escriben para Excel 2016 y posteriores, pero CI no los abre en Excel, LibreOffice ni Google Sheets. El lector se prueba con archivos escritos por ExcelJS, SheetJS y hucre, y el lector de `.xls`, con archivos escritos por SheetJS. Consulta [Límites y alternativas](../limitations/#donde-se-ha-probado).
+Los archivos se escriben para Excel 2016 y posteriores, pero CI no los abre en Excel, LibreOffice ni Google Sheets. El lector se prueba con archivos escritos por ExcelJS, SheetJS y hucre, el lector de `.xls`, con archivos escritos por SheetJS, y el lector y el escritor de `.xlsb`, contra SheetJS en las dos direcciones. Consulta [Límites y alternativas](../limitations/#donde-se-ha-probado).

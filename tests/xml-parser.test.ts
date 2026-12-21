@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseXml } from '../src/reader/xml';
+import { parseXml, parseXmlElement } from '../src/reader/xml';
 import { allowedGrowthMs, fastestPairMs } from './helpers/timing';
 
 const parse = (xml: string) => parseXml(xml);
@@ -259,5 +259,57 @@ describe('parseXml malformed input', () => {
       const { smallMs, largeMs } = fastestPairMs(parseOrThrow(small), parseOrThrow(large));
       expect(largeMs).toBeLessThan(allowedGrowthMs(smallMs, 8 * 5));
     }
+  });
+});
+
+describe('parseXmlElement', () => {
+  it('keeps every child, text included, in document order', () => {
+    expect(
+      parseXmlElement(
+        '<?xml version="1.0"?>\n<!-- a --><r:root x="1"><a/>t1<b y=\'2\'>&lt;in&gt;</b><!-- c --><a>t2</a><![CDATA[<raw>\r\n]]></r:root>\n'
+      )
+    ).toEqual({
+      name: 'r:root',
+      attributes: { x: '1' },
+      children: [
+        { name: 'a', attributes: {}, children: [] },
+        't1',
+        { name: 'b', attributes: { y: '2' }, children: ['<in>'] },
+        { name: 'a', attributes: {}, children: ['t2'] },
+        '<raw>\n',
+      ],
+    });
+  });
+
+  it('starts after a byte order mark and allows space in tags', () => {
+    expect(parseXmlElement('\uFEFF<a  x = "1" ><b /></a >')).toEqual({
+      name: 'a',
+      attributes: { x: '1' },
+      children: [{ name: 'b', attributes: {}, children: [] }],
+    });
+  });
+
+  it.each([
+    ['', /no root element/],
+    ['text<a/>', /text outside the root element/],
+    ['<a>', /<a> is not closed/],
+    ['<a></b>', /expected <\/a>/],
+    ['<a></a', /closing tag is not terminated/],
+    ['</a>', /unexpected closing tag/],
+    ['<?xml', /processing instruction is not terminated/],
+    ['<a><!-- x</a>', /comment is not terminated/],
+    ['<a><![CDATA[x</a>', /CDATA section is not terminated/],
+    ['<![CDATA[x]]><a/>', /CDATA outside the root element/],
+    ['<!DOCTYPE a><a/>', /DOCTYPE/],
+    ['<1a/>', /invalid tag name/],
+    ['<a/ >', /stray/],
+    ['<a x="1"y="2"/>', /invalid attribute name/],
+    ['<a x/>', /attribute x has no value/],
+    ['<a x=1/>', /attribute x is not quoted/],
+    ['<a x="1/>', /attribute x is not terminated/],
+    ['<a __proto__="1"/>', /reserved name/],
+    [`${'<a>'.repeat(102)}${'</a>'.repeat(102)}`, /nested too deeply/],
+  ])('rejects %j', (xml, message) => {
+    expect(() => parseXmlElement(xml)).toThrow(message);
   });
 });

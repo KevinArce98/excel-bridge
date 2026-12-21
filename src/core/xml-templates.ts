@@ -17,6 +17,7 @@ import { indexToColumnLetter, parseRange, formatRange, quoteSheetName } from './
 import type { CellRange } from './cell-ref';
 import { normalizeSqref } from './sqref';
 import {
+  EXCEL_2010_OPTION,
   ICON_SET,
   RULE_OPERATORS,
   THRESHOLD_TYPE,
@@ -36,6 +37,7 @@ import {
   DataBarConditionalFormat,
   IconSetConditionalFormat,
   ConditionalFormatValue,
+  FormatExtensionSheet,
   FormulaResult,
   Hyperlink,
   RichTextCell,
@@ -60,6 +62,7 @@ export interface SheetGenerationOptions extends SheetLayout {
   pageSetup?: PageSetupPart;
   protection?: SheetProtectionPart;
   attachmentXml?: string;
+  counters?: FormatExtensionSheet['counters'];
 }
 
 export interface DefinedName {
@@ -77,7 +80,7 @@ const cfFormulaValue = (value: ConditionalFormatValue): string => {
 
 const DEFAULT_DATA_BAR_COLOR = '638EC6';
 
-const thresholdXml = (threshold: ConditionalFormatThreshold, range: string): string => {
+export const thresholdXml = (threshold: ConditionalFormatThreshold, range: string): string => {
   const { type, value } = threshold ?? ({} as Partial<ConditionalFormatThreshold>);
   if (!THRESHOLD_TYPE.test(String(type))) {
     throw invalidInput(`Unknown threshold type "${type}" at ${range}`);
@@ -89,26 +92,49 @@ const thresholdXml = (threshold: ConditionalFormatThreshold, range: string): str
   return `<cfvo type="${type}" val="${escapeXmlAttr(String(value).replace(/^=/, ''))}"/>`;
 };
 
-const showValueAttribute = (showValue?: boolean): string =>
+export const showValueAttribute = (showValue?: boolean): string =>
   showValue === false ? ' showValue="0"' : '';
+
+export const dataBarXml = (
+  cf: DataBarConditionalFormat,
+  min: ConditionalFormatThreshold,
+  max: ConditionalFormatThreshold
+): string =>
+  `<dataBar${showValueAttribute(cf.showValue)}>${thresholdXml(min, cf.range)}${thresholdXml(max, cf.range)}<color rgb="${normalizeColor(cf.color ?? DEFAULT_DATA_BAR_COLOR)}"/></dataBar>`;
+
+export const defaultThresholds = (count: number): ConditionalFormatThreshold[] =>
+  Array.from({ length: count }, (_, index) => ({
+    type: 'percent' as const,
+    value: Math.round((index * 100) / count),
+  }));
+
+const checkExcel2007 = (cf: DataBarConditionalFormat | IconSetConditionalFormat): void => {
+  const options = cf as unknown as Record<string, { type?: string } | undefined>;
+  const names = [options.min?.type, options.max?.type, options.iconSet];
+  for (const key in options) if (options[key] !== undefined) names.push(key);
+  if (names.some(name => EXCEL_2010_OPTION.test(name as string))) {
+    throw invalidInput(`Write the Excel 2010 options at ${cf.range} with ${cf.type}()`);
+  }
+};
 
 const ruleBodyXml = (
   cf: ColorScaleConditionalFormat | DataBarConditionalFormat | IconSetConditionalFormat
 ): string => {
   if (cf.type === 'dataBar') {
-    return `<dataBar${showValueAttribute(cf.showValue)}>${thresholdXml(cf.min ?? { type: 'min' }, cf.range)}${thresholdXml(cf.max ?? { type: 'max' }, cf.range)}<color rgb="${normalizeColor(cf.color ?? DEFAULT_DATA_BAR_COLOR)}"/></dataBar>`;
+    checkExcel2007(cf);
+    return dataBarXml(
+      cf,
+      (cf.min ?? { type: 'min' }) as ConditionalFormatThreshold,
+      (cf.max ?? { type: 'max' }) as ConditionalFormatThreshold
+    );
   }
   if (cf.type === 'iconSet') {
+    checkExcel2007(cf);
     if (!ICON_SET.test(cf.iconSet)) {
       throw invalidInput(`Unknown icon set "${cf.iconSet}" at ${cf.range}`);
     }
     const count = Number(cf.iconSet[0]);
-    const thresholds =
-      cf.thresholds ??
-      Array.from({ length: count }, (_, index) => ({
-        type: 'percent' as const,
-        value: Math.round((index * 100) / count),
-      }));
+    const thresholds = cf.thresholds ?? defaultThresholds(count);
     if (thresholds.length !== count) {
       throw invalidInput(`Icon set ${cf.iconSet} at ${cf.range} needs ${count} thresholds`);
     }
@@ -117,9 +143,13 @@ const ruleBodyXml = (
   return `<colorScale>${cf.colors.length === 3 ? '<cfvo type="min"/><cfvo type="percentile" val="50"/><cfvo type="max"/>' : '<cfvo type="min"/><cfvo type="max"/>'}${cf.colors.map(c => `<color rgb="${escapeXmlAttr(normalizeColor(c))}"/>`).join('')}</colorScale>`;
 };
 
-const generateConditionalFormattingXml = (
+export const ruleXml = (sqref: string, rule: string): string =>
+  `\n  <conditionalFormatting sqref="${sqref}">\n    ${rule}\n  </conditionalFormatting>`;
+
+export const generateConditionalFormattingXml = (
   formats: ConditionalFormat[] = [],
-  styleManager?: StyleManager
+  styleManager: StyleManager | undefined,
+  extensions: FormatExtensionSheet
 ): string => {
   if (formats.length === 0) return '';
 
@@ -128,14 +158,24 @@ const generateConditionalFormattingXml = (
       const priority = index + 1;
       const sqref = normalizeSqref(cf.range);
 
+      if ((cf.type === 'dataBar' || cf.type === 'iconSet') && cf.extension) {
+        return cf.extension.write(cf, priority, sqref, extensions);
+      }
+
       if (cf.type === 'colorScale' || cf.type === 'dataBar' || cf.type === 'iconSet') {
-        return `\n  <conditionalFormatting sqref="${sqref}">\n    <cfRule type="${cf.type}" priority="${priority}">\n      ${ruleBodyXml(cf)}\n    </cfRule>\n  </conditionalFormatting>`;
+        return ruleXml(
+          sqref,
+          `<cfRule type="${cf.type}" priority="${priority}">\n      ${ruleBodyXml(cf)}\n    </cfRule>`
+        );
       }
 
       const dxfId = styleManager ? styleManager.getDxfId(cf.style) : 0;
 
       if (cf.type === 'expression') {
-        return `\n  <conditionalFormatting sqref="${sqref}">\n    <cfRule type="expression" dxfId="${dxfId}" priority="${priority}">\n      <formula>${escapeXml(cf.formula)}</formula>\n    </cfRule>\n  </conditionalFormatting>`;
+        return ruleXml(
+          sqref,
+          `<cfRule type="expression" dxfId="${dxfId}" priority="${priority}">\n      <formula>${escapeXml(cf.formula)}</formula>\n    </cfRule>`
+        );
       }
 
       const operator = checkName(RULE_OPERATORS, cf.operator, cf.range);
@@ -146,7 +186,10 @@ const generateConditionalFormattingXml = (
       const formulasXml = needsRange
         ? `<formula>${cfFormulaValue(cf.value)}</formula><formula>${cfFormulaValue(cf.value2 as ConditionalFormatValue)}</formula>`
         : `<formula>${cfFormulaValue(cf.value)}</formula>`;
-      return `\n  <conditionalFormatting sqref="${sqref}">\n    <cfRule type="cellIs" dxfId="${dxfId}" priority="${priority}" operator="${operator}">${formulasXml}</cfRule>\n  </conditionalFormatting>`;
+      return ruleXml(
+        sqref,
+        `<cfRule type="cellIs" dxfId="${dxfId}" priority="${priority}" operator="${operator}">${formulasXml}</cfRule>`
+      );
     })
     .join('');
 };
@@ -474,6 +517,15 @@ export const generatePreparedSheetXml = (
   const view = checkPart<SheetViewPart>(options.view, 'sheetView');
   const page = checkPart<PageSetupPart>(options.pageSetup, 'pageSetup');
   const protection = checkPart<SheetProtectionPart>(options.protection, 'sheetProtection');
+  const extensions: FormatExtensionSheet = {
+    rules: '',
+    counters: options.counters ?? { counts: {} },
+  };
+  const conditionalFormatting = generateConditionalFormattingXml(
+    options.conditionalFormats,
+    styleManager,
+    extensions
+  );
 
   return (
     generateWorksheetStart(
@@ -493,11 +545,11 @@ export const generatePreparedSheetXml = (
     generateWorksheetEnd(
       (protection?.xml ?? '') + autoFilterXml,
       generateMergeCellsXml(options.mergeCells),
-      generateConditionalFormattingXml(options.conditionalFormats, styleManager),
+      conditionalFormatting,
       generateDataValidationsXml(validations),
       generateHyperlinksXml(links),
       page?.pageXml,
-      options.attachmentXml
+      (options.attachmentXml ?? '') + (extensions.list?.(extensions.rules) ?? '')
     )
   );
 };
@@ -558,7 +610,10 @@ export const generateSharedStringsXml = (strings: Array<string | RichTextCell>) 
 const stylesSection = (tag: string, count: number, body: string): string =>
   `  <${tag} count="${count}">\n${body}\n  </${tag}>\n`;
 
-export const generateStylesXml = (styleManager = new StyleManager()) => {
+export const generateStylesXml = (
+  styleManager = new StyleManager(),
+  tableStyles = '  <tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/>'
+) => {
   const numFmtsCount = styleManager.getNumFmtsCount();
   return `<?xml version="1.0"?>
 <styleSheet xmlns="${XML_NS.spreadsheetml}">
@@ -568,7 +623,7 @@ ${numFmtsCount > 0 ? stylesSection('numFmts', numFmtsCount, styleManager.generat
 ${stylesSection('cellXfs', styleManager.getCellXfsCount(), styleManager.generateCellXfsXml())}  <cellStyles count="1">
     <cellStyle name="Normal" xfId="0" builtinId="0"/>
   </cellStyles>
-${stylesSection('dxfs', styleManager.getDxfsCount(), styleManager.generateDxfsXml())}  <tableStyles count="0" defaultTableStyle="TableStyleMedium2" defaultPivotStyle="PivotStyleLight16"/>
+${stylesSection('dxfs', styleManager.getDxfsCount(), styleManager.generateDxfsXml())}${tableStyles}
 </styleSheet>`;
 };
 

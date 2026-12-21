@@ -8,9 +8,17 @@ import {
   objectsToSheet,
   objectsToStreamingSheet,
   detectSpreadsheetFormat,
+  createOds,
+  createOdsBuffer,
   parseExcel,
+  parseOds,
+  parseOdsFromFile,
   parseXls,
   parseXlsFromFile,
+  parseXlsb,
+  parseXlsbFromFile,
+  createXlsb,
+  createXlsbBuffer,
   sheetToObjects,
 } from '../../src';
 import type {
@@ -19,8 +27,10 @@ import type {
   ExcelBridgeError,
   ExcelData,
   ExcelErrorValue,
+  ExcelWriterOptions,
   FormulaCell,
   ObjectCellValue,
+  OdsWriterOptions,
   ParsedBorder,
   ParsedCell,
   ParsedRow,
@@ -225,7 +235,45 @@ describe('legacy .xls reading', () => {
 
   it('names the formats detectSpreadsheetFormat can return', () => {
     expectTypeOf(detectSpreadsheetFormat).returns.toEqualTypeOf<SpreadsheetFormat>();
-    expectTypeOf<SpreadsheetFormat>().toEqualTypeOf<'xlsx' | 'xls' | 'unknown'>();
+    expectTypeOf<SpreadsheetFormat>().toEqualTypeOf<'xlsx' | 'xlsb' | 'xls' | 'ods' | 'unknown'>();
+  });
+});
+
+describe('.xlsb reading and writing', () => {
+  it('reads into the same ParsedWorkbook as parseExcel', () => {
+    expectTypeOf(parseXlsb).returns.toEqualTypeOf<ParsedWorkbook>();
+    expectTypeOf(parseXlsbFromFile).returns.toEqualTypeOf<Promise<ParsedWorkbook>>();
+    expectTypeOf(parseXlsb).parameter(1).toEqualTypeOf<Parameters<typeof parseExcel>[1]>();
+  });
+
+  it('writes the same ExcelData sheets as ExcelWriter', () => {
+    expectTypeOf(createXlsbBuffer).parameter(0).toEqualTypeOf<ExcelData[]>();
+    expectTypeOf(createXlsbBuffer).returns.toEqualTypeOf<Uint8Array>();
+    expectTypeOf(createXlsb).returns.toEqualTypeOf<Blob>();
+    expectTypeOf<library.XlsbWriterOptions>().toEqualTypeOf<{
+      creator?: string;
+      title?: string;
+      subject?: string;
+    }>();
+  });
+});
+
+describe('OpenDocument spreadsheets', () => {
+  it('reads into the same ParsedWorkbook as parseExcel', () => {
+    expectTypeOf(parseOds).returns.toEqualTypeOf<ParsedWorkbook>();
+    expectTypeOf(parseOds).parameter(1).toEqualTypeOf<Parameters<typeof parseExcel>[1]>();
+    expectTypeOf(parseOdsFromFile).returns.toEqualTypeOf<Promise<ParsedWorkbook>>();
+    expectTypeOf(parseOdsFromFile).parameter(0).toEqualTypeOf<Blob>();
+  });
+
+  it('writes the same ExcelData the ExcelWriter takes', () => {
+    expectTypeOf(createOdsBuffer).parameter(0).toEqualTypeOf<ExcelData[]>();
+    expectTypeOf(createOdsBuffer).returns.toEqualTypeOf<Uint8Array>();
+    expectTypeOf(createOds).returns.toEqualTypeOf<Blob>();
+    expectTypeOf<OdsWriterOptions>().toEqualTypeOf<
+      Pick<ExcelWriterOptions, 'creator' | 'title' | 'subject'>
+    >();
+    expectTypeOf(library.ODS_CONTENT_TYPE).toBeString();
   });
 });
 
@@ -259,8 +307,39 @@ describe('notes, tables, protection and rich text', () => {
     ];
     void formats;
     // @ts-expect-error an unknown icon set is rejected
-    const unknown: library.IconSetName = '3Stars';
+    const unknown: library.IconSetName = '3Moons';
     void unknown;
     new ExcelWriter({ transform: parts => parts.set('a.xml', '<a/>') });
+  });
+});
+
+describe('streaming extras', () => {
+  it('types styled stream rows only when readStreamStyles() is passed', () => {
+    const styled = library.streamSheetRows(new Uint8Array(), {
+      styles: library.readStreamStyles(),
+      rowLayout: true,
+    });
+    expectTypeOf(styled).toEqualTypeOf<
+      AsyncGenerator<library.StreamedRow<library.StyledCell>, void, undefined>
+    >();
+    const plain = library.streamSheetRows(new Uint8Array(), { rowLayout: true });
+    expectTypeOf(plain).toEqualTypeOf<AsyncGenerator<library.StreamedRow, void, undefined>>();
+    expectTypeOf<library.StyledCell['style']>().toEqualTypeOf<
+      CellStyle<ParsedBorder> | undefined
+    >();
+    expectTypeOf<library.StreamedRow['height']>().toEqualTypeOf<number | undefined>();
+  });
+
+  it('accepts notes, tables and rules on a streaming sheet', () => {
+    const sheet: library.StreamingSheetInput = {
+      rows: [['a']],
+      notes: [library.note('A1', 'n')],
+      tables: [library.table('A1:C', { name: 'Open' })],
+      rules: library.sheetRules({
+        validations: [library.dataValidation.list('A2:A9', ['x'])],
+        conditionalFormats: [{ type: 'dataBar', range: 'A2:A9' }],
+      }),
+    };
+    void library.createExcelWorkbookStream([sheet]);
   });
 });

@@ -197,61 +197,34 @@ async function onChange(event: Event) {
 
 ## A Web Worker for untrusted uploads
 
-For public uploads, [Security](../../security/) recommends capping the upload size, lowering the reader limits and parsing in a worker that can be restarted. The worker parses; the page caps the size, sends the bytes and terminates the worker when it takes too long.
-
-```ts title="parse-upload.worker.ts" run=false
-import { ExcelReader, isExcelBridgeError, sheetToObjects } from 'excel-bridge';
-
-const reader = new ExcelReader({
-  maxCells: 200_000,
-  maxPartBytes: 16 * 1024 * 1024,
-  maxTotalBytes: 32 * 1024 * 1024,
-  maxSheets: 10,
-});
-
-self.onmessage = (event: MessageEvent<ArrayBuffer>) => {
-  try {
-    const workbook = reader.parseFromBuffer(event.data);
-    self.postMessage({ ok: true, rows: sheetToObjects(workbook.sheets[0]) });
-  } catch (error) {
-    self.postMessage({ ok: false, code: isExcelBridgeError(error) ? error.code : 'UNKNOWN' });
-  }
-};
-```
+For public uploads, [Security](../../security/) recommends capping the upload size, lowering the reader limits and parsing in a worker that can be restarted. [`parseExcelInWorker`](../streaming/#read-and-write-in-a-web-worker) parses in a worker; the page caps the size and stops the worker when parsing takes too long.
 
 ```ts title="parse-upload.ts" run=false
+import { sheetToObjects } from 'excel-bridge';
+import { parseExcelInWorker, terminateExcelWorker } from 'excel-bridge/worker';
+
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const PARSE_TIMEOUT_MS = 15_000;
 
-export async function parseUpload(upload: File): Promise<Record<string, unknown>[]> {
+export async function parseUpload(upload: File) {
   if (upload.size > MAX_UPLOAD_BYTES) throw new Error('The upload is too large');
-  const bytes = await upload.arrayBuffer();
-  const worker = new Worker(new URL('./parse-upload.worker.ts', import.meta.url), { type: 'module' });
-
-  return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => {
-      worker.terminate();
-      reject(new Error('Parsing took too long'));
-    }, PARSE_TIMEOUT_MS);
-
-    worker.onmessage = event => {
-      clearTimeout(timer);
-      worker.terminate();
-      if (event.data.ok) resolve(event.data.rows);
-      else reject(new Error(event.data.code));
-    };
-    worker.onerror = () => {
-      clearTimeout(timer);
-      worker.terminate();
-      reject(new Error('The worker failed'));
-    };
-
-    worker.postMessage(bytes, [bytes]);
-  });
+  const timer = setTimeout(terminateExcelWorker, PARSE_TIMEOUT_MS);
+  try {
+    const workbook = await parseExcelInWorker(upload, {
+      maxCells: 200_000,
+      maxPartBytes: 16 * 1024 * 1024,
+      maxTotalBytes: 32 * 1024 * 1024,
+      maxSheets: 10,
+      fallback: false,
+    });
+    return sheetToObjects(workbook.sheets[0]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 ```
 
-Each upload gets a fresh worker, so a file that exhausts memory takes down only that worker. Check `url` on any hyperlink you read before you render it as a link.
+`fallback: false` keeps the upload off the page's thread: where a worker cannot start, the call rejects with an `UNSUPPORTED` error instead. When the timer fires, `terminateExcelWorker()` stops the worker and the call rejects, and the next upload starts a new worker. The upload is a `File`, so it reaches the worker without a copy. Check `url` on any hyperlink you read before you render it as a link.
 
 ## Node.js: stream an export to a file
 

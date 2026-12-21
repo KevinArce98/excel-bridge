@@ -113,12 +113,32 @@
         "default": "./dist/sheetjs/index.js"
       }
     },
+    "./worker": {
+      "import": {
+        "types": "./dist/worker/index.d.mts",
+        "default": "./dist/worker/index.mjs"
+      },
+      "require": {
+        "types": "./dist/worker/index.d.ts",
+        "default": "./dist/worker/index.js"
+      }
+    },
+    "./worker-script": {
+      "types": "./dist/worker/excel-bridge.worker.d.ts",
+      "default": "./dist/worker/excel-bridge.worker.js"
+    },
     "./package.json": "./package.json"
   },
   "typesVersions": {
     "*": {
       "sheetjs": [
         "./dist/sheetjs/index.d.ts"
+      ],
+      "worker": [
+        "./dist/worker/index.d.ts"
+      ],
+      "worker-script": [
+        "./dist/worker/excel-bridge.worker.d.ts"
       ]
     }
   },
