@@ -16,16 +16,11 @@ const library: Options = {
 const workerScript = workerOptions('src/worker/script.mts');
 
 export default defineConfig([
-  {
-    ...library,
-    entry: { index: 'src/index.ts' },
-    clean: ['!cli.js', '!sheetjs/**', '!worker/**'],
-  },
-  { ...library, entry: { 'sheetjs/index': 'src/sheetjs/index.ts' }, clean: false },
+  { ...library, entry: { index: 'src/index.ts' } },
+  { ...library, entry: { 'sheetjs/index': 'src/sheetjs/index.ts' } },
   {
     ...library,
     entry: { 'worker/index': 'src/worker/index.ts' },
-    clean: false,
     external: ['excel-bridge'],
     esbuildPlugins: [workerSourcesEsbuildPlugin],
   },
@@ -36,7 +31,6 @@ export default defineConfig([
     target: workerScript.target,
     minify: true,
     dts: true,
-    clean: false,
     sourcemap: false,
     splitting: false,
     outExtension: () => ({ js: '.js', dts: '.d.ts' }),
@@ -47,7 +41,6 @@ export default defineConfig([
     platform: 'node',
     target: 'node20',
     dts: false,
-    clean: false,
     sourcemap: false,
     splitting: false,
     banner: { js: '#!/usr/bin/env node' },
