@@ -1,3 +1,15 @@
+# [2.3.0-rc.1](https://github.com/KevinArce98/excel-bridge/compare/v2.2.0...v2.3.0-rc.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* build relationship part paths without a backtracking regex ([179bbbe](https://github.com/KevinArce98/excel-bridge/commit/179bbbe54699b22e8342e3ee15a39f2b1c49e200))
+
+
+### Features
+
+* close the main feature gaps with ExcelJS and SheetJS ([926c1ec](https://github.com/KevinArce98/excel-bridge/commit/926c1ec95219e9eb915935626f1c6865cee7fdd2))
+
 # [2.2.0](https://github.com/KevinArce98/excel-bridge/compare/v2.1.0...v2.2.0) (2026-12-17)
 
 
