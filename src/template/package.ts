@@ -196,7 +196,7 @@ export class TemplatePackage {
     if (relsXml) {
       let removed = false;
       const kept = relsXml.replace(RELATIONSHIP, element => {
-        if (!/\/calcChain$/.test(attributeOf(element, 'Type') ?? '')) return element;
+        if (!(attributeOf(element, 'Type') ?? '').endsWith('/calcChain')) return element;
         calcChainPath = resolvePartPath('xl', attributeOf(element, 'Target') ?? '');
         removed = true;
         return '';
