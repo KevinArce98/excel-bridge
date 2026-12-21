@@ -132,7 +132,7 @@ The excel-bridge rows were measured 2026-12-21 and the other rows 2026-10-07, wi
 
 | Package | Import | Min | Min+gzip |
 | --- | --- | ---: | ---: |
-| excel-bridge@2.0.0 (dist) | `{ createExcelWorkbookStream }` | 28.8 KB | 11.3 KB |
+| excel-bridge@2.0.0 (dist) | `{ createExcelWorkbookStream }` | 28.9 KB | 11.3 KB |
 | excel-bridge@2.0.0 (dist) | `{ ExcelWriter }` | 41.2 KB | 16.7 KB |
 | excel-bridge@2.0.0 (dist) | `{ ExcelReader }` | 34.2 KB | 14.4 KB |
 | excel-bridge@2.0.0 (dist) | `{ streamSheetRows }` | 27.4 KB | 11.3 KB |
