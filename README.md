@@ -25,6 +25,14 @@ Import a class and your bundler ships only that part: the writer adds 16.0 KB mi
 
 </div>
 
+<!-- channel:prerelease -->
+> **This is the 2.3 release candidate.** Install it with `npm install excel-bridge@next`. A plain `npm install excel-bridge` still installs the stable 2.2.
+>
+> 2.3 has no breaking changes, but the reader returns more fields: see [Upgrading](./UPGRADING.md#from-22-to-23). What is new: [CHANGELOG](https://github.com/KevinArce98/excel-bridge/blob/next/CHANGELOG.md). The documentation website moves to 2.3 when 2.3.0 is released. Until then, read the pages in [site/content](https://github.com/KevinArce98/excel-bridge/tree/next/site/content/en).
+>
+> Found a problem? [Open an issue](https://github.com/KevinArce98/excel-bridge/issues/new).
+<!-- /channel:prerelease -->
+
 ---
 
 > **Coming from SheetJS?** If `npm audit` flags `xlsx@0.18.5`, see [your options and a call-by-call migration](https://excel-bridge.kevinarias.dev/migrate/sheetjs/#if-npm-audit-flags-xlsx).
