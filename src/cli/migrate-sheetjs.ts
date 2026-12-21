@@ -23,7 +23,7 @@ const SHEETJS_CDN =
 const SPECIFIER =
   /(\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+|\bexport\s+\*\s+from\s*)(['"`])([^'"`\n]+)\2/g;
 
-const UNSUPPORTED_BOOK_TYPE = /\bbookType\s*:\s*['"`]((?!xlsx['"`]|csv['"`])[\w-]+)['"`]/g;
+const UNSUPPORTED_BOOK_TYPE = /\bbookType\s*:\s*['"`]((?!(?:xlsx|xls|biff8|csv)['"`])[\w-]+)['"`]/g;
 
 const WARNINGS: ReadonlyArray<[RegExp, string]> = [
   [
@@ -36,12 +36,12 @@ const WARNINGS: ReadonlyArray<[RegExp, string]> = [
   ],
   [/\bcellStyles\s*:/, 'cellStyles reads !cols and !rows only; cell styles are not read into .s'],
   [
-    /\bwriteFile(?:Sync|XLSX)?\s*\([^)\n]*['"`][^'"`\n]*\.(?:xls|xlsb|xlsm|xla|ods|fods|html?|txt|dif|sylk|slk|prn|rtf|dbf|eth|numbers)['"`]/,
-    'only .xlsx and .csv files can be written',
+    /\bwriteFile(?:Sync|XLSX)?\s*\([^)\n]*['"`][^'"`\n]*\.(?:xlsb|xlsm|xla|ods|fods|html?|txt|dif|sylk|slk|prn|rtf|dbf|eth|numbers)['"`]/,
+    'only .xlsx, .xls and .csv files can be written',
   ],
   [
-    /^(?!.*\bwriteFile).*['"`][^'"`\n]*\.(?:xls|xlsb|ods|fods|numbers)['"`]/,
-    'only .xlsx and CSV files can be read; legacy .xls, .xlsb, .ods and .numbers are not supported',
+    /^(?!.*\bwriteFile).*['"`][^'"`\n]*\.(?:xlsb|ods|fods|numbers)['"`]/,
+    'only .xlsx, .xls and CSV files can be read; .xlsb, .ods and .numbers are not supported',
   ],
   [/\bCFB\b|\bparse_xlscfb\b|\bparse_zip\b/, 'CFB, parse_xlscfb and parse_zip are not covered'],
   [/\bwriteFileAsync\b/, 'writeFileAsync is not covered: use writeFile'],
@@ -89,7 +89,7 @@ export function migrateSource(source: string): SourceMigration {
       for (const [, bookType] of text.matchAll(UNSUPPORTED_BOOK_TYPE)) {
         warnings.push({
           line: index + 1,
-          message: `bookType "${bookType}" is not supported: use "xlsx" or "csv"`,
+          message: `bookType "${bookType}" is not supported: use "xlsx", "xls", "biff8" or "csv"`,
         });
       }
     });

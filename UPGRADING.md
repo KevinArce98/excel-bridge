@@ -29,6 +29,19 @@ A declared size that DEFLATE could reach but that is over `maxPartBytes` still t
 
 - A round trip keeps pictures anchored to cells, notes, Excel tables, sheet and workbook protection, rich text and diagonal borders, which 2.2 dropped.
 - `insertRows`, `deleteRows`, `insertColumns`, `deleteColumns` and `duplicateRow` move cells, formulas and ranges the way Excel does. An edit that would cut through an Excel table's header or totals row, or insert or delete columns inside a table, throws `INVALID_INPUT`.
+- Charts, pivot tables, threaded comments, the Excel 2010 options of data bars and icon sets, and the parts the library does not model, such as the theme and macros, are still dropped by default, as in 2.2. To keep them, pass their optional parts when you load the file:
+
+```ts
+import { Workbook, workbookCharts, workbookUnknownParts } from 'excel-bridge';
+
+const load = (bytes: Uint8Array): Workbook =>
+  Workbook.fromBuffer(bytes, {
+    charts: workbookCharts(),
+    unknownParts: workbookUnknownParts(),
+  });
+```
+
+  The other three are `pivotTables: workbookPivotTables()`, `threadedComments: workbookThreadedComments()` and `formatExtensions: workbookFormatExtensions()`. See [Optional parts](https://excel-bridge.kevinarias.dev/guide/workbook/#optional-parts).
 
 ### Size
 
@@ -36,26 +49,31 @@ Bundle size, min+gzip, measured with the same esbuild call on 2026-12-21:
 
 | Entry | 2.2 | 3.0 |
 | --- | ---: | ---: |
-| `createExcelWorkbookStream` | 14.3 KB | 15.4 KB |
-| `ExcelWriter` | 14.6 KB | 16.2 KB |
-| `ExcelReader` | 11.9 KB | 14.2 KB |
-| `streamSheetRows` | 8.9 KB | 10.9 KB |
-| `Workbook` | 27.2 KB | 41.4 KB |
-| `fillTemplate` | 14.2 KB | 19.6 KB |
-| Everything | 43.5 KB | 74.2 KB |
+| `createExcelWorkbookStream` | 14.3 KB | 15.8 KB |
+| `ExcelWriter` | 14.6 KB | 16.7 KB |
+| `ExcelReader` | 11.9 KB | 14.4 KB |
+| `streamSheetRows` | 8.9 KB | 11.3 KB |
+| `Workbook` | 27.2 KB | 46.9 KB |
+| `fillTemplate` | 14.2 KB | 22.0 KB |
+| Everything | 43.5 KB | 152.6 KB |
 
 fflate 0.8.4 accounts for 0.2 to 0.4 KB of each entry that zips or unzips.
 
-The writer grows with the new style fields, rich text, data bars, icon sets and the `transform` hook. The reader grows because it reads colours, rich text, the new style fields and the new rules back; reading notes, tables and protection is a separate import. `Workbook` grows most, because a round trip pulls in the reader, the writer and the helpers for images, notes, tables and protection. The other new exports add nothing unless you import them.
+The writer grows with the new style fields, rich text, data bars, icon sets and the `transform` hook. The reader grows because it reads colours, rich text, the new style fields and the new rules back; reading notes, tables and protection is a separate import. `Workbook` grows most, because a round trip pulls in the reader, the writer and the helpers for images, notes, tables and protection. All five optional parts of `Workbook` together bring it to 77.3 KB. "Everything" more than triples because it now holds the readers and writers for `.xls`, `.xlsb` and ODS, charts and pivot tables; the other new exports add nothing unless you import them.
 
 ### New
 
-- `parseXls`, `parseXlsFromFile` and `detectSpreadsheetFormat` for Excel 97-2003 `.xls` files.
+- `parseXls`, `parseXlsFromFile` and `createXlsBuffer` for Excel 97-2003 `.xls` files, `parseXlsb` and `createXlsbBuffer` for `.xlsb`, `parseOds` and `createOdsBuffer` for OpenDocument spreadsheets, and `detectSpreadsheetFormat` to tell them apart.
+- `chart()`, `pivotTable()` and `threadedComment()`, with `readCharts()`, `readPivotTables()` and `readThreadedComments()` to read them back.
+- `dataBar()` and `iconSet()` for the Excel 2010 options, with `readFormatExtensions()`, and `tableStyle()` for table styles of your own.
+- The optional parts of `Workbook`: `workbookCharts()`, `workbookPivotTables()`, `workbookThreadedComments()`, `workbookFormatExtensions()` and `workbookUnknownParts()`.
+- Notes, tables, images and `sheetRules()` in the streaming writer, and `readStreamStyles()` for `streamSheetRows`.
+- The `excel-bridge/worker` entry, which reads and writes in a Web Worker.
 - The `excel-bridge/sheetjs` entry, a SheetJS-compatible API, and the `excel-bridge migrate-sheetjs` command.
 - `formatCellValue` and `sheetToHtml`.
 - `note()`, `table()`, `sheetProtection()` and `workbookProtection()`, rich text cells, data bars, icon sets and the writer's `transform` option.
 - `readImages()`, `readNotes()`, `readTables()` and `readProtection()`, and `streamSheetRows` from a `ReadableStream` or an `AsyncIterable`.
-- `fillTemplate` with `insertRows`, and `patchWorkbook` with `duplicateRow` edits.
+- `fillTemplate` with `insertRows`, and `patchWorkbook` with edits that duplicate, insert and delete rows and insert and delete columns.
 - `tanStackTableToSheet`, `agGridToSheet` and `muiDataGridToSheet`.
 
 ## From 2.1 to 2.2

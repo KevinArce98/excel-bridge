@@ -40,7 +40,7 @@ const bytes = new ExcelWriter({
 
 ## Add notes
 
-`note(cell, text, options?)` puts a note on one cell for a sheet's `notes` list. Excel shows it when the pointer is over the cell, or all the time with `visible: true`. These are the classic notes, called comments before Excel 365; the threaded comments of Excel 365 are a different part that is not written or read.
+`note(cell, text, options?)` puts a note on one cell for a sheet's `notes` list. Excel shows it when the pointer is over the cell, or all the time with `visible: true`. These are the classic notes, called comments before Excel 365; for the threaded comments of Excel 365, with replies, see [Add threaded comments](../pivots-comments/#add-threaded-comments).
 
 | Option | Value | Effect |
 | --- | --- | --- |
@@ -60,21 +60,86 @@ const bytes = new ExcelWriter({
 | Option | Value | Effect |
 | --- | --- | --- |
 | `name` | `string` | Required. Unique in the workbook. Letters, digits, `_` and `.`, starting with a letter or `_`, and not a cell reference such as `A1`. |
-| `style` | `TableStyleLight1`–`21`, `TableStyleMedium1`–`28`, `TableStyleDark1`–`11` | Default `TableStyleMedium2`. |
+| `style` | `TableStyleLight1`–`21`, `TableStyleMedium1`–`28`, `TableStyleDark1`–`11`, `'none'` or the name of a [style of your own](#table-styles-of-your-own) | Default `TableStyleMedium2`. `'none'` gives the table no style. |
 | `showRowStripes` | `boolean` | Default `true`. |
 | `showColumnStripes`, `showFirstColumn`, `showLastColumn` | `boolean` | Default `false`. |
-| `totalsRow` | `{ [column]: function \| { label } }` | Makes the last row of the range a totals row. |
+| `totalsRow` | `{ [column]: function \| { label } \| { formula } }` | Makes the last row of the range a totals row. |
+| `calculatedColumns` | `{ [column]: formula }` | Makes a column calculated: every body cell gets the formula. See [Totals formulas and calculated columns](#totals-formulas-and-calculated-columns). |
 
 The totals functions are `sum`, `average`, `count`, `countNums`, `max`, `min`, `stdDev` and `var`. When the totals row cell is empty, the writer fills it with the matching `SUBTOTAL` formula, such as `SUBTOTAL(109,Sales[Revenue])`, or with the label. A value you put there yourself is kept.
+
+A range can leave out its end row, as in `table('A1:D', { name: 'Sales' })`. It then ends at the last row of `data`, and with `totalsRow` the totals row is added below that row. The [streaming writer](../streaming/#notes-tables-and-rules-in-a-stream) fixes such a range once the rows have been streamed. `Workbook.addTable` needs a range with an end row.
 
 The writer throws, instead of letting Excel repair the file, when:
 
 - a header cell is empty, is not text, or repeats another header (ignoring case),
 - the range has fewer than two rows, or three with a totals row,
 - the table overlaps another table, the sheet's `autoFilter` or merged cells,
-- two tables in the workbook share a name, or `totalsRow` names a column the header does not have.
+- two tables in the workbook share a name, or `totalsRow` or `calculatedColumns` names a column the header does not have,
+- `style` names a style that is neither built in nor in the writer's `tableStyles`.
 
-With `tables: readTables()`, `sheet.tables` reads each table back as `{ range, name, style?, showRowStripes?, ..., totalsRow? }`, leaving out the defaults. A table without a header row, or with a custom style, is read without what the writer cannot write back.
+With `tables: readTables()`, `sheet.tables` reads each table back as `{ range, name, style?, showRowStripes?, ..., totalsRow?, calculatedColumns? }`, leaving out the defaults. A table without a style reads as `style: 'none'`, and a style of your own by its name. A table without a header row is skipped.
+
+### Totals formulas and calculated columns
+
+A totals row cell takes a formula of your own with `{ formula }`, and `calculatedColumns` gives a column one formula for every row, the way Excel fills a column when you type a formula in a table.
+
+```ts title="table-formulas.ts"
+import { ExcelWriter, table } from 'excel-bridge';
+
+const bytes = new ExcelWriter().createWorkbookBuffer([
+  {
+    data: [
+      ['Item', 'Price', 'Qty', 'Total'],
+      ['Pen', 2, 30],
+      ['Ink', 4, 12],
+      [],
+    ],
+    tables: [
+      table('A1:D4', {
+        name: 'Orders',
+        calculatedColumns: { Total: '[@Price]*[@Qty]' },
+        totalsRow: { Item: { label: 'Total' }, Total: { formula: 'SUBTOTAL(109,[Total])*1.2' } },
+      }),
+    ],
+  },
+]);
+```
+
+- **Structured references** without a table name, such as `[Total]` or `[@Price]`, are written with the table's name, `Orders[Total]`, and `@` is written as `[#This Row]`, the form Excel stores in the file: `[@Price]` becomes `Orders[[#This Row],[Price]]`. A reference that already names a table, and the text inside quotes, are kept.
+- **Cells:** the writer puts the formula into each empty body cell of the column and into the empty totals cell. A value you put there yourself is kept, as Excel keeps an exception to a calculated column.
+- **The file** holds the formula twice, as Excel writes it: in the cells and in the table part, as `calculatedColumnFormula` and as a `custom` total with `totalsRowFormula`. Excel recalculates the cells on open.
+- **Reading** returns the formulas as the file stores them, with the table name and `[#This Row]`. A `Workbook` keeps them and moves the cell references inside them when rows or columns move.
+
+### Table styles of your own
+
+`tableStyle(name, elements)` defines a table style for the writer's `tableStyles` option. A table uses it by name, like a built-in style, and Excel lists it under Custom in the Table Styles gallery.
+
+```ts title="table-style.ts"
+import { ExcelWriter, table, tableStyle } from 'excel-bridge';
+
+const bytes = new ExcelWriter({
+  tableStyles: [
+    tableStyle('Brand', {
+      wholeTable: { border: { top: 'thin', bottom: 'thin', horizontal: { style: 'thin', color: '#D9D9D9' } } },
+      headerRow: { bold: true, color: '#FFFFFF', background: '#1F4E79' },
+      totalRow: { bold: true, border: { top: 'double' } },
+      firstRowStripe: { background: '#DDEBF7' },
+    }),
+  ],
+}).createWorkbookBuffer([
+  {
+    data: [['Region', 'Units'], ['North', 120], ['South', 80], []],
+    tables: [table('A1:B4', { name: 'Units', style: 'Brand', totalsRow: { Units: 'sum' } })],
+  },
+]);
+```
+
+- **Elements** are `wholeTable`, `headerRow`, `totalRow`, `firstColumn`, `lastColumn`, `firstRowStripe`, `secondRowStripe`, `firstColumnStripe`, `secondColumnStripe`, `firstHeaderCell`, `lastHeaderCell`, `firstTotalCell` and `lastTotalCell`, the parts Excel's Modify Table Style dialog lists.
+- **Each element** takes the style fields Excel allows there: `background`, `color`, `bold`, `italic`, `underline`, `strike` and `border`. `border` is a line for the four outer sides, or one line per side, where `horizontal` and `vertical` are the lines between the rows and columns inside the element. Stripes are one row or column wide.
+- **Names** are 1 to 255 characters, unique in the workbook ignoring case, and neither `'none'` nor a built-in name. `showRowStripes`, `showFirstColumn` and the other table options turn the stripe and column elements on and off, as for a built-in style.
+- **Errors:** an unknown element or field, an invalid colour or line style, two styles with one name, or a table whose `style` is neither built in nor in `tableStyles` throws `INVALID_INPUT`.
+- **Reading:** with `tables: readTables()`, `parseExcel(bytes).tableStyles` lists `{ name, elements }` for each table style in the file, with theme colours resolved to RGB. A `Workbook` keeps them, and `getTableStyles`, `setTableStyle` and `removeTableStyle` change them.
 
 > [!NOTE]
 > Give a table its own filter: a table already has filter buttons, so the sheet's `autoFilter` must be somewhere else.

@@ -44,10 +44,11 @@ const readSheetNotes = (
     relationship => relationship.kind === 'vmlDrawing' && relationship.id === legacyId
   );
   const shapes = noteShapes(vml && files[vml.target]);
+  const threaded = relationships.some(relationship => relationship.kind === 'threadedComment');
   return toArray(tree.commentList?.comment).flatMap((comment: XmlTree) => {
-    if (comment?.ref === undefined) return [];
+    const author = authors[Number(comment?.authorId)];
+    if (comment?.ref === undefined || (threaded && author?.startsWith('tc='))) return [];
     const cell = String(comment.ref).toUpperCase();
-    const author = authors[Number(comment.authorId)];
     return [
       {
         cell,

@@ -1,6 +1,6 @@
 ---
 title: Rellena una plantilla
-description: Rellena marcadores, repite una fila de plantilla o cambia celdas de un .xlsx existente y conserva sus imágenes, gráficos, tablas dinámicas, configuración de impresión y estilos.
+description: Rellena marcadores, repite una fila de plantilla, cambia celdas o inserta y elimina filas y columnas de un .xlsx existente y conserva sus imágenes, gráficos, tablas dinámicas, configuración de impresión y estilos.
 group: Guía
 groupOrder: 2
 order: 7.5
@@ -8,9 +8,9 @@ order: 7.5
 
 # Rellena una plantilla
 
-`fillTemplate` y `patchWorkbook` cambian valores de celdas en un `.xlsx` existente, pueden repetir una fila de plantilla con estilo una vez por elemento y copian sin cambios todas las demás partes del archivo. Una plantilla hecha en Excel conserva sus logotipos, gráficos, tablas dinámicas, comentarios, tablas de Excel, nombres definidos, configuración de impresión, temas, macros y estilos.
+`fillTemplate` y `patchWorkbook` cambian valores de celdas en un `.xlsx` existente, pueden repetir una fila de plantilla con estilo una vez por elemento o insertar y eliminar filas y columnas, y copian sin cambios todas las demás partes del archivo. Una plantilla hecha en Excel conserva sus logotipos, gráficos, tablas dinámicas, comentarios, tablas de Excel, nombres definidos, configuración de impresión, temas, macros y estilos.
 
-`Workbook` reconstruye el archivo a partir de lo que modela la biblioteca, así que descarta esas partes. Usa estas dos funciones cuando el archivo viene de un diseñador y debe quedar tal cual.
+`Workbook` conserva la mayoría de esas partes cuando le pasas sus [partes opcionales](../workbook/#partes-opcionales), pero reconstruye las hojas, los estilos y la parte del libro a partir de lo que modela la biblioteca (consulta [Qué conserva un ciclo de ida y vuelta](../workbook/#que-conserva-un-ciclo-de-ida-y-vuelta)). Usa estas dos funciones cuando el archivo viene de un diseñador y debe quedar tal cual.
 
 ```ts title="invoice.ts" run=false
 import fs from 'node:fs';
@@ -140,10 +140,47 @@ const patched = patchWorkbook(fs.readFileSync('sales.xlsx'), [
 console.log(parseExcel(patched).sheets[0].data.map(row => row[0].value));
 ```
 
+## Inserta y elimina filas y columnas
+
+`patchWorkbook` también acepta cambios que insertan o eliminan filas y columnas enteras, como Insertar y Eliminar de Excel:
+
+| Cambio | Efecto |
+| --- | --- |
+| `{ sheet, insertRows, count?, copyStyle? }` | Inserta `count` filas vacías (una por defecto) en la fila `insertRows`, contando desde 1, y mueve esa fila y las de debajo hacia abajo. Con `copyStyle: true` las filas nuevas toman el alto, el estilo de fila y los estilos de celda de la fila de arriba, como "Mismo formato que la de arriba" de Excel, sin valores. |
+| `{ sheet, deleteRows, count? }` | Elimina `count` filas desde la fila `deleteRows` y sube las filas de debajo. |
+| `{ sheet, insertColumns, count? }` | Inserta `count` columnas vacías en la columna `insertColumns`, una letra como `'C'`, y mueve esa columna y las de su derecha. |
+| `{ sheet, deleteColumns, count? }` | Elimina `count` columnas desde la columna `deleteColumns`. |
+
+```ts title="lines.ts"
+import fs from 'node:fs';
+import { parseExcel, patchWorkbook } from 'excel-bridge';
+
+const patched = patchWorkbook(fs.readFileSync('sales.xlsx'), [
+  { sheet: 'Sales', insertRows: 2, count: 2, copyStyle: true },
+  { sheet: 'Sales', cell: 'A2', value: 'nuevo' },
+  { sheet: 'Sales', insertColumns: 'B' },
+  { sheet: 'Sales', deleteRows: 3 },
+]);
+console.log(parseExcel(patched).sheets[0].data.map(row => row.map(cell => cell.value)));
+```
+
+Todo lo que apunta a las celdas movidas las sigue, como en una [fila repetida](#repite-una-fila-de-plantilla): las fórmulas de todas las hojas, los rangos de fórmulas compartidas y matriciales, la dimensión, las celdas combinadas, los formatos condicionales y las validaciones de datos (con sus versiones de Excel 2010 y los minigráficos), los hipervínculos, el autofiltro y su orden, los rangos protegidos, los errores ignorados, los saltos de página, los nombres definidos y el área de impresión, las tablas de Excel con sus fórmulas, las imágenes y los gráficos, las notas, los comentarios en hilo, las series de los gráficos y los orígenes de las cachés de tablas dinámicas. Los cambios de columnas también mueven los anchos de `<cols>` y los filtros por columna del autofiltro.
+
+Los rangos siguen las reglas de Excel:
+
+- **Insertar** dentro de un rango lo agranda, así que `SUM(B2:B9)` pasa a `SUM(B2:B11)` tras insertar dos filas en la fila 5. Un rango que termina justo encima de las filas insertadas, o justo a la izquierda de las columnas insertadas, se queda igual. Un tramo de anchos de columna dentro del que caen las columnas nuevas también crece, así que toman su ancho.
+- **Eliminar** encoge un rango y descarta lo que vivía solo en las líneas eliminadas: sus celdas, celdas combinadas, formatos condicionales, validaciones, hipervínculos, notas y comentarios en hilo, rangos protegidos, saltos de página y minigráficos. Una referencia a una celda eliminada pasa a `#REF!`, en una fórmula, un nombre definido o una serie de gráfico. Un rango combinado que se reduce a una celda se elimina.
+- **Un formato condicional o una validación** que pierde su primera fila o columna mantiene su fórmula apuntando a las mismas celdas relativas.
+- **Las imágenes y los gráficos** se mueven con sus celdas. Uno cuyas filas o columnas se eliminan todas se reduce a tamaño cero en el borde, como en Excel; uno configurado para moverse sin cambiar de tamaño conserva su tamaño; uno con posición absoluta se queda donde está.
+- **Una fórmula compartida** cuya primera celda se elimina pasa a ser una fórmula por celda.
+
+> [!LIMIT]
+> Un cambio que cortaría la fila de encabezado o de totales de una tabla de Excel, la dejaría sin fila de cuerpo, insertaría o eliminaría columnas dentro de ella, o la eliminaría entera lanza `INVALID_INPUT`, como en `Workbook`: quita la tabla de la plantilla antes o edita alrededor. Partir una fórmula matricial o una tabla de datos sobre varias celdas lanza `UNSUPPORTED`, y las celdas que pasarían de la fila 1.048.576 o de la columna XFD lanzan `INVALID_INPUT`. `copyStyle` copia solo la fila de arriba, y las columnas insertadas solo toman el ancho de un tramo dentro del que caen. Las relaciones de los hipervínculos eliminados se quedan, sin uso, en la parte de relaciones de la hoja.
+
 ## Qué cambia en el archivo
 
 - Solo se reescriben las hojas con cambios, y solo cambian los elementos `<c>` y `<row>` editados. Todo lo demás en esas hojas, incluidos los elementos que esta biblioteca no conoce, se queda byte a byte.
-- Cuando se insertan filas, también se reescriben las filas de debajo y los rangos y partes que enumera [Repite una fila de plantilla](#repite-una-fila-de-plantilla). Una hoja que nunca nombra la hoja editada se queda como está.
+- Cuando se insertan o eliminan filas o columnas, también se reescriben las celdas que vienen después y los rangos y partes que enumeran [Repite una fila de plantilla](#repite-una-fila-de-plantilla) e [Inserta y elimina filas y columnas](#inserta-y-elimina-filas-y-columnas). Una hoja que nunca nombra la hoja editada se queda como está.
 - `xl/workbook.xml` recibe `fullCalcOnLoad="1"` en `<calcPr>`, así que Excel recalcula todas las fórmulas al abrir el archivo.
 - `xl/calcChain.xml` se elimina, junto con su entrada en `[Content_Types].xml` y su relación en `xl/_rels/workbook.xml.rels`. Excel lo reconstruye.
 - Todas las demás partes se copian con el mismo contenido. El zip se escribe de nuevo, así que los bytes comprimidos y las marcas de tiempo cambian.

@@ -1,7 +1,14 @@
 import { invalidInput } from '../core/errors';
 import { createExcelBlob, createExcelBuffer } from '../core/zip-manager';
 import { attachmentContentTypes, newPackageCounters, prepareAttachments } from '../core/drawings';
-import type { SheetImage, SheetNote, SheetTable } from '../core/drawings';
+import type {
+  SheetChart,
+  SheetImage,
+  SheetNote,
+  SheetPivotTable,
+  SheetTable,
+  SheetThreadedComment,
+} from '../core/drawings';
 import {
   generatePreparedSheetXml,
   generateStylesXml,
@@ -28,6 +35,7 @@ import type {
   PageSetupPart,
   SheetProtectionPart,
   SheetViewPart,
+  TableStylePart,
   WorkbookProtectionPart,
 } from '../core/parts';
 import {
@@ -82,6 +90,7 @@ export interface ExcelWriterOptions {
   sharedStrings?: boolean;
   definedNames?: DefinedNamesPart;
   protection?: WorkbookProtectionPart;
+  tableStyles?: TableStylePart[];
   transform?: (parts: PackageParts) => void;
 }
 
@@ -93,8 +102,11 @@ export interface ExcelData {
   conditionalFormats?: ConditionalFormat[];
   hyperlinks?: Hyperlink[];
   images?: SheetImage[];
+  charts?: SheetChart[];
   notes?: SheetNote[];
   tables?: SheetTable[];
+  threadedComments?: SheetThreadedComment[];
+  pivotTables?: SheetPivotTable[];
   options?: SheetOptions;
 }
 
@@ -126,11 +138,19 @@ export class ExcelWriter {
 
     const styleManager = new StyleManager(true);
     const sheetLinks = data.map(sheetData => prepareHyperlinks(sheetData.hyperlinks));
-    const counters = newPackageCounters();
-    const attachments = data.map(sheetData => prepareAttachments(counters, sheetData));
-
+    const tableStyleList = this._options.tableStyles;
+    const tableStyles = tableStyleList?.length
+      ? (checkPart<TableStylePart>(tableStyleList[0], 'tableStyle') as TableStylePart).list(
+          tableStyleList,
+          xml => styleManager.addDxf(xml)
+        )
+      : undefined;
     const sheetNames = data.map((sheet, index) => sheet.options?.name || `Sheet${index + 1}`);
     validateSheetNames(sheetNames);
+    const counters = { ...newPackageCounters(data), tableStyles: tableStyles?.names };
+    const workbook = { names: sheetNames, sheets: data, styles: styleManager };
+    const attachments = data.map(sheetData => prepareAttachments(counters, sheetData, workbook));
+
     const sheetStates = data.map(sheet => sheet.options?.state ?? 'visible');
 
     if (!sheetStates.includes('visible')) {
@@ -156,12 +176,20 @@ export class ExcelWriter {
         conditionalFormats: sheetData.conditionalFormats,
         sharedStrings: hasSharedStrings ? shared!.map : undefined,
         attachmentXml: relationships.xml,
+        counters,
       };
 
+      const prepared = attachments[index].reduce(
+        (sheet, attachment) => ({
+          data: attachment.data ?? sheet.data,
+          styles: attachment.styles ?? sheet.styles,
+        }),
+        sheetData
+      );
       const sheetXml = generatePreparedSheetXml(
-        attachments[index].find(attachment => attachment.data)?.data ?? sheetData.data,
+        prepared.data,
         sheetData.validations || [],
-        sheetData.styles || {},
+        prepared.styles || {},
         styleManager,
         sheetOptions,
         sheetLinks[index]
@@ -210,7 +238,7 @@ export class ExcelWriter {
       checkPart<WorkbookProtectionPart>(this._options.protection, 'workbookProtection')?.xml
     );
 
-    files['xl/styles.xml'] = generateStylesXml(styleManager);
+    files['xl/styles.xml'] = generateStylesXml(styleManager, tableStyles?.xml);
 
     worksheetEntries.forEach(entry => {
       files[entry.path] = entry.xml;
@@ -229,6 +257,8 @@ export class ExcelWriter {
       this._options.subject
     );
     files['docProps/app.xml'] = generateAppPropsXml();
+
+    for (const attachment of attachments.flat()) attachment.finish?.(files);
 
     return this.transform(files);
   }

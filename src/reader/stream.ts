@@ -1,9 +1,15 @@
 import { isDateNumFmtId } from '../core/date-utils';
 import { ExcelBridgeError, invalidInput, limitExceeded } from '../core/errors';
 import { relationshipIdOf, resolvePartPath } from '../core/package-paths';
+import { isRowHeight } from '../core/row-height';
+import { MAX_OUTLINE_LEVEL } from '../core/sheet-setup';
+import type { ParsedBorder } from '../core/borders';
+import type { CellStyle } from '../core/types';
 import { padRow, parseCell, rowIndexOf, sharedStringOf, toArray } from './cells';
 import type { DateContext, SharedFormulaMaster, SharedString } from './cells';
 import { scanElements } from './element-scanner';
+import { isFlag } from './sheet-parts';
+import type { ReadStreamStylesPart } from './stream-styles';
 import { parseXml } from './xml';
 import type { XmlTree } from './xml';
 import {
@@ -17,18 +23,32 @@ import {
 import type { ByteSource, ZipEntry } from './zip-source';
 import { chunkQueue, localEntries } from './zip-stream';
 import type { LocalEntry } from './zip-stream';
-import type { ParsedRow } from './index';
+import type { ParsedCell } from './index';
 
 export interface StreamSheetRowsOptions {
   sheet?: string | number;
   maxPartBytes?: number;
   maxTotalBytes?: number;
+  styles?: ReadStreamStylesPart;
+  rowLayout?: boolean;
 }
 
-export interface StreamedRow {
+export type StyledCell = ParsedCell & { style?: CellStyle<ParsedBorder> };
+
+export interface StreamedRow<Cell extends ParsedCell = ParsedCell> {
   index: number;
-  cells: ParsedRow;
+  cells: Cell[];
+  height?: number;
+  hidden?: boolean;
+  outlineLevel?: number;
 }
+
+type StreamInput =
+  | Uint8Array
+  | ArrayBuffer
+  | Blob
+  | ReadableStream<Uint8Array>
+  | AsyncIterable<Uint8Array>;
 
 type OneWayInput = ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>;
 
@@ -41,6 +61,8 @@ interface SheetContext {
   path: string;
   sharedStrings: SharedString[];
   dates: DateContext;
+  styleOf?: (styleIndex: number) => CellStyle<ParsedBorder> | undefined;
+  rowLayout?: boolean;
 }
 
 interface HeldPart {
@@ -55,6 +77,7 @@ const WORKBOOK_PATH = 'xl/workbook.xml';
 const RELATIONSHIPS_PATH = 'xl/_rels/workbook.xml.rels';
 const STYLES_PATH = 'xl/styles.xml';
 const SHARED_STRINGS_PATH = 'xl/sharedStrings.xml';
+const THEME_PATH = 'xl/theme/theme1.xml';
 
 const callerErrors = new WeakSet<object>();
 
@@ -77,11 +100,35 @@ const resolveLimits = (options?: StreamSheetRowsOptions): StreamLimits => {
   return limits;
 };
 
-const checkSheetOption = (sheet: unknown): void => {
-  if (sheet === undefined || typeof sheet === 'string') return;
-  if (!(typeof sheet === 'number' && Number.isInteger(sheet) && sheet >= 0)) {
+const checkOptions = (options?: StreamSheetRowsOptions): ReadStreamStylesPart | undefined => {
+  const sheet = options?.sheet;
+  if (
+    !(sheet === undefined || typeof sheet === 'string') &&
+    !(typeof sheet === 'number' && Number.isInteger(sheet) && sheet >= 0)
+  ) {
     throw invalidInput('sheet must be a sheet name or an index of 0 or more');
   }
+  const rowLayout = options?.rowLayout;
+  if (rowLayout !== undefined && typeof rowLayout !== 'boolean') {
+    throw invalidInput('rowLayout must be true or false');
+  }
+  const styles = options?.styles;
+  if (styles !== undefined && styles?.kind !== 'readStreamStyles') {
+    throw invalidInput('Create styles with readStreamStyles() from excel-bridge');
+  }
+  return styles;
+};
+
+const rowLayoutOf = (row: XmlTree | undefined): Omit<StreamedRow, 'index' | 'cells'> => {
+  const height = Number(row?.ht);
+  const outlineLevel = Number(row?.outlineLevel);
+  return {
+    ...(isFlag(row?.customHeight) && isRowHeight(height) ? { height } : {}),
+    ...(isFlag(row?.hidden) ? { hidden: true } : {}),
+    ...(Number.isInteger(outlineLevel) && outlineLevel > 0 && outlineLevel <= MAX_OUTLINE_LEVEL
+      ? { outlineLevel }
+      : {}),
+  };
 };
 
 const failureCode = (error: unknown) =>
@@ -180,7 +227,7 @@ async function* rowsOf(
   inflated: AsyncIterable<Uint8Array>,
   context: SheetContext,
   maxPartBytes: number
-): AsyncGenerator<StreamedRow> {
+): AsyncGenerator<StreamedRow<StyledCell>> {
   const sharedFormulas = new Map<string, SharedFormulaMaster>();
   let previousRow = -1;
 
@@ -194,10 +241,10 @@ async function* rowsOf(
     const index = rowIndexOf(row, previousRow);
     previousRow = index;
 
-    const cells: ParsedRow = [];
+    const cells: StyledCell[] = [];
     let previousColumn = -1;
     for (const cell of toArray(row?.c)) {
-      const parsed = parseCell(
+      const parsed: StyledCell = parseCell(
         cell,
         index,
         previousColumn,
@@ -205,12 +252,15 @@ async function* rowsOf(
         context.dates,
         sharedFormulas
       );
+      const style = cell?.s === undefined ? undefined : context.styleOf?.(Number(cell.s));
+      if (style) parsed.style = style;
       previousColumn = parsed.columnIndex;
       cells[previousColumn] = parsed;
     }
-    if (cells.length === 0) continue;
+    const layout = context.rowLayout ? rowLayoutOf(row) : {};
+    if (cells.length === 0 && Object.keys(layout).length === 0) continue;
     padRow(cells, index);
-    yield { index, cells };
+    yield { index, cells, ...layout };
   }
 }
 
@@ -226,9 +276,9 @@ const readEntryPart = async (
 export async function* streamRowsFromSource(
   source: ByteSource,
   options?: StreamSheetRowsOptions
-): AsyncGenerator<StreamedRow, void, undefined> {
+): AsyncGenerator<StreamedRow<StyledCell>, void, undefined> {
   const { maxPartBytes } = resolveLimits(options);
-  checkSheetOption(options?.sheet);
+  const stylePart = checkOptions(options);
 
   try {
     const entries = await readZipDirectory(source);
@@ -249,10 +299,20 @@ export async function* streamRowsFromSource(
     const sharedStrings = stringsEntry
       ? await readSharedStrings(stringsEntry.name, inflateEntry(source, stringsEntry), maxPartBytes)
       : [];
+    const themeEntry = stylePart ? entries.get(THEME_PATH) : undefined;
+    const themeXml = themeEntry
+      ? await readText(themeEntry.name, inflateEntry(source, themeEntry), maxPartBytes)
+      : undefined;
 
     yield* rowsOf(
       inflateEntry(source, entry),
-      { path, sharedStrings, dates: { dateStyles: dateStylesOf(styles), date1904 } },
+      {
+        path,
+        sharedStrings,
+        dates: { dateStyles: dateStylesOf(styles), date1904 },
+        styleOf: stylePart?.prepare(styles, themeXml),
+        rowLayout: options?.rowLayout,
+      },
       maxPartBytes
     );
   } catch (error) {
@@ -270,12 +330,14 @@ const looksLikeSheet = (name: string): boolean =>
 export async function* streamRowsFromChunks(
   chunks: AsyncIterator<Uint8Array>,
   options?: StreamSheetRowsOptions
-): AsyncGenerator<StreamedRow, void, undefined> {
+): AsyncGenerator<StreamedRow<StyledCell>, void, undefined> {
   const { maxPartBytes, maxTotalBytes } = resolveLimits(options);
-  checkSheetOption(options?.sheet);
+  const stylePart = checkOptions(options);
 
   let workbook: XmlTree | undefined;
   let relationships: XmlTree | undefined;
+  let styles: XmlTree | undefined;
+  let themeXml: string | undefined;
   let dateStyles: Set<number> | undefined;
   let sharedStrings: SharedString[] | undefined;
   let target: { path: string; date1904: boolean } | undefined;
@@ -299,7 +361,8 @@ export async function* streamRowsFromChunks(
 
   const ready = (): boolean =>
     (sharedStrings !== undefined || !awaits(SHARED_STRINGS_PATH)) &&
-    (dateStyles !== undefined || !awaits(STYLES_PATH));
+    (dateStyles !== undefined || !awaits(STYLES_PATH)) &&
+    (!stylePart || themeXml !== undefined || !awaits(THEME_PATH));
 
   const isCandidate = (name: string): boolean => {
     if (target) return name === target.path;
@@ -340,9 +403,14 @@ export async function* streamRowsFromChunks(
     path,
     sharedStrings: sharedStrings ?? [],
     dates: { dateStyles: dateStyles ?? new Set(), date1904 },
+    styleOf: stylePart?.prepare(styles, themeXml),
+    rowLayout: options?.rowLayout,
   });
 
-  async function* heldRows(path: string, date1904: boolean): AsyncGenerator<StreamedRow> {
+  async function* heldRows(
+    path: string,
+    date1904: boolean
+  ): AsyncGenerator<StreamedRow<StyledCell>> {
     const part = held.get(path) as HeldPart;
     held.clear();
     async function* replay(): AsyncGenerator<Uint8Array> {
@@ -364,7 +432,15 @@ export async function* streamRowsFromChunks(
       } else if (name === RELATIONSHIPS_PATH) {
         relationships = await readWhole(entry);
       } else if (name === STYLES_PATH) {
-        dateStyles = dateStylesOf(await readWhole(entry));
+        const tree = await readWhole(entry);
+        dateStyles = dateStylesOf(tree);
+        if (stylePart) styles = tree;
+      } else if (name === THEME_PATH && stylePart) {
+        themeXml = await readText(
+          name,
+          inflateChunks(name, entry.method, entryChunks(entry)),
+          maxPartBytes
+        );
       } else if (name === SHARED_STRINGS_PATH) {
         sharedStrings = await readSharedStrings(
           name,
@@ -436,10 +512,18 @@ const readerIterator = (
   },
 });
 
-export async function* streamSheetRows(
-  input: Uint8Array | ArrayBuffer | Blob | ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>,
+export function streamSheetRows(
+  input: StreamInput,
+  options: StreamSheetRowsOptions & { styles: ReadStreamStylesPart }
+): AsyncGenerator<StreamedRow<StyledCell>, void, undefined>;
+export function streamSheetRows(
+  input: StreamInput,
   options?: StreamSheetRowsOptions
-): AsyncGenerator<StreamedRow, void, undefined> {
+): AsyncGenerator<StreamedRow, void, undefined>;
+export async function* streamSheetRows(
+  input: StreamInput,
+  options?: StreamSheetRowsOptions
+): AsyncGenerator<StreamedRow<StyledCell>, void, undefined> {
   if (isOneWay(input)) {
     const chunks = bytesOf(input);
     try {

@@ -40,7 +40,7 @@ const bytes = new ExcelWriter({
 
 ## Agrega notas
 
-`note(cell, text, options?)` pone una nota en una celda para la lista `notes` de una hoja. Excel la muestra cuando el puntero pasa sobre la celda, o siempre con `visible: true`. Son las notas clásicas, que se llamaban comentarios antes de Excel 365; los comentarios encadenados de Excel 365 son otra parte que no se escribe ni se lee.
+`note(cell, text, options?)` pone una nota en una celda para la lista `notes` de una hoja. Excel la muestra cuando el puntero pasa sobre la celda, o siempre con `visible: true`. Son las notas clásicas, que se llamaban comentarios antes de Excel 365; para los comentarios encadenados de Excel 365, con respuestas, consulta [Agrega comentarios encadenados](../pivots-comments/#agrega-comentarios-encadenados).
 
 | Opción | Valor | Efecto |
 | --- | --- | --- |
@@ -60,21 +60,86 @@ const bytes = new ExcelWriter({
 | Opción | Valor | Efecto |
 | --- | --- | --- |
 | `name` | `string` | Obligatorio. Único en el libro. Letras, dígitos, `_` y `.`, empieza con una letra o `_`, y no puede parecer una referencia de celda como `A1`. |
-| `style` | `TableStyleLight1`–`21`, `TableStyleMedium1`–`28`, `TableStyleDark1`–`11` | Predeterminado: `TableStyleMedium2`. |
+| `style` | `TableStyleLight1`–`21`, `TableStyleMedium1`–`28`, `TableStyleDark1`–`11`, `'none'` o el nombre de un [estilo propio](#estilos-de-tabla-propios) | Predeterminado: `TableStyleMedium2`. `'none'` deja la tabla sin estilo. |
 | `showRowStripes` | `boolean` | Predeterminado: `true`. |
 | `showColumnStripes`, `showFirstColumn`, `showLastColumn` | `boolean` | Predeterminado: `false`. |
-| `totalsRow` | `{ [columna]: función \| { label } }` | Convierte la última fila del rango en una fila de totales. |
+| `totalsRow` | `{ [columna]: función \| { label } \| { formula } }` | Convierte la última fila del rango en una fila de totales. |
+| `calculatedColumns` | `{ [columna]: fórmula }` | Convierte una columna en calculada: cada celda del cuerpo recibe la fórmula. Ver [Fórmulas de totales y columnas calculadas](#formulas-de-totales-y-columnas-calculadas). |
 
 Las funciones de totales son `sum`, `average`, `count`, `countNums`, `max`, `min`, `stdDev` y `var`. Cuando la celda de la fila de totales está vacía, el escritor la rellena con la fórmula `SUBTOTAL` correspondiente, como `SUBTOTAL(109,Sales[Revenue])`, o con la etiqueta. Un valor que pongas tú se conserva.
+
+Un rango puede omitir su fila final, como en `table('A1:D', { name: 'Sales' })`. Entonces termina en la última fila de `data`, y con `totalsRow` la fila de totales se agrega debajo de esa fila. El [escritor de streaming](../streaming/#notas-tablas-y-reglas-en-un-stream) fija ese rango cuando ya se enviaron las filas. `Workbook.addTable` necesita un rango con fila final.
 
 El escritor lanza un error, en lugar de dejar que Excel repare el archivo, cuando:
 
 - una celda del encabezado está vacía, no es texto o repite otro encabezado (sin distinguir mayúsculas),
 - el rango tiene menos de dos filas, o de tres con fila de totales,
 - la tabla se superpone con otra tabla, con el `autoFilter` de la hoja o con celdas combinadas,
-- dos tablas del libro comparten nombre, o `totalsRow` nombra una columna que el encabezado no tiene.
+- dos tablas del libro comparten nombre, o `totalsRow` o `calculatedColumns` nombran una columna que el encabezado no tiene,
+- `style` nombra un estilo que no es integrado ni está en `tableStyles` del escritor.
 
-Con `tables: readTables()`, `sheet.tables` devuelve cada tabla como `{ range, name, style?, showRowStripes?, ..., totalsRow? }`, sin los valores predeterminados. Una tabla sin fila de encabezado, o con un estilo personalizado, se lee sin lo que el escritor no puede volver a escribir.
+Con `tables: readTables()`, `sheet.tables` devuelve cada tabla como `{ range, name, style?, showRowStripes?, ..., totalsRow?, calculatedColumns? }`, sin los valores predeterminados. Una tabla sin estilo se lee como `style: 'none'`, y un estilo propio por su nombre. Una tabla sin fila de encabezado se omite.
+
+### Fórmulas de totales y columnas calculadas
+
+Una celda de la fila de totales acepta una fórmula propia con `{ formula }`, y `calculatedColumns` le da a una columna una sola fórmula para todas las filas, como Excel rellena una columna cuando escribes una fórmula en una tabla.
+
+```ts title="table-formulas.ts"
+import { ExcelWriter, table } from 'excel-bridge';
+
+const bytes = new ExcelWriter().createWorkbookBuffer([
+  {
+    data: [
+      ['Item', 'Price', 'Qty', 'Total'],
+      ['Pen', 2, 30],
+      ['Ink', 4, 12],
+      [],
+    ],
+    tables: [
+      table('A1:D4', {
+        name: 'Orders',
+        calculatedColumns: { Total: '[@Price]*[@Qty]' },
+        totalsRow: { Item: { label: 'Total' }, Total: { formula: 'SUBTOTAL(109,[Total])*1.2' } },
+      }),
+    ],
+  },
+]);
+```
+
+- **Las referencias estructuradas** sin nombre de tabla, como `[Total]` o `[@Price]`, se escriben con el nombre de la tabla, `Orders[Total]`, y `@` se escribe como `[#This Row]`, la forma que Excel guarda en el archivo: `[@Price]` pasa a ser `Orders[[#This Row],[Price]]`. Una referencia que ya nombra una tabla, y el texto entre comillas, se conservan.
+- **Celdas:** el escritor pone la fórmula en cada celda vacía del cuerpo de la columna y en la celda de totales vacía. Un valor que pongas tú se conserva, como Excel conserva una excepción en una columna calculada.
+- **El archivo** guarda la fórmula dos veces, como la escribe Excel: en las celdas y en la parte de la tabla, como `calculatedColumnFormula` y como un total `custom` con `totalsRowFormula`. Excel recalcula las celdas al abrir.
+- **La lectura** devuelve las fórmulas como las guarda el archivo, con el nombre de la tabla y `[#This Row]`. Un `Workbook` las conserva y mueve las referencias de celda que contienen cuando se mueven filas o columnas.
+
+### Estilos de tabla propios
+
+`tableStyle(name, elements)` define un estilo de tabla para la opción `tableStyles` del escritor. Una tabla lo usa por su nombre, como un estilo integrado, y Excel lo muestra en Personalizado en la galería de estilos de tabla.
+
+```ts title="table-style.ts"
+import { ExcelWriter, table, tableStyle } from 'excel-bridge';
+
+const bytes = new ExcelWriter({
+  tableStyles: [
+    tableStyle('Marca', {
+      wholeTable: { border: { top: 'thin', bottom: 'thin', horizontal: { style: 'thin', color: '#D9D9D9' } } },
+      headerRow: { bold: true, color: '#FFFFFF', background: '#1F4E79' },
+      totalRow: { bold: true, border: { top: 'double' } },
+      firstRowStripe: { background: '#DDEBF7' },
+    }),
+  ],
+}).createWorkbookBuffer([
+  {
+    data: [['Región', 'Unidades'], ['Norte', 120], ['Sur', 80], []],
+    tables: [table('A1:B4', { name: 'Unidades', style: 'Marca', totalsRow: { Unidades: 'sum' } })],
+  },
+]);
+```
+
+- **Los elementos** son `wholeTable`, `headerRow`, `totalRow`, `firstColumn`, `lastColumn`, `firstRowStripe`, `secondRowStripe`, `firstColumnStripe`, `secondColumnStripe`, `firstHeaderCell`, `lastHeaderCell`, `firstTotalCell` y `lastTotalCell`, las partes que muestra el cuadro Modificar estilo de tabla de Excel.
+- **Cada elemento** acepta los campos de estilo que Excel permite ahí: `background`, `color`, `bold`, `italic`, `underline`, `strike` y `border`. `border` es una línea para los cuatro lados exteriores, o una línea por lado, donde `horizontal` y `vertical` son las líneas entre las filas y columnas dentro del elemento. Las bandas tienen una fila o columna de ancho.
+- **Los nombres** tienen de 1 a 255 caracteres, son únicos en el libro sin distinguir mayúsculas, y no son `'none'` ni un nombre integrado. `showRowStripes`, `showFirstColumn` y las demás opciones de la tabla activan y desactivan las bandas y columnas, igual que con un estilo integrado.
+- **Errores:** un elemento o campo desconocido, un color o estilo de línea no válido, dos estilos con el mismo nombre, o una tabla cuyo `style` no es integrado ni está en `tableStyles` lanzan `INVALID_INPUT`.
+- **Lectura:** con `tables: readTables()`, `parseExcel(bytes).tableStyles` lista `{ name, elements }` para cada estilo de tabla del archivo, con los colores del tema convertidos a RGB. Un `Workbook` los conserva, y `getTableStyles`, `setTableStyle` y `removeTableStyle` los cambian.
 
 > [!NOTE]
 > Una tabla ya tiene sus botones de filtro, así que el `autoFilter` de la hoja tiene que estar en otro lugar.

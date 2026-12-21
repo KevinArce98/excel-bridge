@@ -13,7 +13,7 @@ order: 1
 > **Estás leyendo la documentación del release candidate de 3.0.** Instala la versión previa con `npm install excel-bridge@next`. Un `npm install excel-bridge` normal sigue instalando la 2.2 estable. 3.0 deja de admitir Node.js 20 y cambia un código de error: consulta [Actualización](../upgrading/).
 <!-- /channel:prerelease -->
 
-Escribe una hoja de cálculo con estilos y léela de vuelta, en el navegador o en Node.js, con un solo paquete pequeño. Importa una clase y tu empaquetador incluye solo esa parte: el escritor suma 16.2 KB min+gzip.
+Escribe una hoja de cálculo con estilos y léela de vuelta, en el navegador o en Node.js, con un solo paquete pequeño. Importa una clase y tu empaquetador incluye solo esa parte: el escritor suma 16.7 KB min+gzip.
 
 ## Instalación
 
@@ -94,7 +94,7 @@ fs.writeFileSync('people.xlsx', workbook.toBuffer());
 ```
 
 > [!LIMIT]
-> `Workbook` reconstruye el archivo a partir de lo que modela, así que los gráficos y las tablas dinámicas de un archivo cargado se descartan. Conserva las imágenes ancladas a celdas, las notas y las tablas de Excel. Consulta [Edita un libro](../guide/workbook/).
+> `Workbook` reconstruye las hojas a partir de lo que modela: las imágenes ancladas a celdas, las notas y las tablas de Excel. Los gráficos, los comentarios encadenados, las tablas dinámicas y las partes que no modela, como las formas, el tema y las macros, se conservan cuando pasas sus [partes opcionales](../guide/workbook/#partes-opcionales). Consulta [Edita un libro](../guide/workbook/).
 
 ## Siguientes pasos
 

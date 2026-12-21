@@ -15,16 +15,26 @@ const RUNTIME_EXPORTS = [
   'ExcelReader',
   'ExcelWriter',
   'NUMBER_FORMATS',
+  'ODS_CONTENT_TYPE',
   'Workbook',
   'XLSX_CONTENT_TYPE',
+  'XLS_CONTENT_TYPE',
   'agGridToSheet',
   'calculateColumnWidths',
+  'chart',
   'coordinateToIndex',
   'createExcelFile',
   'createExcelFileBuffer',
   'createExcelWorkbookStream',
+  'createOds',
+  'createOdsBuffer',
+  'createXls',
+  'createXlsBuffer',
+  'createXlsb',
+  'createXlsbBuffer',
   'csvToRows',
   'currencyFormat',
+  'dataBar',
   'dataValidation',
   'dateToExcelSerial',
   'definedNames',
@@ -34,6 +44,7 @@ const RUNTIME_EXPORTS = [
   'fillTemplate',
   'formatCellValue',
   'hyperlink',
+  'iconSet',
   'image',
   'indexToCoordinate',
   'isDate',
@@ -45,15 +56,26 @@ const RUNTIME_EXPORTS = [
   'objectsToStreamingSheet',
   'pageSetup',
   'parseExcel',
+  'parseOds',
+  'parseOdsFromFile',
   'parseXls',
   'parseXlsFromFile',
+  'parseXlsb',
+  'parseXlsbFromFile',
   'patchWorkbook',
+  'pivotTable',
+  'readCharts',
+  'readFormatExtensions',
   'readImages',
   'readNotes',
+  'readPivotTables',
   'readProtection',
   'readSheetWithSchema',
+  'readStreamStyles',
   'readTables',
+  'readThreadedComments',
   'sheetProtection',
+  'sheetRules',
   'sheetToCsv',
   'sheetToHtml',
   'sheetToObjects',
@@ -61,10 +83,17 @@ const RUNTIME_EXPORTS = [
   'streamSheetRows',
   'streamToBuffer',
   'table',
+  'tableStyle',
   'tableToSheet',
   'tanStackTableToSheet',
+  'threadedComment',
   'toReadableStream',
+  'workbookCharts',
+  'workbookFormatExtensions',
+  'workbookPivotTables',
   'workbookProtection',
+  'workbookThreadedComments',
+  'workbookUnknownParts',
   'xlsxResponse',
 ];
 
@@ -111,6 +140,17 @@ describe('public runtime surface', () => {
     ['createSimple', 'createSimpleBuffer'].forEach(name =>
       expect(library.ExcelWriter).not.toHaveProperty(name)
     );
+  });
+});
+
+describe('excel-bridge/worker runtime surface', () => {
+  it('exports the worker functions only', async () => {
+    const worker = await import('../src/worker');
+    expect(Object.keys(worker).sort()).toEqual([
+      'createWorkbookInWorker',
+      'parseExcelInWorker',
+      'terminateExcelWorker',
+    ]);
   });
 });
 

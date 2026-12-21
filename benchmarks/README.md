@@ -131,19 +131,19 @@ The excel-bridge rows were measured 2026-12-21 and the other rows 2026-10-07, wi
 
 | Package | Import | Min | Min+gzip |
 | --- | --- | ---: | ---: |
-| excel-bridge@2.0.0 (dist) | `{ createExcelWorkbookStream }` | 37.8 KB | 15.4 KB |
-| excel-bridge@2.0.0 (dist) | `{ ExcelWriter }` | 40.0 KB | 16.2 KB |
-| excel-bridge@2.0.0 (dist) | `{ ExcelReader }` | 33.6 KB | 14.2 KB |
-| excel-bridge@2.0.0 (dist) | `{ streamSheetRows }` | 26.4 KB | 10.9 KB |
-| excel-bridge@2.0.0 (dist) | `{ Workbook }` | 110.2 KB | 41.4 KB |
-| excel-bridge@2.0.0 (dist) | `{ fillTemplate }` | 46.1 KB | 19.6 KB |
-| excel-bridge@2.0.0 (dist) | `{ patchWorkbook }` | 44.4 KB | 18.9 KB |
-| excel-bridge@2.0.0 (dist) | `{ ExcelBridge }` | 110.5 KB | 41.5 KB |
+| excel-bridge@2.0.0 (dist) | `{ createExcelWorkbookStream }` | 38.8 KB | 15.8 KB |
+| excel-bridge@2.0.0 (dist) | `{ ExcelWriter }` | 41.2 KB | 16.7 KB |
+| excel-bridge@2.0.0 (dist) | `{ ExcelReader }` | 34.2 KB | 14.4 KB |
+| excel-bridge@2.0.0 (dist) | `{ streamSheetRows }` | 27.4 KB | 11.3 KB |
+| excel-bridge@2.0.0 (dist) | `{ Workbook }` | 126.1 KB | 46.9 KB |
+| excel-bridge@2.0.0 (dist) | `{ fillTemplate }` | 52.9 KB | 22.0 KB |
+| excel-bridge@2.0.0 (dist) | `{ patchWorkbook }` | 51.5 KB | 21.5 KB |
+| excel-bridge@2.0.0 (dist) | `{ ExcelBridge }` | 126.4 KB | 47.0 KB |
 | excel-bridge@2.0.0 (dist) | `{ readSheetWithSchema }` | 5.4 KB | 2.6 KB |
-| excel-bridge@2.0.0 (dist) | `{ tableToSheet }` | 1.5 KB | 1.0 KB |
-| excel-bridge@2.0.0 (dist) | `{ sheetToCsv }` | 1.4 KB | 0.9 KB |
-| excel-bridge@2.0.0 (dist) | `{ csvToRows }` | 1.4 KB | 0.9 KB |
-| excel-bridge@2.0.0 (dist) | `* (everything)` | 193.8 KB | 74.2 KB |
+| excel-bridge@2.0.0 (dist) | `{ tableToSheet }` | 1.6 KB | 1.0 KB |
+| excel-bridge@2.0.0 (dist) | `{ sheetToCsv }` | 1.5 KB | 0.9 KB |
+| excel-bridge@2.0.0 (dist) | `{ csvToRows }` | 1.5 KB | 0.9 KB |
+| excel-bridge@2.0.0 (dist) | `* (everything)` | 406.5 KB | 152.6 KB |
 | hucre@1.2.0 | `{ writeXlsx }` | 136.2 KB | 41.6 KB |
 | hucre@1.2.0 | `{ readXlsx }` | 136.6 KB | 41.1 KB |
 | hucre/xlsx@1.2.0 | `{ XlsxStreamWriter }` | 36.8 KB | 12.1 KB |

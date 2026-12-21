@@ -20,6 +20,8 @@ const typesEntry = join(root, 'dist', 'index.d.mts');
 const runtimeEntry = pathToFileURL(join(root, 'dist', 'index.mjs')).href;
 const sheetjsTypesEntry = join(root, 'dist', 'sheetjs', 'index.d.mts');
 const sheetjsRuntimeEntry = pathToFileURL(join(root, 'dist', 'sheetjs', 'index.mjs')).href;
+const workerTypesEntry = join(root, 'dist', 'worker', 'index.d.mts');
+const workerRuntimeEntry = pathToFileURL(join(root, 'dist', 'worker', 'index.mjs')).href;
 
 if (!existsSync(typesEntry)) {
   console.error('dist/ not found. Build first:\n  pnpm run build');
@@ -89,7 +91,11 @@ try {
         lib: ['ES2022', 'DOM', 'DOM.Iterable'],
         types: [],
         baseUrl: '.',
-        paths: { 'excel-bridge': [typesEntry], 'excel-bridge/sheetjs': [sheetjsTypesEntry] },
+        paths: {
+          'excel-bridge': [typesEntry],
+          'excel-bridge/sheetjs': [sheetjsTypesEntry],
+          'excel-bridge/worker': [workerTypesEntry],
+        },
       },
       files: [...files, 'shim.d.ts'],
     })
@@ -134,6 +140,7 @@ try {
       : '';
     const source = (prelude + block.code)
       .replaceAll("'excel-bridge/sheetjs'", `'${sheetjsRuntimeEntry}'`)
+      .replaceAll("'excel-bridge/worker'", `'${workerRuntimeEntry}'`)
       .replaceAll("'excel-bridge'", `'${runtimeEntry}'`)
       .replace(/(?<=const rowCount = )[\d_]+/, '2_000')
       .replace('1_000_000', '2_000');

@@ -21,13 +21,14 @@ import {
 } from '../core/xml-templates';
 import { calculateColumnWidths, generateColsXml } from '../core/column-width';
 import { attachmentContentTypes, newPackageCounters, prepareAttachments } from '../core/drawings';
-import type { SheetImage } from '../core/drawings';
+import type { SheetImage, SheetNote, SheetTable } from '../core/drawings';
 import { generateSheetFormatPrXml } from '../core/sheet-setup';
 import { checkPart, printDefinedNames, sheetPrXml } from '../core/parts';
 import type {
   DefinedNamesPart,
   PageSetupPart,
   SheetProtectionPart,
+  SheetRulesPart,
   SheetViewPart,
   WorkbookProtectionPart,
 } from '../core/parts';
@@ -48,6 +49,9 @@ export interface StreamingSheetInput extends SheetLayout {
   autoFilter?: AutoFilter;
   hyperlinks?: Hyperlink[];
   images?: SheetImage[];
+  notes?: SheetNote[];
+  tables?: SheetTable[];
+  rules?: SheetRulesPart;
   view?: SheetViewPart;
   pageSetup?: PageSetupPart;
   protection?: SheetProtectionPart;
@@ -102,6 +106,14 @@ const autoWidthRowCount = (sheet: StreamingSheetInput): number => {
 const hasFrozenSplit = (freezePane?: { row?: number; col?: number }): boolean =>
   !!freezePane && ((freezePane.row ?? 0) > 0 || (freezePane.col ?? 0) > 0);
 
+const overlay = (base: CellValue[] = [], cells: CellValue[]): CellValue[] => {
+  const row = [...base];
+  cells.forEach((cell, col) => {
+    if (cell !== undefined) row[col] = cell;
+  });
+  return row;
+};
+
 const validateStyles = (sheets: StreamingSheetInput[]): void => {
   const probe = new StyleManager();
   sheets.forEach(sheet =>
@@ -133,6 +145,9 @@ export async function* createExcelWorkbookStream(
       []),
   ];
   const styleManager = new StyleManager();
+  const rules = sheets.map(
+    sheet => checkPart<SheetRulesPart>(sheet.rules, 'sheetRules')?.xml(styleManager) ?? ''
+  );
   const pending: Uint8Array[] = [];
 
   const zip = new Zip((err, chunk) => {
@@ -153,21 +168,35 @@ export async function* createExcelWorkbookStream(
   };
 
   const counters = newPackageCounters();
-  const attachments = sheets.map(sheet => prepareAttachments(counters, { images: sheet.images }));
+  const attachments = sheets.map(sheet =>
+    prepareAttachments(
+      counters,
+      {
+        images: sheet.images,
+        notes: sheet.notes,
+        tables: sheet.tables,
+        mergeCells: sheet.mergeCells,
+        options: { autoFilter: sheet.autoFilter },
+      },
+      undefined,
+      true
+    )
+  );
   addStaticEntry(
     '[Content_Types].xml',
     generateContentTypesXml(sheets.length, false, attachmentContentTypes(attachments))
   );
-  for (const attachment of attachments.flat()) {
-    for (const [path, content] of attachment.parts) {
-      if (typeof content === 'string') {
-        addStaticEntry(path, content);
-      } else {
-        const media = new ZipPassThrough(path);
-        zip.add(media);
-        media.push(content, true);
-      }
+  const addPart = (path: string, content: string | Uint8Array): void => {
+    if (typeof content === 'string') {
+      addStaticEntry(path, content);
+    } else {
+      const media = new ZipPassThrough(path);
+      zip.add(media);
+      media.push(content, true);
     }
+  };
+  for (const attachment of attachments.flat()) {
+    for (const [path, content] of attachment.parts) addPart(path, content);
   }
   addStaticEntry('_rels/.rels', generateRootRelsXml());
   addStaticEntry('xl/_rels/workbook.xml.rels', generateWorkbookRelsXml(sheets.length, false));
@@ -191,6 +220,7 @@ export async function* createExcelWorkbookStream(
     const entry = new ZipDeflate(`xl/worksheets/sheet${sheetIndex + 1}.xml`, { level: 6 });
     zip.add(entry);
 
+    const rowHooks = attachments[sheetIndex].flatMap(attachment => attachment.row ?? []);
     const iterator = rowIterator(sheet.rows);
     const sample = sheet.autoWidth ? await takeRows(iterator, autoWidthRowCount(sheet)) : [];
     const columnWidths =
@@ -217,7 +247,7 @@ export async function* createExcelWorkbookStream(
     let rowIndex = 0;
     for await (const row of sampleThenRest(sample, iterator)) {
       batch += generateRowXml(
-        row,
+        rowHooks.reduce((cells, hook) => hook(cells, rowIndex), row),
         rowIndex,
         styles,
         styleManager,
@@ -232,14 +262,21 @@ export async function* createExcelWorkbookStream(
       }
     }
 
-    for (const layoutRow of layout.rows.filter(index => index >= rowIndex)) {
+    const finished = attachments[sheetIndex].map(attachment => attachment.finishStream?.(rowIndex));
+    const trailingRows = new Map<number, CellValue[]>(
+      layout.rows.filter(index => index >= rowIndex).map(index => [index, []])
+    );
+    for (const [index, cells] of finished.flatMap(done => done?.rows ?? [])) {
+      trailingRows.set(index, overlay(trailingRows.get(index), cells));
+    }
+    for (const index of [...trailingRows.keys()].sort((a, b) => a - b)) {
       batch += generateRowXml(
-        [],
-        layoutRow,
+        trailingRows.get(index) as CellValue[],
+        index,
         styles,
         styleManager,
         undefined,
-        layout.rowAttributes(layoutRow)
+        layout.rowAttributes(index)
       );
     }
     if (batch) {
@@ -250,7 +287,7 @@ export async function* createExcelWorkbookStream(
     const worksheetEnd = generateWorksheetEnd(
       protections[sheetIndex] + generateAutoFilterXml(sheet.autoFilter),
       generateMergeCellsXml(sheet.mergeCells),
-      '',
+      rules[sheetIndex],
       '',
       generateHyperlinksXml(links),
       pageXml,
@@ -260,6 +297,9 @@ export async function* createExcelWorkbookStream(
 
     if (relationships.rels) {
       addStaticEntry(sheetRelsPath(sheetIndex + 1), relationships.rels);
+    }
+    for (const [path, content] of finished.flatMap(done => done?.parts ?? [])) {
+      addPart(path, content);
     }
     yield* drain();
   }

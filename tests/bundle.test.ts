@@ -39,15 +39,33 @@ describe('Tree-shaking', () => {
   );
 
   it.each(['ExcelWriter', 'createExcelWorkbookStream'])(
-    '%s leaves sheetView, pageSetup, definedNames, image, note, table and protection out of the bundle',
+    '%s leaves sheetView, pageSetup, definedNames, image, note, table, sheetRules and protection out of the bundle',
     async name => {
       const inputs = await bundledInputs(name);
 
       expect(
-        inputs.filter(path => /src\/(setup|images|notes|tables|protection)\//.test(path))
+        inputs.filter(path => /src\/(setup|images|notes|tables|protection|rules)\//.test(path))
       ).toEqual([]);
     }
   );
+
+  it('createExcelWorkbookStream leaves the validation and conditional format writers out until sheetRules is used', async () => {
+    const plain = await bundledInputs('createExcelWorkbookStream');
+    const withRules = await bundledInputs('createExcelWorkbookStream, sheetRules');
+
+    expect(plain.filter(path => /core\/sqref/.test(path))).toEqual([]);
+    expect(withRules.some(path => /core\/sqref/.test(path))).toBe(true);
+  });
+
+  it('streamSheetRows leaves the style decoder out until readStreamStyles is used', async () => {
+    const plain = await bundledInputs('streamSheetRows');
+    const styled = await bundledInputs('streamSheetRows, readStreamStyles');
+    const styleModules = (inputs: string[]) =>
+      inputs.filter(path => /src\/reader\/(styles|stream-styles|colors)\.ts/.test(path));
+
+    expect(styleModules(plain)).toEqual([]);
+    expect(styleModules(styled)).toHaveLength(3);
+  });
 
   it.each(['note', 'table', 'sheetProtection', 'workbookProtection'])(
     '%s leaves the writer and the reader out of the bundle',
@@ -94,6 +112,51 @@ describe('Tree-shaking', () => {
     }
   );
 
+  it.each(['parseOds', 'parseOdsFromFile'])(
+    '%s needs neither the .xlsx reader nor any writer',
+    async name => {
+      const inputs = await bundledInputs(name);
+
+      expect(inputs.some(path => path.endsWith('src/ods/read.ts'))).toBe(true);
+      expect(
+        inputs.filter(path =>
+          /src\/(reader\/(?!xml)|writer|workbook|xls)|src\/ods\/write|core\/(xml-templates|style-manager)/.test(
+            path
+          )
+        )
+      ).toEqual([]);
+    }
+  );
+
+  it.each(['createOdsBuffer', 'createOds'])(
+    '%s needs neither the reader nor the .xlsx writer',
+    async name => {
+      const inputs = await bundledInputs(name);
+
+      expect(inputs.some(path => path.endsWith('src/ods/write.ts'))).toBe(true);
+      expect(
+        inputs.filter(path =>
+          /src\/(reader|writer|workbook|xls|notes)\/|src\/ods\/read|core\/(xml-templates|style-manager|zip-manager|drawings)/.test(
+            path
+          )
+        )
+      ).toEqual([]);
+    }
+  );
+
+  it.each([
+    'ExcelReader',
+    'ExcelWriter',
+    'Workbook',
+    'streamSheetRows',
+    'parseXls',
+    'detectSpreadsheetFormat',
+  ])('%s leaves the OpenDocument code out of the bundle', async name => {
+    const inputs = await bundledInputs(name);
+
+    expect(inputs.filter(path => path.includes('src/ods/'))).toEqual([]);
+  });
+
   it('detectSpreadsheetFormat leaves the .xls parser out of the bundle', async () => {
     const inputs = await bundledInputs('detectSpreadsheetFormat');
 
@@ -132,6 +195,53 @@ describe('Tree-shaking', () => {
       expect(inputs.filter(path => path.includes('src/xls/'))).toEqual([]);
     }
   );
+
+  it.each(['parseXlsb', 'parseXlsbFromFile'])(
+    '%s needs neither the XML reader, the .xls reader nor a writer',
+    async name => {
+      const inputs = await bundledInputs(name);
+
+      expect(inputs.some(path => path.includes('src/xlsb/read'))).toBe(true);
+      expect(
+        inputs.filter(path =>
+          /src\/(reader|writer|workbook|xls)\/|src\/xlsb\/(write|styles|bytes)|core\/(xml-templates|style-manager)/.test(
+            path
+          )
+        )
+      ).toEqual([]);
+    }
+  );
+
+  it.each(['createXlsbBuffer', 'createXlsb'])(
+    '%s leaves the readers, ExcelWriter and the XML templates out of the bundle',
+    async name => {
+      const inputs = await bundledInputs(name);
+
+      expect(inputs.some(path => path.includes('src/xlsb/write'))).toBe(true);
+      expect(
+        inputs.filter(path =>
+          /src\/(reader|writer|workbook|xls)\/|src\/xlsb\/read|core\/(xml-templates|zip-manager)/.test(
+            path
+          )
+        )
+      ).toEqual([]);
+    }
+  );
+
+  it.each(['ExcelReader', 'Workbook', 'ExcelWriter', 'streamSheetRows', 'parseXls'])(
+    '%s leaves the .xlsb reader and writer out of the bundle',
+    async name => {
+      const inputs = await bundledInputs(name);
+
+      expect(inputs.filter(path => path.includes('src/xlsb/'))).toEqual([]);
+    }
+  );
+
+  it('detectSpreadsheetFormat leaves the .xlsb parser and writer out of the bundle', async () => {
+    const inputs = await bundledInputs('detectSpreadsheetFormat');
+
+    expect(inputs.filter(path => /src\/xlsb\/(read|write|styles|bytes)/.test(path))).toEqual([]);
+  });
 
   it('sheetToObjects needs neither the writer nor the XML parser', async () => {
     const inputs = await bundledInputs('sheetToObjects');
@@ -196,4 +306,37 @@ describe('Tree-shaking', () => {
       ).toEqual([]);
     }
   );
+
+  it.each(['ExcelWriter', 'ExcelReader', 'Workbook', 'createExcelWorkbookStream', 'csvToRows'])(
+    '%s leaves the .xls reader and writer out of the bundle',
+    async name => {
+      const inputs = await bundledInputs(name);
+
+      expect(inputs.filter(path => path.includes('src/xls/'))).toEqual([]);
+    }
+  );
+
+  it('parseXls leaves the .xls writer and the .xlsx writer out of the bundle', async () => {
+    const inputs = await bundledInputs('parseXls');
+
+    expect(
+      inputs.filter(path =>
+        /src\/(writer\/|xls\/(write|formula-encode|function-signatures|styles-write|cfb-write|biff-writer))/.test(
+          path
+        )
+      )
+    ).toEqual([]);
+  });
+
+  it('createXlsBuffer leaves the .xls reader and the .xlsx writer out of the bundle', async () => {
+    const inputs = await bundledInputs('createXlsBuffer');
+
+    expect(
+      inputs.filter(path =>
+        /src\/(writer\/|reader\/(index|xml|cells)|xls\/(index|formula|cfb|strings)\.ts|core\/(xml-templates|zip-manager))/.test(
+          path
+        )
+      )
+    ).toEqual([]);
+  });
 });

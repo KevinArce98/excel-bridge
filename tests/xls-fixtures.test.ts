@@ -128,13 +128,14 @@ describe('sheetjs-values.xls', () => {
     expect(values.styles?.['20-1']).toEqual({ numberFormat: '#,##0.000 "USD"' });
   });
 
-  it('reads the cached value of a formula without its text', () => {
+  it('reads the cached value of a formula with its text', () => {
     expect(at('B23')).toEqual({
       coordinate: 'B23',
       rowIndex: 22,
       columnIndex: 1,
       type: 'number',
       value: 84,
+      formula: 'B2*2',
     });
   });
 

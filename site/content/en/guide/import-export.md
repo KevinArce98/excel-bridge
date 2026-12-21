@@ -1,6 +1,6 @@
 ---
 title: Import and export
-description: Validate an imported sheet against a typed schema with a row-by-row error list, turn an HTML table into a sheet, and read and write CSV.
+description: Validate an imported sheet against a typed schema with a row-by-row error list, turn an HTML table into a sheet, read and write CSV, read and write OpenDocument spreadsheets (.ods), and write .xlsb and legacy Excel 97-2003 .xls files.
 group: Guide
 groupOrder: 2
 order: 6.5
@@ -8,7 +8,7 @@ order: 6.5
 
 # Import and export
 
-Three helpers for the data that comes in and goes out around a workbook. Each is its own export, so importing `ExcelWriter` or `ExcelReader` alone does not ship them.
+Helpers for the data that comes in and goes out around a workbook. Each is its own export, so importing `ExcelWriter` or `ExcelReader` alone does not ship them.
 
 ## Validate an import
 
@@ -184,3 +184,128 @@ const bytes = createExcelFileBuffer(rows);
 | An integer beyond `Number.MAX_SAFE_INTEGER` | Text, so long IDs keep every digit. |
 
 A quote that never closes throws an `ExcelBridgeError` with the code `INVALID_FILE`. Any other stray quote is kept as text.
+
+## Write an .xlsb file
+
+`createXlsbBuffer(sheets, options?)` writes the same `ExcelData[]` sheets that `ExcelWriter` takes to an Excel Binary Workbook (`.xlsb`), and `createXlsb(sheets, options?)` returns it as a `Blob` with the `.xlsb` MIME type. `options` is an `XlsbWriterOptions`: `{ creator?, title?, subject? }`. Neither function uses `ExcelWriter`, so importing one does not ship the `.xlsx` writer.
+
+```ts title="xlsb.ts"
+import fs from 'node:fs';
+import { createXlsbBuffer, parseXlsb } from 'excel-bridge';
+
+const bytes = createXlsbBuffer([
+  {
+    data: [
+      ['Item', 'Price', 'Sold on'],
+      ['Tea', 2.5, new Date(2024, 0, 15)],
+      ['Total', { formula: 'SUM(B2:B2)', result: 2.5 }, null],
+    ],
+    styles: {
+      '0-0': { bold: true, background: '#DDEBF7', border: 'thin' },
+      '1-1': { numberFormat: '#,##0.00' },
+    },
+    mergeCells: ['A5:C5'],
+    options: { name: 'Sales', columnWidths: [20, 10, 14], freezePane: { row: 1 } },
+  },
+]);
+fs.writeFileSync('sales.xlsb', bytes);
+console.log(parseXlsb(bytes).sheets[0].data[2][1].value);
+```
+
+- **Written:** numbers, text (in the shared strings part), booleans, error values, dates (with Excel's built-in short date format unless the cell's style has a date `numberFormat`), merged ranges, column widths and `autoWidth`, row heights, hidden rows and columns, freeze panes, and hidden and very hidden sheets.
+- **Cell styles:** bold, italic, underline, strike, colour, background, font name and size, horizontal and vertical alignment, wrap, rotation, indent, shrink to fit, number format, borders (the four sides and the diagonal, with the 13 line styles and colours) and the `locked` and `hidden` protection flags.
+- **Formulas are written as values.** A `{ formula, result }` cell stores its `result` without the formula, because the writer does not encode formula tokens, and a formula without `result` is written as an empty cell. Write an `.xlsx` with `ExcelWriter` to keep formulas.
+- **Rich text** is written as its plain text, without the runs' formatting.
+- **Not written:** data validation, conditional formats, hyperlinks, images, notes, tables, autofilters, sheet views, page setup, protection and outline levels. A sheet that uses one of them throws an `INVALID_INPUT` error instead of losing it without a word.
+- **Checks:** the same input checks as `ExcelWriter` (sheet names, values, dates, colours, border styles, row heights, column widths, merges and freeze panes), plus the limits of the format: a font name has at most 31 characters, a number format at most 255, and a workbook at most 65,430 distinct cell styles.
+
+Column widths are stored in 1/256 of a character, so a width reads back rounded to that step.
+
+## Read and write OpenDocument (.ods)
+
+`parseOds(bytes, options?)` reads an OpenDocument spreadsheet, the format LibreOffice Calc saves by default, into the same `ParsedWorkbook` that `parseExcel` returns. `createOdsBuffer(sheets, options?)` writes the same `ExcelData` sheets that `ExcelWriter` takes as an `.ods`, and `createOds(sheets, options?)` returns it as a `Blob`. They are separate exports: importing them does not ship the `.xlsx` reader or writer, and importing `ExcelReader` or `ExcelWriter` does not ship them.
+
+```ts title="ods.ts"
+import fs from 'node:fs';
+import { createOdsBuffer, note, parseOds, readNotes } from 'excel-bridge';
+
+const bytes = createOdsBuffer(
+  [
+    {
+      data: [
+        ['Item', 'Qty', 'Price', 'Total'],
+        ['Apple', 3, 1.5, { formula: 'B2*C2', result: 4.5 }],
+        ['Pear', 2, 0.25, { formula: 'B3*C3', result: 0.5 }],
+      ],
+      styles: { '0-0': { bold: true, background: '#DDEEFF' }, '1-2': { numberFormat: '"$"#,##0.00' } },
+      mergeCells: ['A5:D5'],
+      notes: [note('A1', 'Checked on Monday', { author: 'Ann' })],
+      options: { name: 'Sales', columnWidths: [20], freezePane: { row: 1 } },
+    },
+  ],
+  { title: 'Sales' }
+);
+fs.writeFileSync('sales.ods', bytes);
+
+const workbook = parseOds(fs.readFileSync('sales.ods'), { notes: readNotes() });
+const total = workbook.sheets[0].data[1][3];
+console.log(total.formula, total.value, workbook.sheets[0].notes);
+```
+
+In the browser, `await parseOdsFromFile(file)` reads a `File` or any other `Blob`. `parseOds` takes the same options as `ExcelReader`: the limits, and `notes: readNotes()` to read comments as notes. `createOdsBuffer` takes `{ creator?, title?, subject? }`. `detectSpreadsheetFormat` returns `'ods'` for a file whose first ZIP entry is the OpenDocument spreadsheet `mimetype`, so one upload handler can send each file to its reader.
+
+The reader reads:
+
+- **Values:** numbers, percentages and currencies as numbers, dates as `Date`s in local time, booleans, text and error results such as `#DIV/0!` or LibreOffice's `Err:502`. A time such as `10:30` reads as a `Date` on 30 December 1899, as an Excel time does, and a duration over 24 hours moves to the next days.
+- **Formulas:** `formula` in A1 syntax, converted from OpenFormula (`[.A1]` becomes `A1`, `[$Sheet2.A1:.B2]` becomes `Sheet2!A1:B2`, `;` becomes `,`, and the `COM.MICROSOFT.` prefix is removed), with the cached result as `value`. A formula without a cached result reads as an `empty` cell with its `formula`.
+- **Styles:** bold, italic, underline, strikethrough, colour, font, size, background, borders, alignment, wrap, rotation, shrink to fit and `numberFormat`, from the cell's own style and the named styles it inherits. Number formats are read for numbers, percentages, currencies, dates, times, scientific notation, fractions and text, with up to three sections.
+- **Layout:** merged ranges, hidden sheets, freeze panes, column widths, row heights, hidden rows and columns and outline groups. LibreOffice lists every row and column of the sheet, so the layout is read only up to the last value or merged range.
+- **Document properties** in `metadata`, and with `notes: readNotes()`, comments as notes with their text, author and visibility.
+
+Repeated rows and cells are expanded into separate cells and count against `maxCells`. The empty rows and columns that fill the rest of a LibreOffice sheet are skipped without allocating them, and a file that repeats a value a billion times throws `LIMIT_EXCEEDED` before allocating anything.
+
+The writer writes values, dates, booleans, text, formulas (converted to OpenFormula, with their optional `result`), error values, merged ranges, column widths and `autoWidth`, row heights, hidden rows and columns, hidden sheets, freeze panes, notes and the cell styles listed above. A date without a date `numberFormat` gets `yyyy-mm-dd`. A `Date` on 30 or 31 December 1899, which is how a time of day reads from a spreadsheet, is written as a time with `[h]:mm:ss` unless it has a date or time `numberFormat`. The `mimetype` entry comes first and is stored uncompressed, as the OpenDocument format requires.
+
+> [!LIMIT]
+> The writer leaves out, without an error, what it does not convert: validations, conditional formats, hyperlinks, images, tables, autofilters, outline levels, the sheet view, page setup, protection, the formatting of rich text runs (their text is written) and the `indent`, `locked` and `hidden` styles. See [Limits and alternatives](../../limitations/#opendocument-spreadsheets) for the details that change between the formats.
+
+
+## Write a legacy .xls file
+
+`createXlsBuffer(sheets, options?)` writes an Excel 97-2003 workbook (`.xls`, the BIFF8 format) from the same `ExcelData` sheets that `ExcelWriter` takes, for systems that only accept `.xls`. `createXls(sheets, options?)` returns it as a `Blob` of type `XLS_CONTENT_TYPE` (`application/vnd.ms-excel`). The writer is its own export, so `ExcelWriter` does not grow when you import it.
+
+```ts title="write-xls.ts"
+import fs from 'node:fs';
+import { createXlsBuffer, definedNames } from 'excel-bridge';
+
+const bytes = createXlsBuffer(
+  [
+    {
+      data: [
+        ['Product', 'Qty', 'Price', 'Total'],
+        ['Apple', 3, 1.25, { formula: 'B2*C2', result: 3.75 }],
+        ['Pear', 2, 0.5, { formula: 'B3*C3', result: 1 }],
+        ['Total', null, null, { formula: 'SUM(D2:D3)*(1+Tax)', result: 4.94 }],
+        ['Ordered', new Date(2024, 1, 29)],
+      ],
+      styles: {
+        '0-0': { bold: true, color: '#FFFFFF', background: '#1F4E78' },
+        '1-2': { numberFormat: '#,##0.00' },
+      },
+      mergeCells: ['A6:D6'],
+      options: { name: 'Sales', freezePane: { row: 1 }, columnWidths: [16, 8, 8, 10] },
+    },
+  ],
+  { definedNames: definedNames([{ name: 'Tax', refersTo: '0.04' }]) }
+);
+fs.writeFileSync('sales.xls', bytes);
+```
+
+- **Values:** numbers, text, booleans, errors, rich text with its runs, and dates, which are written as numbers with the built-in short date format unless the cell's style has a date `numberFormat`.
+- **Styles:** bold, italic, underline, strikethrough, font colour, size and name, fill colour, borders with their 13 line styles and colours, diagonal borders, horizontal and vertical alignment, wrapping, rotation, indent (up to 15), shrink to fit, number formats and the `locked` and `hidden` flags. An `.xls` has a palette of 56 colours: the first 56 different colours of the workbook are stored exactly, and any later one takes the nearest of them.
+- **Layout:** merged ranges, column widths and `autoWidth`, row heights, hidden rows and columns, outline levels, freeze panes, and hidden and very hidden sheets. `options.definedNames` takes the same [`definedNames()`](../layout/#defined-names) part as `ExcelWriter`.
+- **Formulas** are written as Excel's tokens with their `result` as the cached value: operators, numbers, text, booleans, errors, array constants, references, whole columns and rows, references to other sheets of the workbook, defined names and the built-in functions of Excel 97-2003. Excel recalculates every formula when it opens the file. A formula without a `result` is stored with an empty cached value, so a reader that does not calculate shows it empty.
+- **Formulas it cannot write** keep only their `result`, and the cell is empty without one: functions newer than Excel 2003 (`IFERROR`, `SUMIFS`, `XLOOKUP` and other `_xlfn.` names), references to other workbooks, structured table references, text constants longer than 255 characters and references beyond row 65,536 or column IV.
+- **Not written:** data validation, conditional formats, hyperlinks, images, notes, tables, autofilters, page setup, sheet views, protection and document properties. The file uses the 1900 date system.
+
+A sheet holds at most 65,536 rows and 256 columns, a workbook at most 4,050 different cell styles and 510 different fonts, and a cell at most 32,767 characters. A cell, merge, hidden row or column, or freeze pane outside the grid throws an `ExcelBridgeError` with code `INVALID_INPUT`, as do the input checks of `ExcelWriter`.
