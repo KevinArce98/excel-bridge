@@ -12,7 +12,7 @@ Dos funciones cambian el comportamiento de una hoja después de escribirla: el f
 
 ## Formato condicional
 
-Agrega `conditionalFormats` a una hoja para resaltar celdas por valor, por fórmula o con una escala de color.
+Agrega `conditionalFormats` a una hoja para resaltar celdas por valor, por fórmula, con una escala de color, con barras de datos o con iconos.
 
 ```ts title="conditional-formats.ts"
 import { ExcelWriter } from 'excel-bridge';
@@ -57,11 +57,48 @@ const bytes = new ExcelWriter().createWorkbookBuffer([
 | `cellValue` | `operator`, `value`, `value2?`, `style` | Compara cada celda con un valor. `between` y `notBetween` usan `value2`. Un número o un texto se compara tal cual; `{ formula: '$B$1' }` compara con una celda o una fórmula. |
 | `expression` | `formula`, `style` | Aplica estilo al rango donde la fórmula es verdadera. |
 | `colorScale` | `colors` (dos o tres) | Sombrea los números desde el valor más bajo hasta el más alto. |
+| `dataBar` | `color?`, `min?`, `max?`, `showValue?` | Dibuja una barra en cada celda, con una longitud según el valor entre `min` y `max`. |
+| `iconSet` | `iconSet`, `thresholds?`, `reverse?`, `showValue?` | Muestra un icono según la franja en la que cae cada valor. |
 
 Los operadores son `greaterThan`, `greaterThanOrEqual`, `lessThan`, `lessThanOrEqual`, `equal`, `notEqual`, `between` y `notBetween`. El `style` de una regla acepta `background`, `color`, `bold` e `italic`.
 
+### Barras de datos y conjuntos de iconos
+
+```ts title="bars-and-icons.ts"
+import type { ConditionalFormat } from 'excel-bridge';
+
+const rules: ConditionalFormat[] = [
+  { type: 'dataBar', range: 'B2:B20', color: '#63BE7B' },
+  {
+    type: 'dataBar',
+    range: 'C2:C20',
+    min: { type: 'num', value: 0 },
+    max: { type: 'percentile', value: 90 },
+    showValue: false,
+  },
+  { type: 'iconSet', range: 'D2:D20', iconSet: '3Arrows' },
+  {
+    type: 'iconSet',
+    range: 'E2:E20',
+    iconSet: '4Rating',
+    reverse: true,
+    thresholds: [
+      { type: 'num', value: 0 },
+      { type: 'num', value: 2 },
+      { type: 'num', value: 3 },
+      { type: 'formula', value: '$H$1' },
+    ],
+  },
+];
+```
+
+- **Los umbrales** son `{ type: 'min' }`, `{ type: 'max' }` o `{ type, value }` con `type` `num`, `percent`, `percentile` o `formula`. Un `value` de texto es una fórmula, como `'$H$1'`.
+- **Las barras de datos** van de `min` (predeterminado `{ type: 'min' }`) a `max` (predeterminado `{ type: 'max' }`) en `color` (predeterminado `#638EC6`). `showValue: false` muestra solo la barra.
+- **Los conjuntos de iconos** son `3Arrows`, `3ArrowsGray`, `3Flags`, `3TrafficLights1`, `3TrafficLights2`, `3Signs`, `3Symbols`, `3Symbols2`, `4Arrows`, `4ArrowsGray`, `4RedToBlack`, `4Rating`, `4TrafficLights`, `5Arrows`, `5ArrowsGray`, `5Rating` y `5Quarters`. `thresholds` tiene una entrada por icono, el primer número del nombre; la primera entrada es el piso de la franja más baja. Sin él, las franjas son porcentajes iguales, como 0, 33 y 67. `reverse` invierte el orden de los iconos.
+- Ambos se escriben en el formato de Excel 2007, sin las extensiones de Excel 2010: una barra de datos tiene relleno degradado y no tiene eje para valores negativos, y los conjuntos de iconos más nuevos, como `3Stars`, no están disponibles.
+
 > [!LIMIT]
-> Un `Workbook` conserva las reglas `cellValue`, `expression` y `colorScale` cuando carga un archivo y descarta todos los demás tipos de regla. El [escritor de streaming](../streaming/) no escribe formatos condicionales.
+> Un `Workbook` conserva las reglas `cellValue`, `expression`, `colorScale`, `dataBar` e `iconSet` cuando carga un archivo y descarta todos los demás tipos de regla. El [escritor de streaming](../streaming/) no escribe formatos condicionales.
 
 ## Validación de datos
 

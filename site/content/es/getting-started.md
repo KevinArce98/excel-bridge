@@ -8,7 +8,7 @@ order: 1
 
 # Primeros pasos
 
-Escribe una hoja de cálculo con estilos y léela de vuelta, en el navegador o en Node.js, con un solo paquete pequeño. Importa una clase y tu empaquetador incluye solo esa parte: el escritor suma 14.6 KB min+gzip.
+Escribe una hoja de cálculo con estilos y léela de vuelta, en el navegador o en Node.js, con un solo paquete pequeño. Importa una clase y tu empaquetador incluye solo esa parte: el escritor suma 16.0 KB min+gzip.
 
 ## Instalación
 
@@ -89,7 +89,7 @@ fs.writeFileSync('people.xlsx', workbook.toBuffer());
 ```
 
 > [!LIMIT]
-> `Workbook` reconstruye el archivo a partir de lo que modela, así que las imágenes, los gráficos y los comentarios de un archivo cargado se descartan. Consulta [Edita un libro](../guide/workbook/).
+> `Workbook` reconstruye el archivo a partir de lo que modela, así que los gráficos y las tablas dinámicas de un archivo cargado se descartan. Conserva las imágenes ancladas a celdas, las notas y las tablas de Excel. Consulta [Edita un libro](../guide/workbook/).
 
 ## Siguientes pasos
 

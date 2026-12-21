@@ -79,7 +79,7 @@ const resolveReference = (
 const normalizeLineEnds = (text: string): string =>
   text.indexOf('\r') < 0 ? text : text.replace(/\r\n?/g, '\n');
 
-const decodeText = (text: string): string => {
+export const decodeText = (text: string): string => {
   const normalized = normalizeLineEnds(text);
   return normalized.indexOf('&') < 0 ? normalized : normalized.replace(REFERENCE, resolveReference);
 };

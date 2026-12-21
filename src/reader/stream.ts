@@ -1,18 +1,28 @@
 import { isDateNumFmtId } from '../core/date-utils';
-import { ExcelBridgeError, invalidInput } from '../core/errors';
+import { ExcelBridgeError, invalidInput, limitExceeded } from '../core/errors';
 import { relationshipIdOf, resolvePartPath } from '../core/package-paths';
-import { padRow, parseCell, extractStringItem, rowIndexOf, toArray } from './cells';
-import type { DateContext, SharedFormulaMaster } from './cells';
+import { padRow, parseCell, rowIndexOf, sharedStringOf, toArray } from './cells';
+import type { DateContext, SharedFormulaMaster, SharedString } from './cells';
 import { scanElements } from './element-scanner';
 import { parseXml } from './xml';
 import type { XmlTree } from './xml';
-import { decodeText, inflateEntry, readEntryText, readZipDirectory, sourceOf } from './zip-source';
+import {
+  decodeText,
+  inflateChunks,
+  inflateEntry,
+  readText,
+  readZipDirectory,
+  sourceOf,
+} from './zip-source';
 import type { ByteSource, ZipEntry } from './zip-source';
+import { chunkQueue, localEntries } from './zip-stream';
+import type { LocalEntry } from './zip-stream';
 import type { ParsedRow } from './index';
 
 export interface StreamSheetRowsOptions {
   sheet?: string | number;
   maxPartBytes?: number;
+  maxTotalBytes?: number;
 }
 
 export interface StreamedRow {
@@ -20,21 +30,51 @@ export interface StreamedRow {
   cells: ParsedRow;
 }
 
-const DEFAULT_MAX_PART_BYTES = 268_435_456;
+type OneWayInput = ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>;
 
-interface SheetTarget {
-  entry: ZipEntry;
-  sharedStrings?: ZipEntry;
+interface StreamLimits {
+  maxPartBytes: number;
+  maxTotalBytes: number;
+}
+
+interface SheetContext {
+  path: string;
+  sharedStrings: SharedString[];
   dates: DateContext;
 }
 
-const resolveMaxPartBytes = (options?: StreamSheetRowsOptions): number => {
-  const value = options?.maxPartBytes;
-  if (value === undefined) return DEFAULT_MAX_PART_BYTES;
-  if (!(typeof value === 'number' && value > 0)) {
-    throw invalidInput('maxPartBytes must be a number above 0, or Infinity');
+interface HeldPart {
+  method: number;
+  chunks: Uint8Array[];
+  bytes: number;
+}
+
+const DEFAULT_LIMITS: StreamLimits = { maxPartBytes: 268_435_456, maxTotalBytes: 536_870_912 };
+
+const WORKBOOK_PATH = 'xl/workbook.xml';
+const RELATIONSHIPS_PATH = 'xl/_rels/workbook.xml.rels';
+const STYLES_PATH = 'xl/styles.xml';
+const SHARED_STRINGS_PATH = 'xl/sharedStrings.xml';
+
+const callerErrors = new WeakSet<object>();
+
+const callerError = (message: string): ExcelBridgeError => {
+  const error = invalidInput(message);
+  callerErrors.add(error);
+  return error;
+};
+
+const resolveLimits = (options?: StreamSheetRowsOptions): StreamLimits => {
+  const limits = { ...DEFAULT_LIMITS };
+  for (const name of Object.keys(limits) as (keyof StreamLimits)[]) {
+    const value = options?.[name];
+    if (value === undefined) continue;
+    if (!(typeof value === 'number' && value > 0)) {
+      throw invalidInput(`${name} must be a number above 0, or Infinity`);
+    }
+    limits[name] = value;
   }
-  return value;
+  return limits;
 };
 
 const checkSheetOption = (sheet: unknown): void => {
@@ -48,11 +88,13 @@ const failureCode = (error: unknown) =>
   error instanceof ExcelBridgeError && error.code !== 'INVALID_INPUT' ? error.code : 'INVALID_FILE';
 
 const wrapFailure = (error: unknown): ExcelBridgeError =>
-  new ExcelBridgeError(
-    failureCode(error),
-    `Failed to stream Excel file: ${error instanceof Error ? error.message : 'Unknown error'}`,
-    { cause: error, limit: error instanceof ExcelBridgeError ? error.limit : undefined }
-  );
+  callerErrors.has(error as object)
+    ? (error as ExcelBridgeError)
+    : new ExcelBridgeError(
+        failureCode(error),
+        `Failed to stream Excel file: ${error instanceof Error ? error.message : 'Unknown error'}`,
+        { cause: error, limit: error instanceof ExcelBridgeError ? error.limit : undefined }
+      );
 
 const parsePart = (name: string, xml: string): XmlTree => {
   try {
@@ -62,16 +104,6 @@ const parsePart = (name: string, xml: string): XmlTree => {
       cause: error,
     });
   }
-};
-
-const readPart = async (
-  source: ByteSource,
-  entries: Map<string, ZipEntry>,
-  name: string,
-  maxPartBytes: number
-): Promise<XmlTree | undefined> => {
-  const entry = entries.get(name);
-  return entry ? parsePart(name, await readEntryText(source, entry, maxPartBytes)) : undefined;
 };
 
 const dateStylesOf = (styles: XmlTree | undefined): Set<number> => {
@@ -90,138 +122,332 @@ const dateStylesOf = (styles: XmlTree | undefined): Set<number> => {
   return dateStyles;
 };
 
-const sheetPathOf = (sheet: XmlTree, relationships: XmlTree | undefined, index: number): string => {
-  const id = relationshipIdOf(sheet);
-  const target = toArray(relationships?.Relationships?.Relationship).find(
-    (relationship: XmlTree) => relationship?.Id !== undefined && String(relationship.Id) === id
-  )?.Target;
-  return target !== undefined
-    ? resolvePartPath('xl', String(target))
-    : `xl/worksheets/sheet${sheet.sheetId ?? index + 1}.xml`;
-};
+const relationshipsOf = (relationships: XmlTree | undefined): XmlTree[] =>
+  toArray(relationships?.Relationships?.Relationship);
 
-const openSheet = async (
-  source: ByteSource,
-  wanted: string | number | undefined,
-  maxPartBytes: number
-): Promise<SheetTarget> => {
-  let selectionError: ExcelBridgeError | undefined;
-  try {
-    const entries = await readZipDirectory(source);
-    const workbook = await readPart(source, entries, 'xl/workbook.xml', maxPartBytes);
-    if (!workbook?.workbook)
-      throw new ExcelBridgeError('INVALID_FILE', 'Invalid Excel file structure');
+const relationshipPaths = (relationships: XmlTree | undefined, type?: RegExp): Set<string> =>
+  new Set(
+    relationshipsOf(relationships)
+      .filter(relationship => !type || type.test(String(relationship?.Type ?? '')))
+      .map(relationship => resolvePartPath('xl', String(relationship?.Target ?? '')))
+  );
 
-    const sheets = toArray(workbook.workbook.sheets?.sheet) as XmlTree[];
-    const names = sheets.map((sheet, index) => String(sheet?.name ?? `Sheet${index + 1}`));
-    const position = typeof wanted === 'string' ? names.indexOf(wanted) : (wanted ?? 0);
-    if (position < 0 || position >= sheets.length) {
-      const asked = typeof wanted === 'string' ? `"${wanted}"` : String(wanted);
-      selectionError = invalidInput(
-        `Sheet ${asked} is not in the workbook. Sheets: ${names.map(name => `"${name}"`).join(', ')}`
-      );
-      throw selectionError;
-    }
-
-    const relationships = await readPart(
-      source,
-      entries,
-      'xl/_rels/workbook.xml.rels',
-      maxPartBytes
+const selectSheet = (
+  workbook: XmlTree | undefined,
+  relationships: XmlTree | undefined,
+  wanted: string | number | undefined
+): { path: string; date1904: boolean } => {
+  if (!workbook?.workbook)
+    throw new ExcelBridgeError('INVALID_FILE', 'Invalid Excel file structure');
+  const sheets = toArray(workbook.workbook.sheets?.sheet) as XmlTree[];
+  const names = sheets.map((sheet, index) => String(sheet?.name ?? `Sheet${index + 1}`));
+  const position = typeof wanted === 'string' ? names.indexOf(wanted) : (wanted ?? 0);
+  if (position < 0 || position >= sheets.length) {
+    const asked = typeof wanted === 'string' ? `"${wanted}"` : String(wanted);
+    throw callerError(
+      `Sheet ${asked} is not in the workbook. Sheets: ${names.map(name => `"${name}"`).join(', ')}`
     );
-    const path = sheetPathOf(sheets[position], relationships, position);
-    const entry = entries.get(path);
-    if (!entry)
-      throw new ExcelBridgeError('INVALID_FILE', `Invalid Excel file: ${path} is missing`);
-
-    const styles = await readPart(source, entries, 'xl/styles.xml', maxPartBytes);
-    const workbookProperties = workbook.workbook.workbookPr;
-    const date1904 =
-      workbookProperties?.date1904 === '1' || workbookProperties?.date1904 === 'true';
-
-    return {
-      entry,
-      sharedStrings: entries.get('xl/sharedStrings.xml'),
-      dates: { dateStyles: dateStylesOf(styles), date1904 },
-    };
-  } catch (error) {
-    if (error === selectionError) throw error;
-    throw wrapFailure(error);
   }
-};
 
-const elementsOf = (
-  source: ByteSource,
-  entry: ZipEntry,
-  localName: string,
-  containerName: string,
-  maxPartBytes: number
-): AsyncGenerator<string> =>
-  scanElements(decodeText(inflateEntry(source, entry)), localName, containerName, maxPartBytes);
+  const sheet = sheets[position];
+  const id = relationshipIdOf(sheet);
+  const target = relationshipsOf(relationships).find(
+    relationship => relationship?.Id !== undefined && String(relationship.Id) === id
+  )?.Target;
+  const workbookProperties = workbook.workbook.workbookPr;
+  return {
+    path:
+      target !== undefined
+        ? resolvePartPath('xl', String(target))
+        : `xl/worksheets/sheet${sheet.sheetId ?? position + 1}.xml`,
+    date1904: workbookProperties?.date1904 === '1' || workbookProperties?.date1904 === 'true',
+  };
+};
 
 const readSharedStrings = async (
-  source: ByteSource,
-  entry: ZipEntry | undefined,
+  name: string,
+  inflated: AsyncIterable<Uint8Array>,
   maxPartBytes: number
-): Promise<string[]> => {
-  const strings: string[] = [];
-  if (!entry) return strings;
-  for await (const element of elementsOf(source, entry, 'si', 'sst', maxPartBytes)) {
-    strings.push(extractStringItem(parsePart(entry.name, element).si));
+): Promise<SharedString[]> => {
+  const strings: SharedString[] = [];
+  for await (const element of scanElements(decodeText(inflated), 'si', 'sst', maxPartBytes)) {
+    strings.push(sharedStringOf(parsePart(name, element).si));
   }
   return strings;
 };
+
+async function* rowsOf(
+  inflated: AsyncIterable<Uint8Array>,
+  context: SheetContext,
+  maxPartBytes: number
+): AsyncGenerator<StreamedRow> {
+  const sharedFormulas = new Map<string, SharedFormulaMaster>();
+  let previousRow = -1;
+
+  for await (const element of scanElements(
+    decodeText(inflated),
+    'row',
+    'sheetData',
+    maxPartBytes
+  )) {
+    const row = parsePart(context.path, element).row;
+    const index = rowIndexOf(row, previousRow);
+    previousRow = index;
+
+    const cells: ParsedRow = [];
+    let previousColumn = -1;
+    for (const cell of toArray(row?.c)) {
+      const parsed = parseCell(
+        cell,
+        index,
+        previousColumn,
+        context.sharedStrings,
+        context.dates,
+        sharedFormulas
+      );
+      previousColumn = parsed.columnIndex;
+      cells[previousColumn] = parsed;
+    }
+    if (cells.length === 0) continue;
+    padRow(cells, index);
+    yield { index, cells };
+  }
+}
+
+const readEntryPart = async (
+  source: ByteSource,
+  entry: ZipEntry | undefined,
+  maxPartBytes: number
+): Promise<XmlTree | undefined> =>
+  entry
+    ? parsePart(entry.name, await readText(entry.name, inflateEntry(source, entry), maxPartBytes))
+    : undefined;
 
 export async function* streamRowsFromSource(
   source: ByteSource,
   options?: StreamSheetRowsOptions
 ): AsyncGenerator<StreamedRow, void, undefined> {
-  const maxPartBytes = resolveMaxPartBytes(options);
+  const { maxPartBytes } = resolveLimits(options);
   checkSheetOption(options?.sheet);
-  const target = await openSheet(source, options?.sheet, maxPartBytes);
 
   try {
-    const sharedStrings = await readSharedStrings(source, target.sharedStrings, maxPartBytes);
-    const sharedFormulas = new Map<string, SharedFormulaMaster>();
-    let previousRow = -1;
-
-    for await (const element of elementsOf(
+    const entries = await readZipDirectory(source);
+    const workbook = await readEntryPart(source, entries.get(WORKBOOK_PATH), maxPartBytes);
+    selectSheet(workbook, undefined, options?.sheet);
+    const relationships = await readEntryPart(
       source,
-      target.entry,
-      'row',
-      'sheetData',
+      entries.get(RELATIONSHIPS_PATH),
       maxPartBytes
-    )) {
-      const row = parsePart(target.entry.name, element).row;
-      const index = rowIndexOf(row, previousRow);
-      previousRow = index;
+    );
+    const { path, date1904 } = selectSheet(workbook, relationships, options?.sheet);
+    const entry = entries.get(path);
+    if (!entry)
+      throw new ExcelBridgeError('INVALID_FILE', `Invalid Excel file: ${path} is missing`);
 
-      const cells: ParsedRow = [];
-      let previousColumn = -1;
-      for (const cell of toArray(row?.c)) {
-        const parsed = parseCell(
-          cell,
-          index,
-          previousColumn,
-          sharedStrings,
-          target.dates,
-          sharedFormulas
-        );
-        previousColumn = parsed.columnIndex;
-        cells[previousColumn] = parsed;
-      }
-      if (cells.length === 0) continue;
-      padRow(cells, index);
-      yield { index, cells };
-    }
+    const styles = await readEntryPart(source, entries.get(STYLES_PATH), maxPartBytes);
+    const stringsEntry = entries.get(SHARED_STRINGS_PATH);
+    const sharedStrings = stringsEntry
+      ? await readSharedStrings(stringsEntry.name, inflateEntry(source, stringsEntry), maxPartBytes)
+      : [];
+
+    yield* rowsOf(
+      inflateEntry(source, entry),
+      { path, sharedStrings, dates: { dateStyles: dateStylesOf(styles), date1904 } },
+      maxPartBytes
+    );
   } catch (error) {
     throw wrapFailure(error);
   }
 }
 
-export async function* streamSheetRows(
-  input: Uint8Array | ArrayBuffer | Blob,
+async function* entryChunks(entry: LocalEntry): AsyncGenerator<Uint8Array> {
+  for (let chunk = await entry.read(); chunk; chunk = await entry.read()) yield chunk;
+}
+
+const looksLikeSheet = (name: string): boolean =>
+  name.startsWith('xl/') && name.endsWith('.xml') && !name.includes('_rels/');
+
+export async function* streamRowsFromChunks(
+  chunks: AsyncIterator<Uint8Array>,
   options?: StreamSheetRowsOptions
 ): AsyncGenerator<StreamedRow, void, undefined> {
-  yield* streamRowsFromSource(sourceOf(input), options);
+  const { maxPartBytes, maxTotalBytes } = resolveLimits(options);
+  checkSheetOption(options?.sheet);
+
+  let workbook: XmlTree | undefined;
+  let relationships: XmlTree | undefined;
+  let dateStyles: Set<number> | undefined;
+  let sharedStrings: SharedString[] | undefined;
+  let target: { path: string; date1904: boolean } | undefined;
+  const held = new Map<string, HeldPart>();
+  let heldBytes = 0;
+
+  const readWhole = async (entry: LocalEntry): Promise<XmlTree> =>
+    parsePart(
+      entry.name,
+      await readText(
+        entry.name,
+        inflateChunks(entry.name, entry.method, entryChunks(entry)),
+        maxPartBytes
+      )
+    );
+
+  const awaits = (path: string): boolean => {
+    const listed = relationshipPaths(relationships);
+    return !listed.has(STYLES_PATH) || listed.has(path);
+  };
+
+  const ready = (): boolean =>
+    (sharedStrings !== undefined || !awaits(SHARED_STRINGS_PATH)) &&
+    (dateStyles !== undefined || !awaits(STYLES_PATH));
+
+  const isCandidate = (name: string): boolean => {
+    if (target) return name === target.path;
+    if (relationships) return relationshipPaths(relationships, /sheet$/i).has(name);
+    return looksLikeSheet(name);
+  };
+
+  const release = (name: string): void => {
+    heldBytes -= held.get(name)?.bytes ?? 0;
+    held.delete(name);
+  };
+
+  const hold = async (entry: LocalEntry): Promise<void> => {
+    const part: HeldPart = { method: entry.method, chunks: [], bytes: 0 };
+    held.set(entry.name, part);
+    for await (const chunk of entryChunks(entry)) {
+      part.bytes += chunk.length;
+      heldBytes += chunk.length;
+      if (part.bytes > maxPartBytes) {
+        throw limitExceeded(
+          'maxPartBytes',
+          maxPartBytes,
+          `Part "${entry.name}" arrives before the parts it needs and holds at least ${part.bytes} compressed bytes`
+        );
+      }
+      if (heldBytes > maxTotalBytes) {
+        throw limitExceeded(
+          'maxTotalBytes',
+          maxTotalBytes,
+          `Sheets that arrive before the parts they need hold at least ${heldBytes} compressed bytes`
+        );
+      }
+      part.chunks.push(chunk);
+    }
+  };
+
+  const contextOf = (path: string, date1904: boolean): SheetContext => ({
+    path,
+    sharedStrings: sharedStrings ?? [],
+    dates: { dateStyles: dateStyles ?? new Set(), date1904 },
+  });
+
+  async function* heldRows(path: string, date1904: boolean): AsyncGenerator<StreamedRow> {
+    const part = held.get(path) as HeldPart;
+    held.clear();
+    async function* replay(): AsyncGenerator<Uint8Array> {
+      while (part.chunks.length > 0) yield part.chunks.shift() as Uint8Array;
+    }
+    yield* rowsOf(
+      inflateChunks(path, part.method, replay()),
+      contextOf(path, date1904),
+      maxPartBytes
+    );
+  }
+
+  try {
+    for await (const entry of localEntries(chunkQueue(chunks))) {
+      const { name } = entry;
+      if (name === WORKBOOK_PATH) {
+        workbook = await readWhole(entry);
+        selectSheet(workbook, undefined, options?.sheet);
+      } else if (name === RELATIONSHIPS_PATH) {
+        relationships = await readWhole(entry);
+      } else if (name === STYLES_PATH) {
+        dateStyles = dateStylesOf(await readWhole(entry));
+      } else if (name === SHARED_STRINGS_PATH) {
+        sharedStrings = await readSharedStrings(
+          name,
+          inflateChunks(name, entry.method, entryChunks(entry)),
+          maxPartBytes
+        );
+      } else if (isCandidate(name)) {
+        if (target && ready()) {
+          yield* rowsOf(
+            inflateChunks(name, entry.method, entryChunks(entry)),
+            contextOf(target.path, target.date1904),
+            maxPartBytes
+          );
+          return;
+        }
+        await hold(entry);
+      }
+
+      if (!target && workbook && relationships) {
+        target = selectSheet(workbook, relationships, options?.sheet);
+        for (const heldName of held.keys()) if (heldName !== target.path) release(heldName);
+      }
+      if (target && held.has(target.path) && ready()) {
+        yield* heldRows(target.path, target.date1904);
+        return;
+      }
+    }
+
+    target ??= selectSheet(workbook, relationships, options?.sheet);
+    if (!held.has(target.path)) {
+      throw new ExcelBridgeError('INVALID_FILE', `Invalid Excel file: ${target.path} is missing`);
+    }
+    yield* heldRows(target.path, target.date1904);
+  } catch (error) {
+    throw wrapFailure(error);
+  }
+}
+
+const isOneWay = (input: unknown): input is OneWayInput =>
+  typeof input === 'object' &&
+  input !== null &&
+  (typeof (input as ReadableStream).getReader === 'function' ||
+    typeof (input as AsyncIterable<Uint8Array>)[Symbol.asyncIterator] === 'function');
+
+async function* bytesOf(input: OneWayInput): AsyncGenerator<Uint8Array> {
+  const iterator: AsyncIterator<unknown> =
+    typeof (input as ReadableStream).getReader === 'function'
+      ? readerIterator((input as ReadableStream<Uint8Array>).getReader())
+      : (input as AsyncIterable<Uint8Array>)[Symbol.asyncIterator]();
+  try {
+    for (let next = await iterator.next(); !next.done; next = await iterator.next()) {
+      if (!(next.value instanceof Uint8Array)) {
+        throw callerError('Expected the stream to yield Uint8Array chunks');
+      }
+      yield next.value;
+    }
+  } finally {
+    await iterator.return?.();
+  }
+}
+
+const readerIterator = (
+  reader: ReadableStreamDefaultReader<Uint8Array>
+): AsyncIterator<unknown> => ({
+  next: () => reader.read() as Promise<IteratorResult<unknown>>,
+  return: async () => {
+    await reader.cancel().catch(() => undefined);
+    return { done: true, value: undefined };
+  },
+});
+
+export async function* streamSheetRows(
+  input: Uint8Array | ArrayBuffer | Blob | ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>,
+  options?: StreamSheetRowsOptions
+): AsyncGenerator<StreamedRow, void, undefined> {
+  if (isOneWay(input)) {
+    const chunks = bytesOf(input);
+    try {
+      yield* streamRowsFromChunks(chunks, options);
+    } finally {
+      await chunks.return(undefined);
+    }
+  } else {
+    yield* streamRowsFromSource(sourceOf(input), options);
+  }
 }

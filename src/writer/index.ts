@@ -1,7 +1,7 @@
 import { invalidInput } from '../core/errors';
-import { createExcelBlob, createExcelBuffer, PackageParts } from '../core/zip-manager';
-import { imageContentTypes, prepareDrawings } from '../core/drawings';
-import type { SheetImage } from '../core/drawings';
+import { createExcelBlob, createExcelBuffer } from '../core/zip-manager';
+import { attachmentContentTypes, newPackageCounters, prepareAttachments } from '../core/drawings';
+import type { SheetImage, SheetNote, SheetTable } from '../core/drawings';
 import {
   generatePreparedSheetXml,
   generateStylesXml,
@@ -12,8 +12,7 @@ import {
   generateRootRelsXml,
   generateCorePropsXml,
   generateAppPropsXml,
-  generateHyperlinkRelsXml,
-  drawingRelationshipIdFor,
+  generateSheetRelationships,
   sheetRelsPath,
   filterDatabaseNames,
   SheetGenerationOptions,
@@ -21,13 +20,20 @@ import {
 import { StyleManager } from '../core/style-manager';
 import { validateSheetNames } from '../core/sheet-name';
 import { rowIndexes } from '../core/rows';
-import { splitCell } from '../core/cells';
+import { isRichText, splitCell } from '../core/cells';
 import { prepareHyperlinks, withHyperlinkStyles } from '../core/hyperlinks';
 import { checkPart, printDefinedNames } from '../core/parts';
-import type { DefinedNamesPart, PageSetupPart, SheetViewPart } from '../core/parts';
+import type {
+  DefinedNamesPart,
+  PageSetupPart,
+  SheetProtectionPart,
+  SheetViewPart,
+  WorkbookProtectionPart,
+} from '../core/parts';
 import {
   AutoFilter,
   CellValue,
+  RichTextCell,
   CellValidation,
   CellStyle,
   ConditionalFormat,
@@ -61,10 +67,13 @@ export interface SheetOptions extends SheetLayout {
   name?: string;
   view?: SheetViewPart;
   pageSetup?: PageSetupPart;
+  protection?: SheetProtectionPart;
   state?: SheetState;
   autoWidth?: boolean;
   autoFilter?: AutoFilter;
 }
+
+export type PackageParts = Map<string, string | Uint8Array>;
 
 export interface ExcelWriterOptions {
   creator?: string;
@@ -72,6 +81,8 @@ export interface ExcelWriterOptions {
   subject?: string;
   sharedStrings?: boolean;
   definedNames?: DefinedNamesPart;
+  protection?: WorkbookProtectionPart;
+  transform?: (parts: PackageParts) => void;
 }
 
 export interface ExcelData {
@@ -82,6 +93,8 @@ export interface ExcelData {
   conditionalFormats?: ConditionalFormat[];
   hyperlinks?: Hyperlink[];
   images?: SheetImage[];
+  notes?: SheetNote[];
+  tables?: SheetTable[];
   options?: SheetOptions;
 }
 
@@ -105,7 +118,7 @@ export class ExcelWriter {
     return createExcelBuffer(files);
   }
 
-  private generateFiles(data: ExcelData[]): PackageParts {
+  private generateFiles(data: ExcelData[]): Record<string, string | Uint8Array> {
     const sheetCount = data.length;
 
     const shared = this._options.sharedStrings ? this.buildSharedStrings(data) : null;
@@ -113,7 +126,8 @@ export class ExcelWriter {
 
     const styleManager = new StyleManager(true);
     const sheetLinks = data.map(sheetData => prepareHyperlinks(sheetData.hyperlinks));
-    const drawings = prepareDrawings(data.map(sheetData => sheetData.images));
+    const counters = newPackageCounters();
+    const attachments = data.map(sheetData => prepareAttachments(counters, sheetData));
 
     const sheetNames = data.map((sheet, index) => sheet.options?.name || `Sheet${index + 1}`);
     validateSheetNames(sheetNames);
@@ -135,18 +149,17 @@ export class ExcelWriter {
 
     data.forEach((sheetData, index) => {
       const sheetIndex = index + 1;
+      const relationships = generateSheetRelationships(sheetLinks[index], attachments[index]);
       const sheetOptions: SheetGenerationOptions = {
         ...sheetData.options,
         mergeCells: sheetData.mergeCells,
         conditionalFormats: sheetData.conditionalFormats,
         sharedStrings: hasSharedStrings ? shared!.map : undefined,
-        drawingRelationshipId: drawings[index]
-          ? drawingRelationshipIdFor(sheetLinks[index])
-          : undefined,
+        attachmentXml: relationships.xml,
       };
 
       const sheetXml = generatePreparedSheetXml(
-        sheetData.data,
+        attachments[index].find(attachment => attachment.data)?.data ?? sheetData.data,
         sheetData.validations || [],
         sheetData.styles || {},
         styleManager,
@@ -158,20 +171,20 @@ export class ExcelWriter {
         path: `xl/worksheets/sheet${sheetIndex}.xml`,
         xml: sheetXml,
         relsPath: sheetRelsPath(sheetIndex),
-        rels: generateHyperlinkRelsXml(sheetLinks[index], drawings[index]?.relationship),
+        rels: relationships.rels,
       });
     });
 
-    const files: PackageParts = {};
+    const files: Record<string, string | Uint8Array> = {};
 
     files['[Content_Types].xml'] = generateContentTypesXml(
       sheetCount,
       hasSharedStrings,
-      imageContentTypes(drawings)
+      attachmentContentTypes(attachments)
     );
 
-    for (const drawing of drawings) {
-      for (const [path, content] of drawing?.parts ?? []) files[path] = content;
+    for (const attachment of attachments.flat()) {
+      for (const [path, content] of attachment.parts) files[path] = content;
     }
 
     files['_rels/.rels'] = generateRootRelsXml();
@@ -193,7 +206,8 @@ export class ExcelWriter {
           sheetNames
         ) ?? []),
       ],
-      sheetStates
+      sheetStates,
+      checkPart<WorkbookProtectionPart>(this._options.protection, 'workbookProtection')?.xml
     );
 
     files['xl/styles.xml'] = generateStylesXml(styleManager);
@@ -216,18 +230,37 @@ export class ExcelWriter {
     );
     files['docProps/app.xml'] = generateAppPropsXml();
 
-    return files;
+    return this.transform(files);
   }
 
-  private buildSharedStrings(data: ExcelData[]): { map: Map<string, number>; list: string[] } {
-    const map = new Map<string, number>();
-    const list: string[] = [];
+  private transform(
+    files: Record<string, string | Uint8Array>
+  ): Record<string, string | Uint8Array> {
+    const { transform } = this._options;
+    if (!transform) return files;
+    const parts: PackageParts = new Map(Object.entries(files));
+    transform(parts);
+    for (const [path, content] of parts) {
+      if (typeof content !== 'string' && !(content instanceof Uint8Array)) {
+        throw invalidInput(`transform left part "${path}" as neither a string nor a Uint8Array`);
+      }
+    }
+    return Object.fromEntries(parts);
+  }
+
+  private buildSharedStrings(data: ExcelData[]): {
+    map: Map<unknown, number>;
+    list: Array<string | RichTextCell>;
+  } {
+    const map = new Map<unknown, number>();
+    const list: Array<string | RichTextCell> = [];
 
     data.forEach(sheetData => {
       rowIndexes(sheetData.data).forEach(index => {
         sheetData.data[index].forEach(cell => {
           const { formula, value } = splitCell(cell);
-          if (formula === undefined && typeof value === 'string' && !map.has(value)) {
+          const shareable = typeof value === 'string' || isRichText(value);
+          if (formula === undefined && shareable && !map.has(value)) {
             map.set(value, list.length);
             list.push(value);
           }

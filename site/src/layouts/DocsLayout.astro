@@ -1,7 +1,7 @@
 ---
 import Base from './Base.astro';
 import '../styles/docs.css';
-import { COPY, LANGUAGES, DEFAULT_LANGUAGE, REPO, pagePath, pageUrl } from '../lib/site.mjs';
+import { COPY, LANGUAGES, DEFAULT_LANGUAGE, REPO, SITE, pagePath, pageUrl } from '../lib/site.mjs';
 import { loadPages, renderMarkdown, navGroups, orderedPages } from '../lib/docs.mjs';
 
 const { page } = Astro.props;
@@ -22,8 +22,9 @@ const alternates = [
 ];
 const toc = headings.filter(heading => heading.depth === 2);
 const title = `${page.title} | excel-bridge docs`;
+const markdown = `${SITE}/${page.lang === DEFAULT_LANGUAGE ? '' : `${page.lang}/`}${page.slug}.md`;
 ---
-<Base title={title} description={page.description} lang={page.lang} canonical={pageUrl(page.lang, page.slug)} alternates={alternates} ogType="article" current="docs" languages={languages} bodyClass="docs">
+<Base title={title} description={page.description} lang={page.lang} canonical={pageUrl(page.lang, page.slug)} alternates={alternates} ogType="article" current="docs" languages={languages} bodyClass="docs" markdown={markdown}>
   <div class="wrap docs-shell">
     <nav class="rail" aria-label={copy.docs}>
       <details class="rail-fold" open>

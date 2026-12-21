@@ -2,7 +2,9 @@ import { invalidInput } from '../core/errors';
 import { parseRange } from '../core/cell-ref';
 import { escapeXmlAttr } from '../core/xml-escape';
 import { XML_NS } from '../core/constants';
-import type { DrawingPackage, SheetImage } from '../core/drawings';
+import { nextNumber } from '../core/drawings';
+import type { AttachmentPackage, SheetImage } from '../core/drawings';
+import type { ImageAnchorPoint, ParsedImage } from '../reader/images';
 
 export type { SheetImage } from '../core/drawings';
 
@@ -28,13 +30,15 @@ const DRAWING_RELATIONSHIP =
   'http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing';
 const DRAWING_CONTENT_TYPE = 'application/vnd.openxmlformats-officedocument.drawing+xml';
 
-const drawingPackage: DrawingPackage = {
-  prepare: (drawingNumber, images, firstMediaNumber) => {
+const drawingPackage: AttachmentPackage<SheetImage> = {
+  prepare: (images, counters) => {
+    const drawingNumber = nextNumber(counters, 'drawing');
+    const lastMediaNumber = nextNumber(counters, 'media', images.length);
     const mediaFiles = images.map((entry, index) => {
       if (!(entry.data instanceof Uint8Array) || typeof entry.anchorXml !== 'function') {
         throw invalidInput('Create each entry of images with image()');
       }
-      return `image${firstMediaNumber + index}.${entry.extension}`;
+      return `image${lastMediaNumber - images.length + index + 1}.${entry.extension}`;
     });
     const drawingPath = `xl/drawings/drawing${drawingNumber}.xml`;
     const drawingXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -56,12 +60,10 @@ const drawingPackage: DrawingPackage = {
         [`xl/drawings/_rels/drawing${drawingNumber}.xml.rels`, relsXml],
         ...images.map((entry, index) => [`xl/media/${mediaFiles[index]}`, entry.data] as const),
       ],
-      contentTypes: images.map(entry => [entry.extension, entry.contentType] as const),
-      override: [drawingPath, DRAWING_CONTENT_TYPE],
-      relationship: {
-        target: `../drawings/drawing${drawingNumber}.xml`,
-        type: DRAWING_RELATIONSHIP,
-      },
+      defaults: images.map(entry => [entry.extension, entry.contentType] as const),
+      overrides: [[drawingPath, DRAWING_CONTENT_TYPE]],
+      relationships: [[DRAWING_RELATIONSHIP, `../drawings/drawing${drawingNumber}.xml`]],
+      sheetXml: ([relationshipId]) => `\n  <drawing r:id="${relationshipId}"/>`,
     };
   },
 };
@@ -129,8 +131,36 @@ const checkPixels = (label: string, value: number): number => {
   return value;
 };
 
-const marker = (tag: 'from' | 'to', col: number, row: number): string =>
-  `<xdr:${tag}><xdr:col>${col}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${row}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:${tag}>`;
+const marker = (
+  tag: 'from' | 'to',
+  {
+    col,
+    row,
+    colOffset = 0,
+    rowOffset = 0,
+  }: Partial<ImageAnchorPoint> & { col: number; row: number }
+): string =>
+  `<xdr:${tag}><xdr:col>${col}</xdr:col><xdr:colOff>${colOffset * EMU_PER_PIXEL}</xdr:colOff><xdr:row>${row}</xdr:row><xdr:rowOff>${rowOffset * EMU_PER_PIXEL}</xdr:rowOff></xdr:${tag}>`;
+
+const extentOf = (width: number, height: number): string =>
+  `cx="${width * EMU_PER_PIXEL}" cy="${height * EMU_PER_PIXEL}"`;
+
+const anchorXml =
+  (
+    from: ImageAnchorPoint | { col: number; row: number },
+    to: ImageAnchorPoint | { col: number; row: number } | undefined,
+    extent: string,
+    name: string | undefined,
+    description: string | undefined
+  ): SheetImage['anchorXml'] =>
+  (pictureId, relationshipId) => {
+    const pictureName = escapeXmlAttr(name ?? `Picture ${pictureId}`);
+    const descriptionAttribute = description ? ` descr="${escapeXmlAttr(description)}"` : '';
+    const picture = `<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${pictureId + 1}" name="${pictureName}"${descriptionAttribute}/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="${relationshipId}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ${extent}/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/>`;
+    return to
+      ? `\n  <xdr:twoCellAnchor editAs="oneCell">${marker('from', from)}${marker('to', to)}${picture}</xdr:twoCellAnchor>`
+      : `\n  <xdr:oneCellAnchor>${marker('from', from)}<xdr:ext ${extent}/>${picture}</xdr:oneCellAnchor>`;
+  };
 
 export const image = (
   data: Uint8Array | ArrayBuffer,
@@ -143,22 +173,32 @@ export const image = (
   const singleCell = start.row === end.row && start.col === end.col;
   const width = checkPixels('width', options.width ?? format.width);
   const height = checkPixels('height', options.height ?? format.height);
-  const extent = `cx="${width * EMU_PER_PIXEL}" cy="${height * EMU_PER_PIXEL}"`;
 
   return {
     extension: format.extension,
     contentType: format.contentType,
     data: bytes,
     drawingPackage,
-    anchorXml: (pictureId, relationshipId) => {
-      const name = escapeXmlAttr(options.name ?? `Picture ${pictureId}`);
-      const description = options.description
-        ? ` descr="${escapeXmlAttr(options.description)}"`
-        : '';
-      const picture = `<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${pictureId + 1}" name="${name}"${description}/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="${relationshipId}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill><xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext ${extent}/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/>`;
-      return singleCell
-        ? `\n  <xdr:oneCellAnchor>${marker('from', start.col, start.row)}<xdr:ext ${extent}/>${picture}</xdr:oneCellAnchor>`
-        : `\n  <xdr:twoCellAnchor editAs="oneCell">${marker('from', start.col, start.row)}${marker('to', end.col + 1, end.row + 1)}${picture}</xdr:twoCellAnchor>`;
-    },
+    anchorXml: anchorXml(
+      start,
+      singleCell ? undefined : { col: end.col + 1, row: end.row + 1 },
+      extentOf(width, height),
+      options.name,
+      options.description
+    ),
   };
 };
+
+export const restoreImage = (parsed: ParsedImage): SheetImage => ({
+  extension: parsed.extension as SheetImage['extension'],
+  contentType: parsed.contentType,
+  data: parsed.data,
+  drawingPackage,
+  anchorXml: anchorXml(
+    parsed.from,
+    parsed.to,
+    extentOf(parsed.width ?? 0, parsed.height ?? 0),
+    parsed.name,
+    parsed.description
+  ),
+});

@@ -1,6 +1,6 @@
 ---
 title: Rellena una plantilla
-description: Rellena marcadores o cambia celdas de un .xlsx existente y conserva sus imágenes, gráficos, tablas dinámicas, configuración de impresión y estilos.
+description: Rellena marcadores, repite una fila de plantilla o cambia celdas de un .xlsx existente y conserva sus imágenes, gráficos, tablas dinámicas, configuración de impresión y estilos.
 group: Guía
 groupOrder: 2
 order: 7.5
@@ -8,7 +8,7 @@ order: 7.5
 
 # Rellena una plantilla
 
-`fillTemplate` y `patchWorkbook` cambian valores de celdas en un `.xlsx` existente y copian sin cambios todas las demás partes del archivo. Una plantilla hecha en Excel conserva sus logotipos, gráficos, tablas dinámicas, comentarios, tablas de Excel, nombres definidos, configuración de impresión, temas, macros y estilos.
+`fillTemplate` y `patchWorkbook` cambian valores de celdas en un `.xlsx` existente, pueden repetir una fila de plantilla con estilo una vez por elemento y copian sin cambios todas las demás partes del archivo. Una plantilla hecha en Excel conserva sus logotipos, gráficos, tablas dinámicas, comentarios, tablas de Excel, nombres definidos, configuración de impresión, temas, macros y estilos.
 
 `Workbook` reconstruye el archivo a partir de lo que modela la biblioteca, así que descarta esas partes. Usa estas dos funciones cuando el archivo viene de un diseñador y debe quedar tal cual.
 
@@ -50,9 +50,62 @@ Un marcador cuyo nombre no está en los datos se queda como está. El texto nuev
 Un array 2D cuyo marcador está solo en una celda rellena un bloque que empieza en esa celda. Las filas avanzan hacia abajo y las columnas hacia la derecha.
 
 - Cada columna toma el estilo de la celda que está en la fila del marcador y en la misma columna, o el estilo del marcador si esa celda no existe. Da estilo a la primera fila del bloque en la plantilla, incluido un formato de fecha para las columnas de fechas.
-- El bloque sobrescribe las celdas que tiene debajo. No inserta filas, así que deja suficientes filas vacías debajo.
+- Por defecto el bloque sobrescribe las celdas que tiene debajo, así que deja suficientes filas vacías debajo. Pasa `{ insertRows: true }` para que inserte filas, como explica la sección siguiente.
 - Dos marcadores que rellenarían la misma celda lanzan `INVALID_INPUT`.
 - Un array vacío vacía la celda del marcador.
+
+## Repite una fila de plantilla
+
+Pasa `{ insertRows: true }` y un bloque hace crecer la hoja en lugar de sobrescribirla. La fila del marcador pasa a ser una fila de plantilla: un bloque de N filas la rellena a ella y a N - 1 copias insertadas justo debajo, y el resto de la hoja baja.
+
+```ts title="grow.ts"
+import { ExcelWriter, fillTemplate, parseExcel } from 'excel-bridge';
+
+const template = new ExcelWriter().createWorkbookBuffer([
+  {
+    data: [
+      ['Item', 'Qty', 'Price', 'Total'],
+      ['{{lines}}', null, null, { formula: 'B2*C2' }],
+      ['Total', null, null, { formula: 'SUM(D2:D2)' }],
+    ],
+    styles: { '1-2': { numberFormat: '#,##0.00', background: '#FFF2CC' } },
+    options: { name: 'Invoice' },
+  },
+]);
+
+const invoice = fillTemplate(
+  template,
+  {
+    lines: [
+      ['Laptop', 2, 999.99],
+      ['Dock', 2, 149.5],
+      ['Cable', 5, 9.9],
+    ],
+  },
+  { insertRows: true }
+);
+const rows = parseExcel(invoice).sheets[0].data;
+console.log(rows[3][3].formula, rows[4][3].formula);
+```
+
+El ejemplo imprime `B4*C4 SUM(D2:D4)`: la copia de `B2*C2` lee su propia fila, y el total bajo las líneas ahora abarca las tres.
+
+Cada fila insertada es una copia de la fila de plantilla:
+
+- Sus celdas conservan sus estilos, y se copian la altura de la fila y los demás ajustes de fila.
+- El texto y los números que ningún marcador sustituye se copian tal cual.
+- Una fórmula se mueve a su fila, como al rellenar hacia abajo: `B2*C2` pasa a ser `B3*C3`. La copia no tiene valor guardado hasta que Excel recalcula.
+- Un rango combinado dentro de la fila de plantilla se copia en cada fila nueva.
+- Los demás marcadores de la fila de plantilla se rellenan en cada copia. Dos bloques en la misma fila la hacen crecer juntos, hasta el largo del mayor; el bloque más corto deja vacía la celda de su marcador en las filas de más.
+
+Las filas de abajo bajan, y todo lo que apunta a ellas las sigue: las fórmulas de todas las hojas, las celdas combinadas, los formatos condicionales, las validaciones de datos, los hipervínculos, el autofiltro, los saltos de página, los nombres definidos y el área de impresión, las notas, las tablas de Excel, los orígenes de las cachés de tablas dinámicas, las series de los gráficos, y las imágenes y los gráficos anclados bajo la fila de plantilla.
+
+Un rango que abarca la fila de plantilla crece para abarcar sus copias. `SUM(D2:D2)` pasa a ser `SUM(D2:D4)`, y lo mismo ocurre con una tabla de Excel, una serie de un gráfico, una validación o un formato condicional sobre la fila de plantilla y el área de impresión. Esto difiere de Insertar en Excel, que no toca un rango que termina justo encima de las filas insertadas. Una referencia a una sola celda de la fila de plantilla se queda en ella, y las fórmulas dentro de la fila de plantilla no crecen, así que un total acumulado como `SUM($D$2:D2)` sigue siendo un total acumulado.
+
+Una fórmula compartida sigue compartida cuando cada celda sigue leyendo las mismas celdas tras el movimiento. Si no, cada celda recibe su propia fórmula.
+
+> [!LIMIT]
+> Un bloque de una fila no inserta nada, y un bloque vacío solo vacía la celda de su marcador: la fila de plantilla se queda. Los hipervínculos de la fila de plantilla no se copian. Una fórmula matricial sobre varias celdas o una tabla de datos en la fila de plantilla lanza `UNSUPPORTED`, y las filas que pasarían de la fila 1.048.576 lanzan `INVALID_INPUT`. Las referencias a otros libros y las referencias 3D como `Jan:Dec!A1` no cambian. Los valores en caché de los gráficos y las tablas dinámicas se conservan tal cual, y los valores que pasas, como una `{ formula }`, se escriben exactamente como los das.
 
 ## Cambia celdas directamente
 
@@ -73,9 +126,24 @@ console.log(parseExcel(patched).sheets[0].data[1][1].value);
 
 Una celda existente conserva su estilo. Una celda que no existe se crea en su fila, en orden de columna, y la fila se crea en orden de fila si hace falta. Una celda nueva no tiene estilo, así que un `Date` solo puede ir en una celda existente con formato de fecha. Cuando dos cambios nombran la misma celda, gana el último. Un nombre de hoja que no existe lanza `INVALID_INPUT`.
 
+Un cambio `{ sheet, duplicateRow, count? }` copia una fila debajo de sí misma `count` veces (una por defecto), con las mismas reglas que un [bloque que crece](#repite-una-fila-de-plantilla). `duplicateRow` es el número de fila que muestra Excel, desde 1. Los cambios se aplican en orden, así que un cambio de celda posterior se refiere a la hoja tal como queda tras la copia.
+
+```ts title="duplicate.ts"
+import fs from 'node:fs';
+import { parseExcel, patchWorkbook } from 'excel-bridge';
+
+const patched = patchWorkbook(fs.readFileSync('sales.xlsx'), [
+  { sheet: 'Sales', duplicateRow: 2, count: 2 },
+  { sheet: 'Sales', cell: 'A3', value: 'b' },
+  { sheet: 'Sales', cell: 'A4', value: 'c' },
+]);
+console.log(parseExcel(patched).sheets[0].data.map(row => row[0].value));
+```
+
 ## Qué cambia en el archivo
 
 - Solo se reescriben las hojas con cambios, y solo cambian los elementos `<c>` y `<row>` editados. Todo lo demás en esas hojas, incluidos los elementos que esta biblioteca no conoce, se queda byte a byte.
+- Cuando se insertan filas, también se reescriben las filas de debajo y los rangos y partes que enumera [Repite una fila de plantilla](#repite-una-fila-de-plantilla). Una hoja que nunca nombra la hoja editada se queda como está.
 - `xl/workbook.xml` recibe `fullCalcOnLoad="1"` en `<calcPr>`, así que Excel recalcula todas las fórmulas al abrir el archivo.
 - `xl/calcChain.xml` se elimina, junto con su entrada en `[Content_Types].xml` y su relación en `xl/_rels/workbook.xml.rels`. Excel lo reconstruye.
 - Todas las demás partes se copian con el mismo contenido. El zip se escribe de nuevo, así que los bytes comprimidos y las marcas de tiempo cambian.

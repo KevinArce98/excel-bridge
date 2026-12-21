@@ -97,13 +97,13 @@ fs.writeFileSync('sales.xlsx', bytes);
 
 La lista completa está en [Límites y alternativas](../../limitations/). Quédate con write-excel-file, o elige otra biblioteca, si dependes de alguno de estos puntos:
 
-- Crear gráficos, comentarios, tablas de Excel, tablas dinámicas, texto enriquecido y bordes diagonales. Las imágenes ([`image()`](../../guide/images/)) y la configuración de impresión ([`pageSetup()`](../../guide/layout/#impresion)) sí están soportadas.
-- ODS y los antiguos formatos `.xls` y `.xlsb`. El CSV lo cubren [`sheetToCsv` y `csvToRows`](../../guide/import-export/), y las importaciones validadas con un esquema, `readSheetWithSchema`.
+- Crear gráficos y tablas dinámicas. Las imágenes ([`image()`](../../guide/images/)), la configuración de impresión ([`pageSetup()`](../../guide/layout/#impresion)), las notas, las tablas de Excel y la protección de hojas ([`note()`, `table()` y `sheetProtection()`](../../guide/notes-tables/)), el texto enriquecido y los bordes diagonales ([Da estilo a las celdas](../../guide/styling/)) sí están soportados. Para modificar el XML generado para cualquier otra cosa, usa la opción [`transform`](../../guide/notes-tables/#cambia-el-paquete-antes-de-comprimirlo) del escritor.
+- Escribir ODS, `.xlsb` o el antiguo formato `.xls`. El CSV lo cubren [`sheetToCsv` y `csvToRows`](../../guide/import-export/), y las importaciones validadas con un esquema, `readSheetWithSchema`.
 
 ## Por qué cambiar
 
 - **Lectura y escritura en un solo paquete.** `ExcelReader` lee celdas con tipo, estilos, combinaciones y diseño, y `Workbook` carga un archivo, lo edita y lo guarda.
-- **Tamaño.** Escribir con `ExcelWriter` agrega 14.6 KB min+gzip a un paquete de navegador, frente a 19.8 KB de `write-excel-file/universal`. Leer con `ExcelReader` agrega 11.9 KB. Consulta [Rendimiento y tamaño](../../performance/).
+- **Tamaño.** Escribir con `ExcelWriter` agrega 16.0 KB min+gzip a un paquete de navegador, frente a 19.8 KB de `write-excel-file/universal`. Leer con `ExcelReader` agrega 14.0 KB. Consulta [Rendimiento y tamaño](../../performance/).
 - **Validación de datos, hipervínculos, autofiltros y un escritor de streaming** que toma las filas de cualquier iterable síncrono o asíncrono.
 - **Una sola dependencia en tiempo de ejecución**, `fflate`, y compilaciones ESM y CommonJS con tree-shaking y tipos para cada exportación.
 - **Versiones firmadas.** Las versiones desde la 1.2.0 se publican en npm con procedencia (provenance).

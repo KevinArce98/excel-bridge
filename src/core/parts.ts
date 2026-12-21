@@ -1,6 +1,12 @@
 import { invalidInput } from './errors';
 import type { DefinedName } from './xml-templates';
-import type { DefinedNameInput, PageSetup, SheetView } from './types';
+import type {
+  DefinedNameInput,
+  PageSetup,
+  SheetProtection,
+  SheetView,
+  WorkbookProtection,
+} from './types';
 
 export interface SheetViewPart {
   readonly kind: 'sheetView';
@@ -23,7 +29,24 @@ export interface DefinedNamesPart {
   readonly resolve: (sheetNames: string[]) => DefinedName[];
 }
 
-type Part = SheetViewPart | PageSetupPart | DefinedNamesPart;
+export interface SheetProtectionPart {
+  readonly kind: 'sheetProtection';
+  readonly protection: SheetProtection;
+  readonly xml: string;
+}
+
+export interface WorkbookProtectionPart {
+  readonly kind: 'workbookProtection';
+  readonly protection: WorkbookProtection;
+  readonly xml: string;
+}
+
+type Part =
+  | SheetViewPart
+  | PageSetupPart
+  | DefinedNamesPart
+  | SheetProtectionPart
+  | WorkbookProtectionPart;
 
 export const checkPart = <T extends Part>(value: unknown, kind: T['kind']): T | undefined => {
   if (value === undefined) return undefined;

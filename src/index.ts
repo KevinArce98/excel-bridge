@@ -160,3 +160,66 @@ export type { CsvToRowsOptions } from './csv/read';
 export { XLSX_CONTENT_TYPE } from './core/constants';
 export { downloadXlsx } from './delivery/download';
 export { toReadableStream, xlsxResponse } from './delivery/response';
+
+export { tanStackTableToSheet } from './grid/tanstack';
+export type {
+  TanStackColumnLike,
+  TanStackRowLike,
+  TanStackRowModelLike,
+  TanStackTableLike,
+  TanStackTableToSheetOptions,
+} from './grid/tanstack';
+export { agGridToSheet } from './grid/ag-grid';
+export type {
+  AgGridApiLike,
+  AgGridColumnLike,
+  AgGridRowNodeLike,
+  AgGridToSheetOptions,
+} from './grid/ag-grid';
+export { muiDataGridToSheet } from './grid/mui';
+export type {
+  MuiDataGridApiLike,
+  MuiDataGridApiRefLike,
+  MuiDataGridColumnLike,
+  MuiDataGridToSheetOptions,
+} from './grid/mui';
+export type { GridToSheetOptions } from './grid/shared';
+export { parseXls, parseXlsFromFile } from './xls';
+export { detectSpreadsheetFormat } from './xls/detect';
+export type { SpreadsheetFormat } from './xls/detect';
+export { readImages } from './reader/images';
+export type { ImageAnchorPoint, ParsedImage, ReadImagesPart } from './reader/images';
+export { readNotes } from './reader/notes';
+export type { ReadNotesPart } from './reader/notes';
+export { readTables } from './reader/tables';
+export type { ReadTablesPart } from './reader/tables';
+export { readProtection } from './reader/protection';
+export type { ReadProtectionPart } from './reader/protection';
+export type { DuplicateRowEdit, FillTemplateOptions } from './template';
+export { note } from './notes';
+export type { NoteOptions, SheetNote } from './notes';
+export { table } from './tables';
+export type { SheetTable } from './tables';
+export { sheetProtection, workbookProtection } from './protection';
+export type { SheetProtectionPart, WorkbookProtectionPart } from './protection';
+export type { PackageParts } from './writer';
+export type {
+  ConditionalFormatThreshold,
+  DataBarConditionalFormat,
+  IconSetConditionalFormat,
+  IconSetName,
+  Note,
+  PasswordHash,
+  RichTextCell,
+  RichTextRun,
+  SheetProtection,
+  TableDefinition,
+  TableOptions,
+  TableStyle,
+  TotalsRowFunction,
+  WorkbookProtection,
+} from './core/types';
+export { formatCellValue } from './format';
+export type { FormatCellValueOptions, FormattableValue } from './format';
+export { sheetToHtml } from './html/sheet';
+export type { SheetToHtmlOptions } from './html/sheet';

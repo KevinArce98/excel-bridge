@@ -20,15 +20,15 @@ Los escritores devuelven un `Uint8Array` simple, no un `Buffer`, y Express 4 env
 
 ## ¿Puede conservar gráficos, imágenes o comentarios?
 
-Depende de cómo edites el archivo. [`fillTemplate` y `patchWorkbook`](../guide/templates/) cambian valores de celda y copian todas las demás partes sin cambios, así que los gráficos, las imágenes, los comentarios, las tablas dinámicas y las macros de una plantilla se conservan. `Workbook` reconstruye el archivo a partir de lo que modela: conserva la configuración de impresión y los nombres definidos, pero descarta imágenes, gráficos, comentarios, tablas de Excel y tablas dinámicas. Para crear imágenes, usa [`image()`](../guide/images/); crear gráficos, comentarios, tablas y tablas dinámicas no está soportado. Consulta [Límites y alternativas](../limitations/).
+Depende de cómo edites el archivo. [`fillTemplate` y `patchWorkbook`](../guide/templates/) cambian valores de celda y copian todas las demás partes sin cambios, así que los gráficos, las imágenes, los comentarios, las tablas dinámicas y las macros de una plantilla se conservan. `Workbook` reconstruye el archivo a partir de lo que modela: conserva las notas (los comentarios clásicos de Excel), las tablas de Excel, la protección de hojas, la configuración de impresión, los nombres definidos y las imágenes ancladas a celdas, pero descarta gráficos, comentarios encadenados y tablas dinámicas. Para crear imágenes, usa [`image()`](../guide/images/); para leerlas, [`readImages()`](../guide/images/#lee-imagenes), y para notas y tablas, [`note()` y `table()`](../guide/notes-tables/); crear gráficos y tablas dinámicas no está soportado. Consulta [Límites y alternativas](../limitations/).
 
 ## ¿Puedo rellenar una plantilla y conservar todo lo demás?
 
-Sí, con [`fillTemplate`](../guide/templates/), que reemplaza los `{{marcadores}}` en el texto de las celdas, o con `patchWorkbook`, que define celdas por dirección. Ambos conservan gráficos, macros, nombres definidos, temas y todas las demás partes. Solo cambian valores de celda: no insertan filas, no añaden estilos ni editan hojas. Para eso, carga el archivo con `Workbook`, que [descarta lo que no modela](../guide/workbook/#que-cambia-o-descarta).
+Sí, con [`fillTemplate`](../guide/templates/), que reemplaza los `{{marcadores}}` en el texto de las celdas, o con `patchWorkbook`, que define celdas por dirección. Ambos conservan gráficos, macros, nombres definidos, temas y todas las demás partes. Cambian valores de celda y, con `insertRows`, repiten una fila de plantilla una vez por elemento, pero no añaden estilos, no eliminan filas ni editan hojas. Para eso, carga el archivo con `Workbook`, que [descarta lo que no modela](../guide/workbook/#que-cambia-o-descarta).
 
 ## ¿Cuánto pesa?
 
-Depende de lo que importes. `ExcelWriter` agrega 14.6 KB min+gzip a un paquete de navegador, `ExcelReader` 11.9 KB, `streamSheetRows` 8.9 KB, `createExcelWorkbookStream` 14.3 KB y todo junto 43.5 KB. No es el más pequeño en cada fila de la comparación. Consulta [Rendimiento y tamaño](../performance/).
+Depende de lo que importes. `ExcelWriter` agrega 16.0 KB min+gzip a un paquete de navegador, `ExcelReader` 14.0 KB, `streamSheetRows` 10.9 KB, `createExcelWorkbookStream` 15.1 KB y todo junto 73.8 KB. No es el más pequeño en cada fila de la comparación. Consulta [Rendimiento y tamaño](../performance/).
 
 ## ¿Es el más rápido?
 
@@ -56,7 +56,11 @@ La biblioteca nunca calcula fórmulas. El archivo le pide a Excel que recalcule 
 
 ## ¿Lee o escribe CSV?
 
-Sí. [`sheetToCsv`](../guide/import-export/) convierte una hoja leída en CSV RFC 4180, y `csvToRows` analiza CSV en filas que acepta el escritor. ODS y los antiguos `.xls` y `.xlsb` no están soportados; usa hucre o SheetJS para esos formatos. Consulta [Límites y alternativas](../limitations/).
+Sí. [`sheetToCsv`](../guide/import-export/) convierte una hoja leída en CSV RFC 4180, y `csvToRows` analiza CSV en filas que acepta el escritor. ODS y `.xlsb` no están soportados; usa hucre o SheetJS para esos formatos. Consulta [Límites y alternativas](../limitations/).
+
+## ¿Puede leer un archivo .xls antiguo?
+
+Sí. `parseXls` lee un `.xls` de Excel 97-2003 en el mismo `ParsedWorkbook` que `parseExcel`, con valores, fechas, formatos de número, rangos combinados y diseño, pero sin los demás estilos ni el texto de las fórmulas. No escribe `.xls`, y no lee archivos de Excel 5.0/95 ni archivos protegidos con contraseña. Consulta [Lee un archivo .xls antiguo](../guide/reading/#lee-un-archivo-xls-antiguo).
 
 ## ¿Puede leer un archivo enorme sin cargarlo completo?
 
@@ -72,4 +76,4 @@ Sin una anotación, TypeScript amplía literales como `align: 'center'` a `strin
 
 ## ¿Se ha probado el resultado en Excel?
 
-Los archivos se escriben para Excel 2016 y posteriores, pero CI no los abre en Excel, LibreOffice ni Google Sheets. El lector se prueba con archivos escritos por ExcelJS, SheetJS y hucre. Consulta [Límites y alternativas](../limitations/#donde-se-ha-probado).
+Los archivos se escriben para Excel 2016 y posteriores, pero CI no los abre en Excel, LibreOffice ni Google Sheets. El lector se prueba con archivos escritos por ExcelJS, SheetJS y hucre, y el lector de `.xls`, con archivos escritos por SheetJS. Consulta [Límites y alternativas](../limitations/#donde-se-ha-probado).

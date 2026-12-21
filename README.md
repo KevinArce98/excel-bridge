@@ -2,21 +2,21 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png" />
-  <img src="assets/banner-light.png" alt="excel-bridge: read and write styled .xlsx in the browser and Node. The ExcelWriter import weighs 14.6 KB min+gzip." width="100%" />
+  <img src="assets/banner-light.png" alt="excel-bridge: read and write styled .xlsx in the browser and Node. The ExcelWriter import weighs 16.0 KB min+gzip." width="100%" />
 </picture>
 
 <br />
 
 **Read and write styled `.xlsx` files in the browser and Node.js, without shipping ExcelJS or SheetJS.**
 
-Import a class and your bundler ships only that part: the writer adds 14.6 KB min+gzip.
+Import a class and your bundler ships only that part: the writer adds 16.0 KB min+gzip.
 
 <br />
 
 [![Live demo](https://img.shields.io/badge/demo-live-22c55e?labelColor=16191c)](https://excel-bridge.kevinarias.dev/)
 [![npm version](https://img.shields.io/npm/v/excel-bridge?logo=npm&label=npm&color=22c55e)](https://www.npmjs.com/package/excel-bridge)
 [![npm downloads](https://img.shields.io/npm/dm/excel-bridge?label=downloads&color=22c55e)](https://www.npmjs.com/package/excel-bridge)
-[![ExcelWriter size](https://img.shields.io/badge/ExcelWriter-14.6%20KB%20min%2Bgzip-22c55e?labelColor=16191c)](https://excel-bridge.kevinarias.dev/performance/)
+[![ExcelWriter size](https://img.shields.io/badge/ExcelWriter-16.0%20KB%20min%2Bgzip-22c55e?labelColor=16191c)](https://excel-bridge.kevinarias.dev/performance/)
 [![CI](https://img.shields.io/github/actions/workflow/status/KevinArce98/excel-bridge/ci.yml?branch=main&label=CI&logo=github)](https://github.com/KevinArce98/excel-bridge/actions)
 [![types](https://img.shields.io/npm/types/excel-bridge?color=22c55e)](https://www.npmjs.com/package/excel-bridge)
 [![license](https://img.shields.io/npm/l/excel-bridge?color=22c55e)](./LICENSE)
@@ -31,11 +31,14 @@ Import a class and your bundler ships only that part: the writer adds 14.6 KB mi
 
 ## Why excel-bridge
 
-- **Small and tree-shakeable.** `ExcelWriter` adds 14.6 KB and `ExcelReader` 11.9 KB min+gzip. Import only the class you need. ESM and CJS builds.
-- **Read and write.** Cell styles with per-side borders, formulas with stored results, dates, merged cells, freeze panes, row heights, conditional formatting, data validation, autofilters, hyperlinks, hidden sheets and multi-sheet workbooks.
+- **Small and tree-shakeable.** `ExcelWriter` adds 16.0 KB and `ExcelReader` 14.0 KB min+gzip. Import only the class you need. ESM and CJS builds.
+- **Read and write.** Cell styles with per-side and diagonal borders, rich text, formulas with stored results, dates, merged cells, freeze panes, row heights, conditional formatting with data bars and icon sets, data validation, autofilters, hyperlinks, images, notes, Excel tables, sheet protection, hidden sheets and multi-sheet workbooks.
+- **Edit and fill templates.** Insert, delete and duplicate rows and columns with formulas, merges and ranges following along, and fill a styled template row once per item while the template keeps its charts, images and pivot tables.
+- **Read legacy `.xls`.** `parseXls` reads Excel 97-2003 files into the same typed workbook as `.xlsx`.
 - **One API for the browser and Node.js.** `Blob` and `File` in the browser, `Uint8Array` in Node.js.
 - **TypeScript-first.** Typed cells, typed styles and typed errors.
-- **Built for large files.** A streaming writer for million-row exports, a row-by-row reader for large uploads, and reader limits for files you did not make.
+- **Built for large files.** A streaming writer for million-row exports, a row-by-row reader that also takes a one-way stream such as `fetch().body` or `fs.createReadStream`, and reader limits for files you did not make.
+- **Export a data grid in one call.** Adapters for TanStack Table, AG Grid and MUI X Data Grid turn what the grid shows into a sheet.
 - **One dependency.** `fflate`. The reader has its own small XML tokenizer.
 - **Signed releases.** Releases from 1.2.0 on are published to npm with [provenance](https://docs.npmjs.com/generating-provenance-statements).
 
@@ -80,8 +83,9 @@ In the browser, `createWorkbook` returns a `Blob` and `parseFromFile` reads a `F
 The full documentation, in English and Spanish, is at **[excel-bridge.kevinarias.dev](https://excel-bridge.kevinarias.dev/getting-started/)**:
 
 - [Getting started](https://excel-bridge.kevinarias.dev/getting-started/) · [Write values and formulas](https://excel-bridge.kevinarias.dev/guide/values/) · [Style cells](https://excel-bridge.kevinarias.dev/guide/styling/) · [Lay out sheets](https://excel-bridge.kevinarias.dev/guide/layout/) · [Add rules](https://excel-bridge.kevinarias.dev/guide/rules/)
-- [Read a workbook](https://excel-bridge.kevinarias.dev/guide/reading/) · [Rows as objects](https://excel-bridge.kevinarias.dev/guide/objects/) · [Edit a workbook](https://excel-bridge.kevinarias.dev/guide/workbook/) · [Stream big exports](https://excel-bridge.kevinarias.dev/guide/streaming/) · [Handle errors and limits](https://excel-bridge.kevinarias.dev/guide/errors/)
+- [Notes, tables and protection](https://excel-bridge.kevinarias.dev/guide/notes-tables/) · [Read a workbook](https://excel-bridge.kevinarias.dev/guide/reading/) · [Rows as objects](https://excel-bridge.kevinarias.dev/guide/objects/) · [Edit a workbook](https://excel-bridge.kevinarias.dev/guide/workbook/) · [Fill a template](https://excel-bridge.kevinarias.dev/guide/templates/) · [Export a data grid](https://excel-bridge.kevinarias.dev/guide/data-grids/) · [Stream big exports](https://excel-bridge.kevinarias.dev/guide/streaming/) · [Handle errors and limits](https://excel-bridge.kevinarias.dev/guide/errors/)
 - [API reference](https://excel-bridge.kevinarias.dev/api/) · [Performance and size](https://excel-bridge.kevinarias.dev/performance/) · [Limits and alternatives](https://excel-bridge.kevinarias.dev/limitations/) · [Upgrading](./UPGRADING.md)
+- For AI assistants: [llms.txt](https://excel-bridge.kevinarias.dev/llms.txt) and [llms-full.txt](https://excel-bridge.kevinarias.dev/llms-full.txt), also [in Spanish](https://excel-bridge.kevinarias.dev/es/llms.txt).
 
 ## Guides
 
@@ -93,9 +97,9 @@ The full documentation, in English and Spanish, is at **[excel-bridge.kevinarias
 
 excel-bridge writes reports and reads them back. It is not the right tool for:
 
-- **Images, charts, comments, pivot tables or editing a file while keeping everything you did not touch.** ExcelJS and hucre cover many of these.
-- **Very large files you must read from a one-way stream, or with their styles.** [`streamSheetRows`](https://excel-bridge.kevinarias.dev/guide/reading/#read-a-large-file-row-by-row) reads values row by row from bytes or a `Blob`, not from a one-way `ReadableStream`.
-- **CSV, ODS or legacy `.xls`.** Use hucre or SheetJS.
+- **Charts, pivot tables, threaded comments or editing a file beyond values and rows while keeping everything you did not touch.** ExcelJS and hucre cover many of these.
+- **Very large files you must read with their styles.** [`streamSheetRows`](https://excel-bridge.kevinarias.dev/guide/reading/#read-a-large-file-row-by-row) reads values row by row, not styles or layout.
+- **ODS, `.xlsb`, or writing `.xls`.** Use hucre or SheetJS. CSV is covered by `sheetToCsv` and `csvToRows`.
 
 It is not the smallest on every row of the [size comparison](https://excel-bridge.kevinarias.dev/performance/), and CI opens its output in LibreOffice but not in Excel or Google Sheets. [Limits and alternatives](https://excel-bridge.kevinarias.dev/limitations/) has the full list.
 

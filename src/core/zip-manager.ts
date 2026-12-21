@@ -53,26 +53,19 @@ export const takeFromBudget = (budget: PartBudget, name: string, size: number): 
   }
 };
 
-export const extractParts = (
+export const extractBinaryParts = (
   buffer: Uint8Array,
   select?: (path: string) => boolean,
   budget?: PartBudget
-): ExcelFiles => {
+): Record<string, Uint8Array> => {
   try {
-    const unzipped = unzipSync(buffer, {
+    return unzipSync(buffer, {
       filter: ({ name, originalSize }) => {
         if (select && !select(name)) return false;
         if (budget) takeFromBudget(budget, name, originalSize);
         return true;
       },
     });
-    const files: ExcelFiles = {};
-
-    for (const [path, content] of Object.entries(unzipped)) {
-      files[path] = strFromU8(content);
-    }
-
-    return files;
   } catch (cause) {
     throw cause instanceof ExcelBridgeError
       ? cause
@@ -80,6 +73,18 @@ export const extractParts = (
           cause,
         });
   }
+};
+
+export const extractParts = (
+  buffer: Uint8Array,
+  select?: (path: string) => boolean,
+  budget?: PartBudget
+): ExcelFiles => {
+  const files: ExcelFiles = {};
+  for (const [path, content] of Object.entries(extractBinaryParts(buffer, select, budget))) {
+    files[path] = strFromU8(content);
+  }
+  return files;
 };
 
 export const validateExcelStructure = (

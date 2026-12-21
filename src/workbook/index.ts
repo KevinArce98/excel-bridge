@@ -1,6 +1,11 @@
 import { invalidInput } from '../core/errors';
 import { ExcelReader } from '../reader';
 import type { ExcelReaderOptions, ParsedCell, ParsedWorkbook } from '../reader';
+import { readImages } from '../reader/images';
+import { readNotes } from '../reader/notes';
+import { readProtection } from '../reader/protection';
+import { readTables } from '../reader/tables';
+import { restoreImage } from '../images';
 import { rowIndexes } from '../core/rows';
 import { ExcelWriter } from '../writer';
 import { parseRange, formatRange } from '../core/cell-ref';
@@ -9,6 +14,10 @@ import { validateSheetName } from '../core/sheet-name';
 import { isExcelErrorValue } from '../core/cells';
 import { prepareLayout } from '../core/sheet-layout';
 import { definedNames, pageSetup, sheetView } from '../setup';
+import { note } from '../notes';
+import type { NoteOptions } from '../notes';
+import { table } from '../tables';
+import { sheetProtection, workbookProtection } from '../protection';
 import { HYPERLINK_STYLE, prepareHyperlink } from '../core/hyperlinks';
 import {
   AutoFilter,
@@ -19,33 +28,20 @@ import {
   ConditionalFormat,
   DefinedNameInput,
   Hyperlink,
+  Note,
   PageSetup,
+  SheetProtection,
   SheetState,
   SheetView,
+  TableDefinition,
+  TableOptions,
+  WorkbookProtection,
 } from '../core/types';
 import type { ExcelWriterOptions } from '../writer';
 
-interface WorkbookSheet {
-  name: string;
-  state?: SheetState;
-  data: CellValue[][];
-  styles: Record<string, CellStyle>;
-  validations: CellValidation[];
-  mergeCells: string[];
-  conditionalFormats: ConditionalFormat[];
-  hyperlinks: Hyperlink[];
-  autoFilter?: AutoFilter;
-  freezePane?: { row?: number; col?: number };
-  columnWidths?: number[];
-  rowHeights?: Record<number, number>;
-  hiddenRows: Set<number>;
-  hiddenColumns: Set<number>;
-  rowOutlineLevels?: Record<number, number>;
-  columnOutlineLevels?: Record<number, number>;
-  view?: SheetView;
-  pageSetup?: PageSetup;
-  autoWidth?: boolean;
-}
+import type { WorkbookSheet } from './model';
+import type { GridAxis } from '../core/shift';
+import { checkLines, copyRow, shiftLines } from './lines';
 
 const setMember = (members: Set<number>, index: number, present: boolean): void => {
   if (present) members.add(index);
@@ -64,6 +60,9 @@ const resultOf = (cell: ParsedCell): FormulaResult | undefined => {
 };
 
 const cellToValue = (cell: ParsedCell): CellValue => {
+  if (cell.type === 'string' && cell.richText && cell.formula === undefined) {
+    return { richText: cell.richText };
+  }
   if (cell.formula !== undefined) {
     const result = resultOf(cell);
     return result === undefined ? { formula: cell.formula } : { formula: cell.formula, result };
@@ -97,6 +96,15 @@ const acceptOrDrop = <T>(value: T, canonicalize: (value: T) => T): T[] => {
   }
 };
 
+const canonicalNote = (entry: Note): Note => note(entry.cell, entry.text, entry).note;
+
+const canonicalTable = (entry: TableDefinition): TableDefinition => table(entry.range, entry).table;
+
+const copyTable = (entry: TableDefinition): TableDefinition => ({
+  ...entry,
+  ...(entry.totalsRow ? { totalsRow: { ...entry.totalsRow } } : {}),
+});
+
 const loadHyperlinks = (links: Hyperlink[] = []): Hyperlink[] => {
   const byRange = new Map<string, Hyperlink>();
 
@@ -118,6 +126,7 @@ export class Workbook {
   private sheets: WorkbookSheet[] = [];
   private metadata: WorkbookMetadata = {};
   private definedNames: DefinedNameInput[] = [];
+  private protection?: WorkbookProtection;
 
   private constructor() {}
 
@@ -126,12 +135,24 @@ export class Workbook {
   }
 
   static fromBuffer(buffer: Uint8Array | ArrayBuffer, options?: ExcelReaderOptions): Workbook {
-    const reader = new ExcelReader(options);
+    const reader = new ExcelReader({
+      ...options,
+      images: readImages(),
+      notes: readNotes(),
+      tables: readTables(),
+      protection: readProtection(),
+    });
     return Workbook.fromParsed(reader.parseFromBuffer(buffer));
   }
 
   static async fromFile(file: File, options?: ExcelReaderOptions): Promise<Workbook> {
-    const reader = new ExcelReader(options);
+    const reader = new ExcelReader({
+      ...options,
+      images: readImages(),
+      notes: readNotes(),
+      tables: readTables(),
+      protection: readProtection(),
+    });
     return Workbook.fromParsed(await reader.parseFromFile(file));
   }
 
@@ -143,6 +164,9 @@ export class Workbook {
       subject: parsed.metadata.subject,
     };
     workbook.definedNames = (parsed.definedNames ?? []).map(name => ({ ...name }));
+    workbook.protection = parsed.protection
+      ? acceptOrDrop(parsed.protection, value => workbookProtection(value).protection)[0]
+      : undefined;
     workbook.sheets = parsed.sheets.map(sheet => {
       return {
         name: sheet.name,
@@ -153,6 +177,7 @@ export class Workbook {
         mergeCells: sheet.mergeCells ?? [],
         conditionalFormats: sheet.conditionalFormats ?? [],
         hyperlinks: loadHyperlinks(sheet.hyperlinks),
+        images: sheet.images ?? [],
         autoFilter: sheet.autoFilter
           ? acceptOrDrop(sheet.autoFilter, canonicalAutoFilter)[0]
           : undefined,
@@ -165,6 +190,16 @@ export class Workbook {
         ...(sheet.columnOutlineLevels ? { columnOutlineLevels: sheet.columnOutlineLevels } : {}),
         ...(sheet.view ? { view: sheet.view } : {}),
         ...(sheet.pageSetup ? { pageSetup: sheet.pageSetup } : {}),
+        notes: (sheet.notes ?? []).flatMap(entry => acceptOrDrop(entry, canonicalNote)),
+        tables: (sheet.tables ?? []).flatMap(entry => acceptOrDrop(entry, canonicalTable)),
+        ...(sheet.protection
+          ? {
+              protection: acceptOrDrop(
+                sheet.protection,
+                value => sheetProtection(value).protection
+              )[0],
+            }
+          : {}),
       };
     });
     return workbook;
@@ -203,8 +238,11 @@ export class Workbook {
       mergeCells: [],
       conditionalFormats: [],
       hyperlinks: [],
+      images: [],
       hiddenRows: new Set(),
       hiddenColumns: new Set(),
+      notes: [],
+      tables: [],
     });
   }
 
@@ -243,6 +281,52 @@ export class Workbook {
     const sheet = this.findSheet(sheetName);
     if (!sheet.data[row]) sheet.data[row] = [];
     sheet.data[row][col] = value;
+  }
+
+  insertRows(sheetName: string, index: number, count: number = 1): void {
+    this.shiftLines(sheetName, 'row', index, count, false);
+  }
+
+  deleteRows(sheetName: string, index: number, count: number = 1): void {
+    this.shiftLines(sheetName, 'row', index, count, true);
+  }
+
+  insertColumns(sheetName: string, index: number, count: number = 1): void {
+    this.shiftLines(sheetName, 'col', index, count, false);
+  }
+
+  deleteColumns(sheetName: string, index: number, count: number = 1): void {
+    this.shiftLines(sheetName, 'col', index, count, true);
+  }
+
+  duplicateRow(sheetName: string, index: number, count: number = 1): void {
+    const sheet = this.findSheet(sheetName);
+    checkLines('row', index, count, 1);
+    this.definedNames = shiftLines(this.sheets, sheet, this.definedNames, {
+      sheet: sheet.name,
+      axis: 'row',
+      index: index + 1,
+      count,
+      duplicate: true,
+    });
+    copyRow(sheet, index, count);
+  }
+
+  private shiftLines(
+    sheetName: string,
+    axis: GridAxis,
+    index: number,
+    count: number,
+    deleting: boolean
+  ): void {
+    const sheet = this.findSheet(sheetName);
+    checkLines(axis, index, count);
+    this.definedNames = shiftLines(this.sheets, sheet, this.definedNames, {
+      sheet: sheet.name,
+      axis,
+      index,
+      count: deleting ? -count : count,
+    });
   }
 
   getCellStyle(sheetName: string, row: number, col: number): CellStyle | undefined {
@@ -444,6 +528,60 @@ export class Workbook {
     }
   }
 
+  getNotes(sheetName: string): Note[] {
+    return this.findSheet(sheetName).notes.map(entry => ({ ...entry }));
+  }
+
+  setNote(sheetName: string, cell: string, text: string, options?: NoteOptions): void {
+    const sheet = this.findSheet(sheetName);
+    const stored = note(cell, text, options).note;
+    sheet.notes = [...sheet.notes.filter(entry => entry.cell !== stored.cell), stored];
+  }
+
+  removeNote(sheetName: string, cell: string): void {
+    const sheet = this.findSheet(sheetName);
+    const target = note(cell, '').note.cell;
+    sheet.notes = sheet.notes.filter(entry => entry.cell !== target);
+  }
+
+  getTables(sheetName: string): TableDefinition[] {
+    return this.findSheet(sheetName).tables.map(copyTable);
+  }
+
+  addTable(sheetName: string, range: string, options: TableOptions): void {
+    const sheet = this.findSheet(sheetName);
+    const stored = table(range, options).table;
+    const key = stored.name.toLowerCase();
+    if (this.sheets.some(other => other.tables.some(entry => entry.name.toLowerCase() === key))) {
+      throw invalidInput(`A table named "${stored.name}" already exists`);
+    }
+    sheet.tables.push(stored);
+  }
+
+  removeTable(sheetName: string, name: string): void {
+    const sheet = this.findSheet(sheetName);
+    sheet.tables = sheet.tables.filter(entry => entry.name.toLowerCase() !== name.toLowerCase());
+  }
+
+  getSheetProtection(sheetName: string): SheetProtection | undefined {
+    const protection = this.findSheet(sheetName).protection;
+    return protection ? { ...protection } : undefined;
+  }
+
+  setSheetProtection(sheetName: string, protection: SheetProtection | null): void {
+    const sheet = this.findSheet(sheetName);
+    if (protection === null) delete sheet.protection;
+    else sheet.protection = sheetProtection(protection).protection;
+  }
+
+  getWorkbookProtection(): WorkbookProtection | undefined {
+    return this.protection ? { ...this.protection } : undefined;
+  }
+
+  setWorkbookProtection(protection: WorkbookProtection | null): void {
+    this.protection = protection === null ? undefined : workbookProtection(protection).protection;
+  }
+
   private toExcelData() {
     return this.sheets.map(sheet => ({
       data: sheet.data,
@@ -452,6 +590,9 @@ export class Workbook {
       mergeCells: sheet.mergeCells,
       conditionalFormats: sheet.conditionalFormats,
       hyperlinks: sheet.hyperlinks,
+      images: sheet.images.map(restoreImage),
+      notes: sheet.notes.map(entry => note(entry.cell, entry.text, entry)),
+      tables: sheet.tables.map(entry => table(entry.range, entry)),
       options: {
         name: sheet.name,
         state: sheet.state,
@@ -466,25 +607,25 @@ export class Workbook {
         columnOutlineLevels: sheet.columnOutlineLevels,
         view: sheet.view && sheetView(sheet.view),
         pageSetup: sheet.pageSetup && pageSetup(sheet.pageSetup),
+        protection: sheet.protection && sheetProtection(sheet.protection),
       },
     }));
   }
 
-  toBuffer(options?: Partial<ExcelWriterOptions>): Uint8Array {
-    const writer = new ExcelWriter({
+  private writer(options?: Partial<ExcelWriterOptions>): ExcelWriter {
+    return new ExcelWriter({
       ...this.metadata,
       definedNames: definedNames(this.definedNames),
+      protection: this.protection && workbookProtection(this.protection),
       ...options,
     });
-    return writer.createWorkbookBuffer(this.toExcelData());
+  }
+
+  toBuffer(options?: Partial<ExcelWriterOptions>): Uint8Array {
+    return this.writer(options).createWorkbookBuffer(this.toExcelData());
   }
 
   toBlob(options?: Partial<ExcelWriterOptions>): Blob {
-    const writer = new ExcelWriter({
-      ...this.metadata,
-      definedNames: definedNames(this.definedNames),
-      ...options,
-    });
-    return writer.createWorkbook(this.toExcelData());
+    return this.writer(options).createWorkbook(this.toExcelData());
   }
 }

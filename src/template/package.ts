@@ -57,7 +57,7 @@ const parsePart = (path: string, xml: string): XmlTree => {
   }
 };
 
-const RELATIONSHIP =
+export const RELATIONSHIP =
   /<(?:[\w.-]+:)?Relationship\b[^>]*?(?:\/>|>[\s\S]*?<\/(?:[\w.-]+:)?Relationship>)/g;
 const OVERRIDE = /<(?:[\w.-]+:)?Override\b[^>]*?(?:\/>|>[\s\S]*?<\/(?:[\w.-]+:)?Override>)/g;
 
@@ -137,6 +137,10 @@ export class TemplatePackage {
         path: target ?? `xl/worksheets/sheet${element.sheetId ?? index + 1}.xml`,
       };
     });
+  }
+
+  paths(): string[] {
+    return Object.keys(this.entries);
   }
 
   text(path: string): string | undefined {

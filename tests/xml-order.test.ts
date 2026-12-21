@@ -1,5 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { ExcelWriter, dataValidation, createExcelWorkbookStream, streamToBuffer } from '../src';
+import {
+  ExcelWriter,
+  dataValidation,
+  createExcelWorkbookStream,
+  image,
+  note,
+  sheetProtection,
+  streamToBuffer,
+  table,
+  workbookProtection,
+} from '../src';
 import type { ConditionalFormat } from '../src';
 import { unzipSync, strFromU8 } from 'fflate';
 
@@ -106,6 +116,43 @@ describe('OOXML element ordering (Excel schema compliance)', () => {
       '<hyperlinks',
       '</worksheet>',
     ]);
+  });
+
+  it('worksheet places sheetProtection after sheetData and the drawings and tables last', () => {
+    const png = Uint8Array.from([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0,
+      1, 0, 0, 0, 1, 8, 2, 0, 0, 0,
+    ]);
+    const buffer = new ExcelWriter({ protection: workbookProtection() }).createWorkbookBuffer([
+      {
+        ...everySection,
+        data: [['A', 'B', 'C'], ['C', 'D', 1], [], ['X', 'Y'], [1, 2]],
+        options: {
+          ...everySection.options,
+          pageSetup: undefined,
+          protection: sheetProtection({ password: 'x' }),
+        },
+        images: [image(png, 'H1')],
+        notes: [note('A1', 'n')],
+        tables: [table('A4:B5', { name: 'T' })],
+      },
+    ]);
+    const { sheet1, workbook } = parts(buffer);
+
+    expectOrdered(sheet1, [
+      '</sheetData>',
+      '<sheetProtection',
+      '<autoFilter',
+      '<mergeCells',
+      '<conditionalFormatting',
+      '<dataValidations',
+      '<hyperlinks',
+      '<drawing',
+      '<legacyDrawing',
+      '<tableParts',
+      '</worksheet>',
+    ]);
+    expectOrdered(workbook, ['<workbookPr', '<workbookProtection', '<bookViews']);
   });
 
   it('keeps sheetData before trailing sections', () => {

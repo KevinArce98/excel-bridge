@@ -14,6 +14,7 @@ const {
   current = 'home',
   languages = [],
   bodyClass = '',
+  markdown,
 } = Astro.props;
 const copy = COPY[lang];
 const robots = noindex ? 'noindex' : undefined;
@@ -28,6 +29,8 @@ const robots = noindex ? 'noindex' : undefined;
 {robots && <meta name="robots" content={robots} />}
 {canonical && <link rel="canonical" href={canonical} />}
 {alternates.map(({ hreflang, href }) => <link rel="alternate" hreflang={hreflang} href={href} />)}
+{markdown && <link rel="alternate" type="text/markdown" href={markdown} />}
+<link rel="alternate" type="text/plain" title="llms.txt" href={lang === 'en' ? '/llms.txt' : `/${lang}/llms.txt`} />
 <meta property="og:type" content={ogType} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />

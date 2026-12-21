@@ -3,6 +3,49 @@
 Notes for changes that can affect code written against an earlier version. The release notes list
 what changed; this file says what to do about it.
 
+## From 2.2 to 2.3
+
+Version 2.3 adds features and reads more of a file. Code written for 2.2 keeps working, but the reader returns more, so snapshots of whole parsed files change.
+
+### Values the reader returns
+
+- **Theme and indexed colours are read** as `#RRGGBB`, for fonts, fills, borders, conditional formats and tab colours. 2.2 left them out, so a font in a file written by ExcelJS or SheetJS, which uses theme colour 1, now reads `color: '#000000'`, and a border in a theme colour reads its colour instead of black.
+- **Built-in number formats are read as their format code**, such as `'0.00'` for id 2 and `'0.00%'` for id 10. 2.2 returned only custom formats and the built-in date and time formats. The built-in short date (id 14) still gives no `numberFormat`. A `Workbook` round trip writes these codes as custom formats.
+- **More style fields are read**: `strike`, `textRotation`, `indent`, `shrinkToFit`, `locked`, `hidden` and diagonal borders.
+- **A string cell with rich text keeps `value` as the joined text and adds `richText`**, the list of runs.
+- **`ParsedWorkbook` can have `date1904`**, and `ParsedSheet` and `ParsedWorkbook` can have `notes`, `tables`, `protection` and `images` when you ask for them with `readNotes()`, `readTables()`, `readProtection()` and `readImages()`. Each appears only when the file has it.
+
+### Workbook
+
+- A round trip keeps pictures anchored to cells, notes, Excel tables, sheet and workbook protection, rich text and diagonal borders, which 2.2 dropped.
+- `insertRows`, `deleteRows`, `insertColumns`, `deleteColumns` and `duplicateRow` move cells, formulas and ranges the way Excel does. An edit that would cut through an Excel table's header or totals row, or insert or delete columns inside a table, throws `INVALID_INPUT`.
+
+### Size
+
+Bundle size, min+gzip, measured with the same esbuild call on 2026-12-21:
+
+| Entry | 2.2 | 2.3 |
+| --- | ---: | ---: |
+| `createExcelWorkbookStream` | 14.3 KB | 15.1 KB |
+| `ExcelWriter` | 14.6 KB | 16.0 KB |
+| `ExcelReader` | 11.9 KB | 14.0 KB |
+| `streamSheetRows` | 8.9 KB | 10.9 KB |
+| `Workbook` | 27.2 KB | 41.1 KB |
+| `fillTemplate` | 14.2 KB | 19.3 KB |
+| Everything | 43.5 KB | 73.8 KB |
+
+The writer grows with the new style fields, rich text, data bars, icon sets and the `transform` hook. The reader grows because it reads colours, rich text, the new style fields and the new rules back; reading notes, tables and protection is a separate import. `Workbook` grows most, because a round trip pulls in the reader, the writer and the helpers for images, notes, tables and protection. The other new exports add nothing unless you import them.
+
+### New
+
+- `parseXls`, `parseXlsFromFile` and `detectSpreadsheetFormat` for Excel 97-2003 `.xls` files.
+- The `excel-bridge/sheetjs` entry, a SheetJS-compatible API, and the `excel-bridge migrate-sheetjs` command.
+- `formatCellValue` and `sheetToHtml`.
+- `note()`, `table()`, `sheetProtection()` and `workbookProtection()`, rich text cells, data bars, icon sets and the writer's `transform` option.
+- `readImages()`, `readNotes()`, `readTables()` and `readProtection()`, and `streamSheetRows` from a `ReadableStream` or an `AsyncIterable`.
+- `fillTemplate` with `insertRows`, and `patchWorkbook` with `duplicateRow` edits.
+- `tanStackTableToSheet`, `agGridToSheet` and `muiDataGridToSheet`.
+
 ## From 2.1 to 2.2
 
 Version 2.2 adds `streamSheetRows`, which reads one sheet a row at a time in a steady amount of memory. It changes no existing behaviour, so code written for 2.1 needs no change. See [Read a large file row by row](https://excel-bridge.kevinarias.dev/guide/reading/#read-a-large-file-row-by-row).
