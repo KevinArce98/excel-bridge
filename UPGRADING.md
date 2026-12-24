@@ -3,6 +3,85 @@
 Notes for changes that can affect code written against an earlier version. The release notes list
 what changed; this file says what to do about it.
 
+## From 2.2 to 3.0
+
+Version 3.0 drops Node.js 20, needs `CompressionStream` for the streaming writer, changes one error code, adds features and reads more of a file. The `2.3.0-rc.N` release candidates carried the same features; there is no 2.3.0 release. Code written for 2.2 keeps working on Node.js 22.13 or later, but the reader returns more, so snapshots of whole parsed files change.
+
+### Node.js 20 is no longer supported
+
+`engines` is now `^22.13.0 || >=24`. Node.js 20 reached its end of life on 30 April 2026, and the test suite no longer runs on it. A package manager with `engine-strict` refuses to install 3.0 on Node.js 20. Stay on 2.2 until you can move to Node.js 22.13 or later.
+
+### The streaming writer needs `CompressionStream`
+
+`createExcelWorkbookStream` now compresses with the runtime's own `CompressionStream('deflate-raw')` instead of fflate. Node.js 22.13, Chrome and Edge 103, Firefox 113 and Safari 16.4 or later have it, as do current Bun and Deno releases. In an older browser the stream throws an `ExcelBridgeError` with code `UNSUPPORTED` before it reads a row; use `ExcelWriter` there, which still compresses with fflate.
+
+The API and the XML inside the file are the same. The compressed bytes differ, so a test that compares or hashes whole files needs a new baseline. A part or a workbook over 4 GiB throws `UNSUPPORTED`. Writing 50,000 rows × 10 columns took more than 50% less time on Node.js 22 and 24 and about 30% less in Chrome 156.
+
+### A forged part size throws `INVALID_FILE`
+
+A ZIP header that declares a part far larger than its compressed bytes can hold, such as 2 GiB for a few hundred bytes, now throws `ExcelBridgeError` with code `INVALID_FILE`. 2.2 threw `LIMIT_EXCEEDED` with `limit: 'maxPartBytes'`. The check comes from fflate 0.8.4, which compares each declared size with the most that DEFLATE can expand the data before it inflates anything, so nothing is allocated in either version. It applies to every API that loads the whole file: `ExcelReader`, `parseExcel`, `Workbook`, `fillTemplate` and `patchWorkbook`. `streamSheetRows` counts the bytes as it inflates them and is unchanged. Installs of 2.2 that resolved fflate 0.8.4 already behave this way.
+
+A declared size that DEFLATE could reach but that is over `maxPartBytes` still throws `LIMIT_EXCEEDED`. If you treat `LIMIT_EXCEEDED` as the sign of a hostile file, treat `INVALID_FILE` the same way.
+
+### Values the reader returns
+
+- **Theme and indexed colours are read** as `#RRGGBB`, for fonts, fills, borders, conditional formats and tab colours. 2.2 left them out, so a font in a file written by ExcelJS or SheetJS, which uses theme colour 1, now reads `color: '#000000'`, and a border in a theme colour reads its colour instead of black.
+- **Built-in number formats are read as their format code**, such as `'0.00'` for id 2 and `'0.00%'` for id 10. 2.2 returned only custom formats and the built-in date and time formats. The built-in short date (id 14) still gives no `numberFormat`. A `Workbook` round trip writes these codes as custom formats.
+- **More style fields are read**: `strike`, `textRotation`, `indent`, `shrinkToFit`, `locked`, `hidden` and diagonal borders.
+- **A string cell with rich text keeps `value` as the joined text and adds `richText`**, the list of runs.
+- **`ParsedWorkbook` can have `date1904`**, and `ParsedSheet` and `ParsedWorkbook` can have `notes`, `tables`, `protection` and `images` when you ask for them with `readNotes()`, `readTables()`, `readProtection()` and `readImages()`. Each appears only when the file has it.
+
+### Workbook
+
+- A round trip keeps pictures anchored to cells, notes, Excel tables, sheet and workbook protection, rich text and diagonal borders, which 2.2 dropped.
+- `insertRows`, `deleteRows`, `insertColumns`, `deleteColumns` and `duplicateRow` move cells, formulas and ranges the way Excel does. An edit that would cut through an Excel table's header or totals row, or insert or delete columns inside a table, throws `INVALID_INPUT`.
+- Charts, pivot tables, threaded comments, the Excel 2010 options of data bars and icon sets, and the parts the library does not model, such as the theme and macros, are still dropped by default, as in 2.2. To keep them, pass their optional parts when you load the file:
+
+```ts
+import { Workbook, workbookCharts, workbookUnknownParts } from 'excel-bridge';
+
+const load = (bytes: Uint8Array): Workbook =>
+  Workbook.fromBuffer(bytes, {
+    charts: workbookCharts(),
+    unknownParts: workbookUnknownParts(),
+  });
+```
+
+  The other three are `pivotTables: workbookPivotTables()`, `threadedComments: workbookThreadedComments()` and `formatExtensions: workbookFormatExtensions()`. See [Optional parts](https://excel-bridge.kevinarias.dev/guide/workbook/#optional-parts).
+
+### Size
+
+Bundle size, min+gzip, measured with the same esbuild call on 2026-12-21:
+
+| Entry | 2.2 | 3.0 |
+| --- | ---: | ---: |
+| `createExcelWorkbookStream` | 14.3 KB | 11.3 KB |
+| `ExcelWriter` | 14.6 KB | 16.7 KB |
+| `ExcelReader` | 11.9 KB | 14.4 KB |
+| `streamSheetRows` | 8.9 KB | 11.3 KB |
+| `Workbook` | 27.2 KB | 46.9 KB |
+| `fillTemplate` | 14.2 KB | 22.0 KB |
+| Everything | 43.5 KB | 152.3 KB |
+
+fflate 0.8.4 accounts for 0.2 to 0.4 KB of each other entry that zips or unzips.
+
+The streaming writer shrinks because it no longer includes fflate. The writer grows with the new style fields, rich text, data bars, icon sets and the `transform` hook. The reader grows because it reads colours, rich text, the new style fields and the new rules back; reading notes, tables and protection is a separate import. `Workbook` grows most, because a round trip pulls in the reader, the writer and the helpers for images, notes, tables and protection. All five optional parts of `Workbook` together bring it to 77.3 KB. "Everything" more than triples because it now holds the readers and writers for `.xls`, `.xlsb` and ODS, charts and pivot tables; the other new exports add nothing unless you import them.
+
+### New
+
+- `parseXls`, `parseXlsFromFile` and `createXlsBuffer` for Excel 97-2003 `.xls` files, `parseXlsb` and `createXlsbBuffer` for `.xlsb`, `parseOds` and `createOdsBuffer` for OpenDocument spreadsheets, and `detectSpreadsheetFormat` to tell them apart.
+- `chart()`, `pivotTable()` and `threadedComment()`, with `readCharts()`, `readPivotTables()` and `readThreadedComments()` to read them back.
+- `dataBar()` and `iconSet()` for the Excel 2010 options, with `readFormatExtensions()`, and `tableStyle()` for table styles of your own.
+- The optional parts of `Workbook`: `workbookCharts()`, `workbookPivotTables()`, `workbookThreadedComments()`, `workbookFormatExtensions()` and `workbookUnknownParts()`.
+- Notes, tables, images and `sheetRules()` in the streaming writer, and `readStreamStyles()` for `streamSheetRows`.
+- The `excel-bridge/worker` entry, which reads and writes in a Web Worker.
+- The `excel-bridge/sheetjs` entry, a SheetJS-compatible API, and the `excel-bridge migrate-sheetjs` command.
+- `formatCellValue` and `sheetToHtml`.
+- `note()`, `table()`, `sheetProtection()` and `workbookProtection()`, rich text cells, data bars, icon sets and the writer's `transform` option.
+- `readImages()`, `readNotes()`, `readTables()` and `readProtection()`, and `streamSheetRows` from a `ReadableStream` or an `AsyncIterable`.
+- `fillTemplate` with `insertRows`, and `patchWorkbook` with edits that duplicate, insert and delete rows and insert and delete columns.
+- `tanStackTableToSheet`, `agGridToSheet` and `muiDataGridToSheet`.
+
 ## From 2.1 to 2.2
 
 Version 2.2 adds `streamSheetRows`, which reads one sheet a row at a time in a steady amount of memory. It changes no existing behaviour, so code written for 2.1 needs no change. See [Read a large file row by row](https://excel-bridge.kevinarias.dev/guide/reading/#read-a-large-file-row-by-row).

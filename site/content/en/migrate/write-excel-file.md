@@ -97,13 +97,13 @@ fs.writeFileSync('sales.xlsx', bytes);
 
 The full list is in [Limits and alternatives](../../limitations/). Stay on write-excel-file, or pick another library, if you depend on any of these:
 
-- Creating charts, comments, Excel tables, pivot tables, rich text and diagonal borders. Images ([`image()`](../../guide/images/)) and print setup ([`pageSetup()`](../../guide/layout/#printing)) are supported.
-- ODS and the legacy `.xls` and `.xlsb` formats. CSV is covered by [`sheetToCsv` and `csvToRows`](../../guide/import-export/), and schema-validated imports by `readSheetWithSchema`.
+- Creating pivot tables with filter selections, calculated fields or grouping, and charts beyond the seven common types. Charts ([`chart()`](../../guide/charts/)), images ([`image()`](../../guide/images/)), print setup ([`pageSetup()`](../../guide/layout/#printing)), notes, Excel tables and sheet protection ([`note()`, `table()` and `sheetProtection()`](../../guide/notes-tables/)), pivot tables over a range and threaded comments ([`pivotTable()` and `threadedComment()`](../../guide/pivots-comments/)), rich text and diagonal borders ([Style cells](../../guide/styling/)) are supported. To patch the generated XML for anything else, use the writer's [`transform`](../../guide/notes-tables/#change-the-package-before-it-is-zipped) option.
+- Writing the legacy `.xls` format, or formulas in an `.xlsb`: [`createXlsbBuffer`](../../guide/import-export/#write-an-xlsb-file) writes an `.xlsb` with values, layout and cell styles, and stores each formula as its cached result, and [`createOdsBuffer`](../../guide/import-export/#read-and-write-opendocument-ods) writes OpenDocument `.ods`. CSV is covered by [`sheetToCsv` and `csvToRows`](../../guide/import-export/), and schema-validated imports by `readSheetWithSchema`.
 
 ## Why switch
 
 - **Reading and writing in one package.** `ExcelReader` reads typed cells, styles, merges and layout, and `Workbook` loads a file, edits it and saves it.
-- **Size.** Writing with `ExcelWriter` adds 14.6 KB min+gzip to a browser bundle, against 19.8 KB for `write-excel-file/universal`. Reading with `ExcelReader` adds 11.9 KB. See [Performance and size](../../performance/).
+- **Size.** Writing with `ExcelWriter` adds 16.7 KB min+gzip to a browser bundle, against 19.8 KB for `write-excel-file/universal`. Reading with `ExcelReader` adds 14.4 KB. See [Performance and size](../../performance/).
 - **Data validation, hyperlinks, autofilters and a streaming writer** that takes rows from any sync or async iterable.
 - **One runtime dependency**, `fflate`, and tree-shakeable ESM and CommonJS builds with types for every export.
 - **Signed releases.** Releases from 1.2.0 on are published to npm with provenance.

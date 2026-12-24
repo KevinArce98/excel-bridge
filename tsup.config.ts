@@ -1,14 +1,48 @@
 import { defineConfig } from 'tsup';
+import type { Options } from 'tsup';
+import { workerOptions, workerSourcesEsbuildPlugin } from './scripts/worker-sources.mjs';
 
-export default defineConfig({
-  entry: ['src/index.ts'],
+const library: Options = {
   format: ['cjs', 'esm'],
   dts: true,
-  clean: true,
   sourcemap: true,
   splitting: false,
   minify: false,
   esbuildOptions(options) {
     options.sourcesContent = false;
   },
-});
+};
+
+const workerScript = workerOptions('src/worker/script.mts');
+
+export default defineConfig([
+  { ...library, entry: { index: 'src/index.ts' } },
+  { ...library, entry: { 'sheetjs/index': 'src/sheetjs/index.ts' } },
+  {
+    ...library,
+    entry: { 'worker/index': 'src/worker/index.ts' },
+    external: ['excel-bridge'],
+    esbuildPlugins: [workerSourcesEsbuildPlugin],
+  },
+  {
+    entry: { 'worker/excel-bridge.worker': 'src/worker/script.mts' },
+    format: ['iife'],
+    platform: 'browser',
+    target: workerScript.target,
+    minify: true,
+    dts: true,
+    sourcemap: false,
+    splitting: false,
+    outExtension: () => ({ js: '.js', dts: '.d.ts' }),
+  },
+  {
+    entry: { cli: 'src/cli/index.ts' },
+    format: ['cjs'],
+    platform: 'node',
+    target: 'node20',
+    dts: false,
+    sourcemap: false,
+    splitting: false,
+    banner: { js: '#!/usr/bin/env node' },
+  },
+]);

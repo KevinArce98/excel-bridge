@@ -1,11 +1,14 @@
 import { invalidInput } from './errors';
 import { rowIndexes } from './rows';
-import { splitCell } from './cells';
+import { isRichText, splitCell } from './cells';
 import { CellValue } from './types';
 
 const displayedText = (cell: CellValue): string => {
   const { formula, value } = splitCell(cell);
   const shown = value ?? (formula === undefined ? undefined : `=${formula}`);
+  if (isRichText(shown)) {
+    return Array.isArray(shown.richText) ? shown.richText.map(run => run?.text).join('') : '';
+  }
   return (typeof shown === 'object' && 'error' in shown ? shown.error : shown)?.toString() || '';
 };
 
@@ -42,10 +45,10 @@ function estimateTextWidth(text: string): number {
   return Math.ceil(width);
 }
 
-const DEFAULT_COLUMN_WIDTH = 9.140625;
+export const DEFAULT_COLUMN_WIDTH = 9.140625;
 const MAX_COLUMN_WIDTH = 255;
 
-const checkColumnWidth = (width: unknown, index: number): number => {
+export const checkColumnWidth = (width: unknown, index: number): number => {
   if (
     typeof width !== 'number' ||
     !Number.isFinite(width) ||

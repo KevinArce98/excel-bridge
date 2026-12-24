@@ -1,6 +1,6 @@
 ---
 title: Da estilo a las celdas
-description: Color, fuentes, formatos de número, alineación y bordes por lado para cualquier celda, con la fila y la columna como clave.
+description: Color, fuentes, formatos de número, alineación, rotación, bordes por lado y diagonales, protección de celdas y texto enriquecido, con la fila y la columna como clave.
 group: Guía
 groupOrder: 2
 order: 2
@@ -47,16 +47,20 @@ const bytes = new ExcelWriter().createWorkbookBuffer([sheet]);
 | --- | --- | --- |
 | `background` | color | Relleno sólido. |
 | `color` | color | Color de la fuente. |
-| `bold`, `italic`, `underline` | `boolean` | Peso, inclinación y subrayado de la fuente. |
+| `bold`, `italic`, `underline`, `strike` | `boolean` | Peso, inclinación, subrayado y tachado de la fuente. |
 | `fontSize` | `number` | Puntos. Predeterminado: 11. |
 | `fontName` | `string` | Predeterminado: `Calibri`. |
 | `align` | `'left' \| 'center' \| 'right'` | Alineación horizontal. |
 | `verticalAlign` | `'top' \| 'middle' \| 'bottom'` | Alineación vertical. |
 | `wrapText` | `boolean` | Ajusta el texto largo dentro de la celda. |
+| `textRotation` | de `-90` a `90`, o `255` | Grados en sentido antihorario; `255` apila las letras en vertical. |
+| `indent` | de `0` a `250` | Niveles de sangría. Excel los aplica con `align: 'left'` o `'right'`. |
+| `shrinkToFit` | `boolean` | Reduce el texto hasta que quepa en el ancho de la columna. |
 | `numberFormat` | código de formato | Por ejemplo `'#,##0.00'` o `'0%'`. |
 | `border` | `boolean`, un estilo de línea o entradas por lado | Consulta [Bordes](#bordes). |
+| `locked`, `hidden` | `boolean` | Protección de la celda, que se usa cuando la hoja está protegida: `locked: false` deja la celda editable y `hidden: true` oculta su fórmula. Consulta [Protege una hoja](../notes-tables/#protege-una-hoja). |
 
-Los colores son hexadecimales: `#RGB`, `#RRGGBB` o `#AARRGGBB`, con o sin el `#`. Cualquier otro valor, como `red`, lanza un error en lugar de escribir un valor no válido.
+Los colores son hexadecimales: `#RGB`, `#RRGGBB` o `#AARRGGBB`, con o sin el `#`. Cualquier otro valor, como `red`, lanza un error en lugar de escribir un valor no válido. Lo mismo pasa con un `textRotation` o un `indent` fuera de su rango.
 
 ```ts title="invoice.ts"
 import type { ExcelData } from 'excel-bridge';
@@ -113,14 +117,61 @@ const report: ExcelData = {
 };
 ```
 
-- **Valores aceptados:** `true` o `false`; un estilo de línea para los cuatro lados; `{ style, color? }` para los cuatro lados; o `{ left?, right?, top?, bottom? }`, cada uno con un estilo de línea o `{ style, color? }`.
+- **Valores aceptados:** `true` o `false`; un estilo de línea para los cuatro lados; `{ style, color? }` para los cuatro lados; o `{ left?, right?, top?, bottom?, diagonal? }`, cada uno con un estilo de línea o `{ style, color? }`.
 - **Estilos de línea (13):** `thin`, `medium`, `thick`, `dashed`, `dotted`, `double`, `hair`, `mediumDashed`, `dashDot`, `mediumDashDot`, `dashDotDot`, `mediumDashDotDot`, `slantDashDot`.
 - **Colores:** `#RGB`, `#RRGGBB` o `#AARRGGBB`. Sin color, la línea es negra.
 - **Errores:** un estilo de línea desconocido o un color como `red` lanza un error y nombra el valor.
 - **Celdas combinadas:** el archivo guarda los bordes por celda, y el escritor no copia un borde a lo largo de un rango combinado. Define el lado en cada celda del borde y rellena los datos con `null` para que esas celdas existan. Un estilo en una celda más allá del final de su fila se ignora.
 
+### Líneas diagonales
+
+`diagonal` es la línea, y `diagonalUp` y `diagonalDown` indican hacia dónde va: hacia arriba desde la esquina inferior izquierda, hacia abajo desde la esquina superior izquierda, o en ambos sentidos para formar una cruz. Una celda tiene un solo estilo de línea diagonal, así que las dos direcciones lo comparten.
+
+```ts title="diagonal.ts"
+import type { ExcelData } from 'excel-bridge';
+
+const grid: ExcelData = {
+  data: [['', 'Q1', 'Q2']],
+  styles: {
+    '0-0': { border: { diagonal: { style: 'thin', color: '#808080' }, diagonalDown: true } },
+    '0-1': { border: { bottom: 'thin', diagonal: 'dashed', diagonalUp: true, diagonalDown: true } },
+  },
+};
+```
+
+Un `diagonal` sin `diagonalUp` ni `diagonalDown`, o una dirección sin `diagonal`, lanza un error, porque Excel no dibujaría nada. Un estilo leído devuelve los mismos tres campos.
+
 > [!LIMIT]
-> No hay bordes diagonales ni bordes dentro de los formatos condicionales.
+> No hay bordes dentro de los formatos condicionales.
+
+## Texto enriquecido
+
+Una celda puede tener texto con varias fuentes. Pasa `{ richText: [...] }` como valor, con un tramo por cada parte del texto.
+
+```ts title="rich-text.ts"
+import { ExcelWriter } from 'excel-bridge';
+
+const bytes = new ExcelWriter().createWorkbookBuffer([
+  {
+    data: [
+      [
+        {
+          richText: [
+            { text: 'Status: ', bold: true },
+            { text: 'late', color: '#C00000', italic: true },
+            { text: ' (was on time)', strike: true, fontSize: 9 },
+          ],
+        },
+      ],
+    ],
+  },
+]);
+```
+
+- **Un tramo** es `{ text, bold?, italic?, underline?, strike?, color?, fontSize?, fontName? }`. Cada tramo lleva su propia fuente, así que define `fontName` y `fontSize` en los tramos cuando el estilo de la celda usa otra fuente.
+- **Escritura:** los tramos se escriben en línea, o una sola vez en las cadenas compartidas con `sharedStrings: true`. El escritor de streaming también los escribe. Un tramo sin `text`, una lista vacía, un color no válido o un `fontSize` fuera de 1 a 409 lanza un error, y el texto unido tiene el límite de Excel de 32,767 caracteres.
+- **Lectura:** el `value` de la celda es el texto unido, así que el código que lee cadenas sigue funcionando, y `richText` contiene los tramos. Un `Workbook` los conserva en un ciclo de ida y vuelta.
+- **No soportado:** el resultado de una fórmula no puede ser texto enriquecido, y las [plantillas](../templates/) no aceptan valores de texto enriquecido.
 
 ## Formato condicional sin un estilo por celda
 

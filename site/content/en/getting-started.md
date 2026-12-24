@@ -8,7 +8,7 @@ order: 1
 
 # Getting started
 
-Write a styled spreadsheet and read it back, in the browser or Node.js, from one small package. Import a class and your bundler ships only that part: the writer adds 14.6 KB min+gzip.
+Write a styled spreadsheet and read it back, in the browser or Node.js, from one small package. Import a class and your bundler ships only that part: the writer adds 16.7 KB min+gzip.
 
 ## Install
 
@@ -28,7 +28,7 @@ yarn add excel-bridge
 bun add excel-bridge
 ```
 
-excel-bridge needs Node.js 20.19, 22.13 or 24 and later, or a modern browser. It is written in TypeScript and ships ESM and CommonJS builds with types.
+excel-bridge needs Node.js 22.13 or 24 and later, or a modern browser. It is written in TypeScript and ships ESM and CommonJS builds with types.
 
 ## Write a workbook
 
@@ -89,7 +89,7 @@ fs.writeFileSync('people.xlsx', workbook.toBuffer());
 ```
 
 > [!LIMIT]
-> `Workbook` rebuilds the file from what it models, so images, charts and comments of a loaded file are dropped. See [Edit a workbook](../guide/workbook/).
+> `Workbook` rebuilds the sheets from what it models: pictures anchored to cells, notes and Excel tables. Charts, threaded comments, pivot tables and the parts it does not model, such as shapes, the theme and macros, are kept when you pass their [optional parts](../guide/workbook/#optional-parts). See [Edit a workbook](../guide/workbook/).
 
 ## Where to go next
 

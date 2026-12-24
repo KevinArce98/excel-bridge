@@ -1,6 +1,6 @@
 ---
 title: Style cells
-description: Colour, fonts, number formats, alignment and per-side borders for any cell, keyed by row and column.
+description: Colour, fonts, number formats, alignment, rotation, per-side and diagonal borders, cell protection and rich text, keyed by row and column.
 group: Guide
 groupOrder: 2
 order: 2
@@ -47,16 +47,20 @@ const bytes = new ExcelWriter().createWorkbookBuffer([sheet]);
 | --- | --- | --- |
 | `background` | colour | Solid fill. |
 | `color` | colour | Font colour. |
-| `bold`, `italic`, `underline` | `boolean` | Font weight, slant, underline. |
+| `bold`, `italic`, `underline`, `strike` | `boolean` | Font weight, slant, underline, strikethrough. |
 | `fontSize` | `number` | Points. Default 11. |
 | `fontName` | `string` | Default `Calibri`. |
 | `align` | `'left' \| 'center' \| 'right'` | Horizontal alignment. |
 | `verticalAlign` | `'top' \| 'middle' \| 'bottom'` | Vertical alignment. |
 | `wrapText` | `boolean` | Wrap long text inside the cell. |
+| `textRotation` | `-90` to `90`, or `255` | Degrees counterclockwise; `255` stacks the letters vertically. |
+| `indent` | `0` to `250` | Indent levels. Excel applies them with `align: 'left'` or `'right'`. |
+| `shrinkToFit` | `boolean` | Shrink the text to fit the column width. |
 | `numberFormat` | format code | For example `'#,##0.00'` or `'0%'`. |
 | `border` | `boolean`, a line style or per-side entries | See [Borders](#borders). |
+| `locked`, `hidden` | `boolean` | Cell protection, used when the sheet is protected: `locked: false` keeps the cell editable, `hidden: true` hides its formula. See [Protect a sheet](../notes-tables/#protect-a-sheet). |
 
-Colours are hex: `#RGB`, `#RRGGBB` or `#AARRGGBB`, with or without the `#`. Anything else, such as `red`, throws instead of writing an invalid value.
+Colours are hex: `#RGB`, `#RRGGBB` or `#AARRGGBB`, with or without the `#`. Anything else, such as `red`, throws instead of writing an invalid value. So does a `textRotation` or an `indent` outside its range.
 
 ```ts title="invoice.ts"
 import type { ExcelData } from 'excel-bridge';
@@ -113,14 +117,61 @@ const report: ExcelData = {
 };
 ```
 
-- **Accepted values:** `true` or `false`; a line style for all four sides; `{ style, color? }` for all four sides; or `{ left?, right?, top?, bottom? }`, each a line style or `{ style, color? }`.
+- **Accepted values:** `true` or `false`; a line style for all four sides; `{ style, color? }` for all four sides; or `{ left?, right?, top?, bottom?, diagonal? }`, each a line style or `{ style, color? }`.
 - **Line styles (13):** `thin`, `medium`, `thick`, `dashed`, `dotted`, `double`, `hair`, `mediumDashed`, `dashDot`, `mediumDashDot`, `dashDotDot`, `mediumDashDotDot`, `slantDashDot`.
 - **Colours:** `#RGB`, `#RRGGBB` or `#AARRGGBB`. Without a colour the line is black.
 - **Errors:** an unknown line style or a colour such as `red` throws and names the value.
 - **Merged cells:** the file stores borders per cell, and the writer does not copy a border across a merged range. Set the side on each edge cell and pad the data with `null` so those cells exist. A style on a cell past the end of its row is ignored.
 
+### Diagonal lines
+
+`diagonal` is the line, and `diagonalUp` and `diagonalDown` say which way it goes: up from the bottom-left corner, down from the top-left corner, or both for a cross. A cell has one diagonal line style, so both directions share it.
+
+```ts title="diagonal.ts"
+import type { ExcelData } from 'excel-bridge';
+
+const grid: ExcelData = {
+  data: [['', 'Q1', 'Q2']],
+  styles: {
+    '0-0': { border: { diagonal: { style: 'thin', color: '#808080' }, diagonalDown: true } },
+    '0-1': { border: { bottom: 'thin', diagonal: 'dashed', diagonalUp: true, diagonalDown: true } },
+  },
+};
+```
+
+A `diagonal` without `diagonalUp` or `diagonalDown`, or a direction without a `diagonal`, throws, because Excel would draw nothing. A read style returns the same three fields.
+
 > [!LIMIT]
-> No diagonal borders, and no borders inside conditional formats.
+> No borders inside conditional formats.
+
+## Rich text
+
+A cell can hold text with several fonts. Pass `{ richText: [...] }` as the value, with one run per piece of text.
+
+```ts title="rich-text.ts"
+import { ExcelWriter } from 'excel-bridge';
+
+const bytes = new ExcelWriter().createWorkbookBuffer([
+  {
+    data: [
+      [
+        {
+          richText: [
+            { text: 'Status: ', bold: true },
+            { text: 'late', color: '#C00000', italic: true },
+            { text: ' (was on time)', strike: true, fontSize: 9 },
+          ],
+        },
+      ],
+    ],
+  },
+]);
+```
+
+- **A run** is `{ text, bold?, italic?, underline?, strike?, color?, fontSize?, fontName? }`. Each run carries its own font, so set `fontName` and `fontSize` on the runs when the cell's style uses another font.
+- **Writing:** runs are written inline, or once in the shared strings with `sharedStrings: true`. The streaming writer writes them too. A run without `text`, an empty list, a bad colour or a `fontSize` outside 1 to 409 throws, and the joined text has Excel's 32,767-character limit.
+- **Reading:** the cell's `value` is the joined text, so code that reads strings keeps working, and `richText` holds the runs. A `Workbook` keeps them through a round trip.
+- **Not supported:** a formula result cannot be rich text, and [templates](../templates/) do not take rich text values.
 
 ## Conditional formatting without a style per cell
 

@@ -1,9 +1,9 @@
 {
   "name": "excel-bridge",
-  "version": "2.2.0",
-  "packageManager": "pnpm@11.24.0",
+  "version": "3.0.0-rc.1",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
-    "node": "^20.19.0 || ^22.13.0 || >=24"
+    "node": "^22.13.0 || >=24"
   },
   "description": "Small, tree-shakeable .xlsx reader and writer for TypeScript: styled exports, conditional formatting, data validation and a streaming writer, in the browser and Node.js",
   "keywords": [
@@ -29,22 +29,25 @@
   "main": "./dist/index.js",
   "module": "./dist/index.mjs",
   "types": "./dist/index.d.ts",
+  "bin": {
+    "excel-bridge": "./dist/cli.js"
+  },
   "files": [
     "dist",
     "CHANGELOG.md",
     "UPGRADING.md"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "node scripts/clean-dist.mjs && tsup",
     "dev": "tsup --watch",
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:browser": "vitest run --config vitest.browser.config.ts",
-    "lint": "eslint \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"benchmarks/**/*.mjs\" \"*.config.ts\" --max-warnings 41",
-    "lint:fix": "eslint \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"benchmarks/**/*.mjs\" \"*.config.ts\" --fix",
-    "format": "prettier --write \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"benchmarks/**/*.mjs\" \"*.config.ts\"",
-    "format:check": "prettier --check \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"benchmarks/**/*.mjs\" \"*.config.ts\"",
+    "lint": "oxlint src tests scripts benchmarks tsup.config.ts vitest.config.ts vitest.browser.config.ts --max-warnings 41",
+    "lint:fix": "oxlint src tests scripts benchmarks tsup.config.ts vitest.config.ts vitest.browser.config.ts --fix",
+    "format": "oxfmt \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"benchmarks/**/*.mjs\" \"*.config.ts\"",
+    "format:check": "oxfmt --check \"src/**/*.ts\" \"tests/**/*.ts\" \"scripts/**/*.mjs\" \"benchmarks/**/*.mjs\" \"*.config.ts\"",
     "bench": "pnpm run build && node benchmarks/bench.mjs",
     "size": "pnpm run build && node benchmarks/size.mjs",
     "size:check": "node benchmarks/size.mjs --check",
@@ -60,33 +63,34 @@
     "docs:examples": "node scripts/check-docs-examples.mjs"
   },
   "dependencies": {
-    "fflate": "^0.8.3"
+    "fflate": "^0.8.4"
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "^0.18.5",
-    "@eslint/js": "^10.0.1",
-    "@semantic-release/changelog": "^7.0.0",
-    "@semantic-release/commit-analyzer": "^13.0.1",
-    "@semantic-release/git": "^11.0.1",
-    "@semantic-release/github": "^12.0.10",
-    "@semantic-release/npm": "^13.2.0",
-    "@semantic-release/release-notes-generator": "^14.1.1",
-    "@typescript-eslint/eslint-plugin": "^8.71.1",
-    "@typescript-eslint/parser": "^8.71.1",
-    "@vitest/browser-playwright": "^4.1.11",
-    "@vitest/coverage-v8": "^4.1.11",
+    "@arethetypeswrong/cli": "^0.18.6",
+    "@e965/xlsx": "0.20.3",
+    "@semantic-release/changelog": "^8.0.0",
+    "@semantic-release/commit-analyzer": "^14.0.0",
+    "@semantic-release/git": "^12.0.0",
+    "@semantic-release/github": "^13.0.2",
+    "@semantic-release/npm": "^14.0.1",
+    "@semantic-release/release-notes-generator": "^15.0.1",
+    "@tanstack/table-core": "^8.21.3",
+    "@vitest/browser-playwright": "^5.1.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "ag-grid-community": "^37.0.0",
     "esbuild": "^0.28.2",
-    "eslint": "^10.12.0",
-    "fast-xml-parser": "^5.11.1",
-    "globals": "^17.13.0",
-    "marked": "^18.1.0",
-    "playwright": "^1.65.2",
-    "prettier": "^3.9.9",
+    "fast-xml-parser": "^5.12.1",
+    "happy-dom": "^21.0.4",
+    "marked": "^18.4.2",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
+    "playwright": "^1.66.1",
     "publint": "^0.3.25",
-    "semantic-release": "^25.0.9",
-    "tsup": "^8.5.1",
-    "typescript": "^5.9.3",
-    "vitest": "^4.1.11"
+    "semantic-release": "^26.0.3",
+    "tanstack-table-core-v9": "npm:@tanstack/table-core@^9.3.1",
+    "tsup": "^9.0.0",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   },
   "exports": {
     ".": {
@@ -99,7 +103,44 @@
         "default": "./dist/index.js"
       }
     },
+    "./sheetjs": {
+      "import": {
+        "types": "./dist/sheetjs/index.d.mts",
+        "default": "./dist/sheetjs/index.mjs"
+      },
+      "require": {
+        "types": "./dist/sheetjs/index.d.ts",
+        "default": "./dist/sheetjs/index.js"
+      }
+    },
+    "./worker": {
+      "import": {
+        "types": "./dist/worker/index.d.mts",
+        "default": "./dist/worker/index.mjs"
+      },
+      "require": {
+        "types": "./dist/worker/index.d.ts",
+        "default": "./dist/worker/index.js"
+      }
+    },
+    "./worker-script": {
+      "types": "./dist/worker/excel-bridge.worker.d.ts",
+      "default": "./dist/worker/excel-bridge.worker.js"
+    },
     "./package.json": "./package.json"
+  },
+  "typesVersions": {
+    "*": {
+      "sheetjs": [
+        "./dist/sheetjs/index.d.ts"
+      ],
+      "worker": [
+        "./dist/worker/index.d.ts"
+      ],
+      "worker-script": [
+        "./dist/worker/excel-bridge.worker.d.ts"
+      ]
+    }
   },
   "repository": {
     "type": "git",

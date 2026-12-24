@@ -8,7 +8,7 @@ order: 1
 
 # Primeros pasos
 
-Escribe una hoja de cálculo con estilos y léela de vuelta, en el navegador o en Node.js, con un solo paquete pequeño. Importa una clase y tu empaquetador incluye solo esa parte: el escritor suma 14.6 KB min+gzip.
+Escribe una hoja de cálculo con estilos y léela de vuelta, en el navegador o en Node.js, con un solo paquete pequeño. Importa una clase y tu empaquetador incluye solo esa parte: el escritor suma 16.7 KB min+gzip.
 
 ## Instalación
 
@@ -28,7 +28,7 @@ yarn add excel-bridge
 bun add excel-bridge
 ```
 
-excel-bridge necesita Node.js 20.19, 22.13 o 24 y posteriores, o un navegador moderno. Está escrito en TypeScript e incluye compilaciones ESM y CommonJS con tipos.
+excel-bridge necesita Node.js 22.13 o 24 y posteriores, o un navegador moderno. Está escrito en TypeScript e incluye compilaciones ESM y CommonJS con tipos.
 
 ## Escribir un libro
 
@@ -89,7 +89,7 @@ fs.writeFileSync('people.xlsx', workbook.toBuffer());
 ```
 
 > [!LIMIT]
-> `Workbook` reconstruye el archivo a partir de lo que modela, así que las imágenes, los gráficos y los comentarios de un archivo cargado se descartan. Consulta [Edita un libro](../guide/workbook/).
+> `Workbook` reconstruye las hojas a partir de lo que modela: las imágenes ancladas a celdas, las notas y las tablas de Excel. Los gráficos, los comentarios encadenados, las tablas dinámicas y las partes que no modela, como las formas, el tema y las macros, se conservan cuando pasas sus [partes opcionales](../guide/workbook/#partes-opcionales). Consulta [Edita un libro](../guide/workbook/).
 
 ## Siguientes pasos
 

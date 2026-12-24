@@ -16,19 +16,19 @@ Los empaquetadores conservan las exportaciones que importas y descartan el resto
 
 | Importar desde `excel-bridge` | min+gzip |
 | --- | ---: |
-| `createExcelWorkbookStream` | 14.3 KB |
-| `ExcelWriter` | 14.6 KB |
-| `ExcelReader` | 11.9 KB |
-| `streamSheetRows` (sin `ExcelReader`) | 8.9 KB |
-| `Workbook` (lector + escritor) | 27.2 KB |
-| `ExcelBridge` (objeto de conveniencia) | 27.3 KB |
+| `createExcelWorkbookStream` | 11.3 KB |
+| `ExcelWriter` | 16.7 KB |
+| `ExcelReader` | 14.4 KB |
+| `streamSheetRows` (sin `ExcelReader`) | 11.3 KB |
+| `Workbook` (lector + escritor) | 46.9 KB |
+| `ExcelBridge` (objeto de conveniencia) | 47.0 KB |
 | `readSheetWithSchema` (sin el lector) | 2.6 KB |
 | `tableToSheet` (sin el escritor) | 1.0 KB |
 | `sheetToCsv` (sin el lector) | 0.9 KB |
-| `csvToRows` | 1.0 KB |
-| `fillTemplate` (sin el lector ni el escritor) | 14.2 KB |
-| `patchWorkbook` (sin el lector ni el escritor) | 13.7 KB |
-| Todo | 43.5 KB |
+| `csvToRows` | 0.9 KB |
+| `fillTemplate` (sin el lector ni el escritor) | 22.0 KB |
+| `patchWorkbook` (sin el lector ni el escritor) | 21.5 KB |
+| Todo | 152.3 KB |
 
 La misma medición para otras bibliotecas (2026-10-07):
 
@@ -44,13 +44,13 @@ La misma medición para otras bibliotecas (2026-10-07):
 | SheetJS (`xlsx` 0.18.5 en npm) | `utils` + `write` | 95.8 KB |
 | ExcelJS 4.4.0 | compilación de navegador predeterminada, no admite tree-shaking | 272.1 KB |
 
-**excel-bridge no es el más pequeño en cada fila.** `ExcelWriter` escribe estilos, bordes, formato condicional, validación de datos, autofiltros e hipervínculos en 14.6 KB. Algunas bibliotecas son más pequeñas para una sola tarea, o renuncian a una función para lograrlo: la entrada de `excelents` no tiene formato condicional en 1.0.1, y lee y escribe en menos espacio que todo excel-bridge. Compara lo que obtienes por los bytes, no solo los bytes.
+**excel-bridge no es el más pequeño en cada fila.** `ExcelWriter` escribe estilos, bordes, formato condicional, validación de datos, autofiltros e hipervínculos en 16.7 KB. Algunas bibliotecas son más pequeñas para una sola tarea, o renuncian a una función para lograrlo: la entrada de `excelents` no tiene formato condicional en 1.0.1, y lee y escribe en menos espacio que todo excel-bridge. Compara lo que obtienes por los bytes, no solo los bytes.
 
-El tree-shaking usa la compilación ESM, que los empaquetadores eligen para `import`. `require('excel-bridge')` carga la compilación CommonJS completa. `ExcelBridge` pesa 27.3 KB frente a 14.6 KB de `ExcelWriter`, porque los empaquetadores conservan un objeto completo: incluso una sola llamada a `ExcelBridge.write` incluye también el lector.
+El tree-shaking usa la compilación ESM, que los empaquetadores eligen para `import`. `require('excel-bridge')` carga la compilación CommonJS completa. `ExcelBridge` pesa 47.0 KB frente a 16.7 KB de `ExcelWriter`, porque los empaquetadores conservan un objeto completo: incluso una sola llamada a `ExcelBridge.write` incluye también el lector.
 
 **Cómo se midieron estos números**
 
-- **Herramientas:** esbuild 0.28.2 (`--bundle --minify --platform=browser --format=esm`). Las filas de excel-bridge se midieron el 2026-12-04 y las de las demás bibliotecas el 2026-10-07.
+- **Herramientas:** esbuild 0.28.2 (`--bundle --minify --platform=browser --format=esm`). Las filas de excel-bridge se midieron el 2026-12-21 y las de las demás bibliotecas el 2026-10-07.
 - **Entrada:** cada fila empaqueta un archivo de una línea `export { … } from '<package>'` y luego comprime la salida con gzip mediante zlib de Node en el nivel predeterminado. 1 KB = 1,000 bytes.
 - **Fuentes:** las filas de excel-bridge salen de la compilación de este repositorio. Las demás bibliotecas se instalaron en un directorio temporal.
 - **Margen:** las implementaciones de gzip difieren en cerca de 1%. El `gzip` de macOS da un resultado un poco más pequeño.
@@ -72,7 +72,7 @@ El tree-shaking usa la compilación ESM, que los empaquetadores eligen para `imp
 | Tipos de TypeScript de primera clase | ✅ | ✅ | ✅ |
 | ESM **y** CJS, con tree-shaking | ✅ | ⚠️ orientado a CJS | ✅ |
 | Dependencias directas en tiempo de ejecución ² | 1 | 9 | 7 |
-| Tamaño del paquete para escribir un archivo ¹ | **14.6 KB** | 272.1 KB | 95.8 KB |
+| Tamaño del paquete para escribir un archivo ¹ | **16.7 KB** | 272.1 KB | 95.8 KB |
 
 ¹ Código minificado y comprimido con gzip que un paquete de navegador necesita para escribir un `.xlsx`: `ExcelWriter`, la compilación de navegador predeterminada de ExcelJS (no admite tree-shaking) y `utils` + `write` de SheetJS, de `xlsx@0.18.5` en npm, empaquetados con esbuild. Bundlephobia mide cada paquete completo con su propia cadena de herramientas, así que sus números difieren: [excel-bridge](https://bundlephobia.com/package/excel-bridge), [exceljs](https://bundlephobia.com/package/exceljs) y [xlsx](https://bundlephobia.com/package/xlsx).
 
@@ -85,11 +85,13 @@ Escribir 50,000 filas × 10 columnas (Node 24.19, Apple M4, 2026-10-08). Cada ti
 | Biblioteca | Tiempo de escritura | Tamaño de salida |
 | --- | ---: | ---: |
 | **excel-bridge** | **560 ms** | **2.41 MiB** |
-| excel-bridge (streaming) | 580 ms | 2.48 MiB |
+| excel-bridge (streaming) | 220 ms | 2.33 MiB |
 | hucre | 390 ms | 2.79 MiB |
 | xlsx / SheetJS (predeterminado, sin compresión) | 510 ms | 18.23 MiB |
 | xlsx / SheetJS (`compression: true`) | 580 ms | 6.26 MiB |
 | exceljs | 1430 ms | 2.82 MiB |
+
+La fila de streaming se volvió a medir el 2026-12-21, con el mismo script y la misma máquina, después de que el escritor de streaming pasara a la compresión propia del entorno. En Chrome 156, el mismo cambio redujo el tiempo alrededor de 30%, no 60%.
 
 - **Frente a ExcelJS:** alrededor de 2.6× más rápido.
 - **Frente a hucre:** hucre escribe esta carga de trabajo más rápido, en unos 390 ms.

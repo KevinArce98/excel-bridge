@@ -27,12 +27,20 @@ export interface BorderLine {
 
 export type BorderSide = BorderStyleName | BorderLine;
 
-export type BorderLines = { [side in BorderSideName]?: BorderLine };
+export interface DiagonalFlags {
+  diagonalUp?: boolean;
+  diagonalDown?: boolean;
+}
 
-export type BorderSides = { [side in BorderSideName]?: BorderSide } & {
-  style?: never;
-  color?: never;
-};
+export type BorderLines = { [side in BorderSideName]?: BorderLine } & DiagonalFlags & {
+    diagonal?: BorderLine;
+  };
+
+export type BorderSides = { [side in BorderSideName]?: BorderSide } & DiagonalFlags & {
+    diagonal?: BorderSide;
+    style?: never;
+    color?: never;
+  };
 
 export type ParsedBorder = true | BorderLines;
 

@@ -123,7 +123,7 @@ describe('objectsToSheet', () => {
       { key: 'total', width: 12 },
     ]);
     expect(options?.columnWidths).toHaveLength(3);
-    expect(0 in options!.columnWidths!).toBe(false);
+    expect(0 in (options?.columnWidths ?? [0])).toBe(false);
     expect(options?.columnWidths?.[1]).toBe(24);
   });
 

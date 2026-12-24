@@ -1,3 +1,37 @@
+# [3.0.0-rc.1](https://github.com/KevinArce98/excel-bridge/compare/v2.3.0-rc.1...v3.0.0-rc.1) (2026-12-21)
+
+### Bug Fixes
+
+* always ship the worker script types ([6a9e003](https://github.com/KevinArce98/excel-bridge/commit/6a9e003716c1ee75d5104d258c07e508d0c9c1dd))
+* **deps:** update fflate and the toolchain, drop Node.js 20 ([59ea39d](https://github.com/KevinArce98/excel-bridge/commit/59ea39d1b52197fd69bd6b19545f7d7e5d52620e))
+* remove slow patterns from the chart and ODS formula code ([ecb3942](https://github.com/KevinArce98/excel-bridge/commit/ecb3942bd456b055cd424315e94714e62681d995))
+
+### Features
+
+* add charts, pivot tables, .xlsb, ODS, .xls writing and a worker entry ([c355168](https://github.com/KevinArce98/excel-bridge/commit/c355168105a869b14cff6e155b7de2919b8b4f5e))
+* compress the streaming writer with native CompressionStream ([eaa3905](https://github.com/KevinArce98/excel-bridge/commit/eaa39053c2318cfc36247a52799510baea60ce05))
+
+### BREAKING CHANGES
+
+* createExcelWorkbookStream needs CompressionStream with
+  "deflate-raw". Without it, the stream throws an ExcelBridgeError with
+  code UNSUPPORTED before it reads a row; use ExcelWriter there.
+* **deps:** Node.js 20 is no longer supported; engines is
+  `^22.13.0 || >=24`. A forged ZIP part size throws INVALID_FILE instead of
+  LIMIT_EXCEEDED. See UPGRADING.md.
+
+# [2.3.0-rc.1](https://github.com/KevinArce98/excel-bridge/compare/v2.2.0...v2.3.0-rc.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* build relationship part paths without a backtracking regex ([179bbbe](https://github.com/KevinArce98/excel-bridge/commit/179bbbe54699b22e8342e3ee15a39f2b1c49e200))
+
+
+### Features
+
+* close the main feature gaps with ExcelJS and SheetJS ([926c1ec](https://github.com/KevinArce98/excel-bridge/commit/926c1ec95219e9eb915935626f1c6865cee7fdd2))
+
 # [2.2.0](https://github.com/KevinArce98/excel-bridge/compare/v2.1.0...v2.2.0) (2026-12-17)
 
 

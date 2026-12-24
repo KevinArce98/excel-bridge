@@ -41,9 +41,7 @@ describe('sheetToCsv', () => {
       ['a;b', 'c'],
       ['d', 'e'],
     ]);
-    expect(sheetToCsv(sheet, { delimiter: ';', lineEnding: '\n', bom: true })).toBe(
-      '﻿"a;b";c\nd;e'
-    );
+    expect(sheetToCsv(sheet, { delimiter: ';', lineEnding: '\n', bom: true })).toBe('﻿"a;b";c\nd;e');
   });
 
   it('pads short rows and writes missing rows as empty records', () => {

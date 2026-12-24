@@ -18,6 +18,10 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sourceDir = join(root, 'site', 'content');
 const typesEntry = join(root, 'dist', 'index.d.mts');
 const runtimeEntry = pathToFileURL(join(root, 'dist', 'index.mjs')).href;
+const sheetjsTypesEntry = join(root, 'dist', 'sheetjs', 'index.d.mts');
+const sheetjsRuntimeEntry = pathToFileURL(join(root, 'dist', 'sheetjs', 'index.mjs')).href;
+const workerTypesEntry = join(root, 'dist', 'worker', 'index.d.mts');
+const workerRuntimeEntry = pathToFileURL(join(root, 'dist', 'worker', 'index.mjs')).href;
 
 if (!existsSync(typesEntry)) {
   console.error('dist/ not found. Build first:\n  pnpm run build');
@@ -67,7 +71,7 @@ try {
   mkdirSync(join(work, 'src'));
   writeFileSync(
     join(work, 'shim.d.ts'),
-    `declare module 'node:fs' {\n  const fs: {\n    readFileSync(path: string): Uint8Array;\n    writeFileSync(path: string, data: Uint8Array | string): void;\n    createWriteStream(path: string): { write(chunk: Uint8Array): void; end(): void };\n    openAsBlob(path: string): Promise<Blob>;\n  };\n  export default fs;\n}\n`
+    `declare module 'node:fs' {\n  const fs: {\n    readFileSync(path: string): Uint8Array;\n    writeFileSync(path: string, data: Uint8Array | string): void;\n    createWriteStream(path: string): { write(chunk: Uint8Array): void; end(): void };\n    openAsBlob(path: string): Promise<Blob>;\n    createReadStream(path: string): AsyncIterable<Uint8Array>;\n  };\n  export default fs;\n}\n`
   );
   const files = checked.map(block => {
     const name = `src/${block.id}.ts`;
@@ -87,7 +91,11 @@ try {
         lib: ['ES2022', 'DOM', 'DOM.Iterable'],
         types: [],
         baseUrl: '.',
-        paths: { 'excel-bridge': [typesEntry] },
+        paths: {
+          'excel-bridge': [typesEntry],
+          'excel-bridge/sheetjs': [sheetjsTypesEntry],
+          'excel-bridge/worker': [workerTypesEntry],
+        },
       },
       files: [...files, 'shim.d.ts'],
     })
@@ -131,6 +139,8 @@ try {
       ? `import fs0 from 'node:fs';\nconst buffer = fs0.readFileSync('seed.xlsx');\nconst file = new Blob([buffer]);\n`
       : '';
     const source = (prelude + block.code)
+      .replaceAll("'excel-bridge/sheetjs'", `'${sheetjsRuntimeEntry}'`)
+      .replaceAll("'excel-bridge/worker'", `'${workerRuntimeEntry}'`)
       .replaceAll("'excel-bridge'", `'${runtimeEntry}'`)
       .replace(/(?<=const rowCount = )[\d_]+/, '2_000')
       .replace('1_000_000', '2_000');

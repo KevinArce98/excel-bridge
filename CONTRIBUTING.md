@@ -6,7 +6,7 @@ Issues and pull requests are welcome. Everyone taking part follows the
 
 ## Set up
 
-You need Node.js `^20.19.0`, `^22.13.0` or `>=24` (`.nvmrc` pins 24) and pnpm, which
+You need Node.js `^22.13.0` or `>=24` (`.nvmrc` pins 24) and pnpm, which
 `packageManager` in `package.json` pins.
 
 ```bash
@@ -23,8 +23,8 @@ which include the docs and size checks. Run the ones that touch your change befo
 request.
 
 ```bash
-pnpm run lint               # ESLint on src, tests, scripts and benchmarks
-pnpm run format:check       # Prettier on the same files
+pnpm run lint               # oxlint on src, tests, scripts and benchmarks
+pnpm run format:check       # oxfmt on the same files
 pnpm run test:coverage      # the test suite with coverage thresholds
 pnpm run test:browser       # the browser smoke test in Chromium (needs a Playwright Chromium)
 pnpm run check:package      # publint and arethetypeswrong on the built package

@@ -33,7 +33,7 @@ try {
 | `INVALID_INPUT` | Pasaste un valor que la biblioteca rechaza: una celda `NaN`, un nombre de hoja incorrecto, un color incorrecto, una fila fuera de la cuadrícula. Corrige la llamada o los datos. | 500 si tu código armó el valor, 422 si lo envió un usuario |
 | `INVALID_FILE` | Los bytes no son lo que se pidió: no es un zip, falta la parte del libro, XML que no se puede analizar, una celda fuera de la cuadrícula de Excel, o una columna que exigiste y que la hoja no tiene. | 400 o 422 |
 | `LIMIT_EXCEEDED` | Se alcanzó un límite del lector, también uno predeterminado. `error.limit` lo nombra. | 413 |
-| `UNSUPPORTED` | Al entorno le falta lo que necesita la llamada, por ejemplo `downloadXlsx` sin un `document`. | 500 |
+| `UNSUPPORTED` | Al entorno le falta lo que necesita la llamada, por ejemplo `downloadXlsx` sin un `document`, o el archivo usa un formato que la biblioteca no lee, como un `.xls` de Excel 5.0/95 o protegido con contraseña. | 500, o 415 para un archivo |
 
 Los límites propios del formato de Excel son `INVALID_INPUT` cuando escribes, por ejemplo una fila posterior a la 1,048,576 o más de 32,767 caracteres de texto en una celda. Cuando lees, una fila o columna fuera de la cuadrícula es `INVALID_FILE`. El lector no comprueba la longitud del texto de una celda, así que `Workbook` lanza `INVALID_INPUT` al guardar una celda así. No son `LIMIT_EXCEEDED`, que corresponde a los límites del lector descritos abajo, así que un servidor que responde 413 ante `LIMIT_EXCEEDED` no responde 413 ante un archivo corrupto.
 

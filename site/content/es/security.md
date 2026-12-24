@@ -25,5 +25,7 @@ Reporta las vulnerabilidades en privado mediante los [avisos de seguridad de Git
 - **Analiza las cargas no confiables en un worker o en un proceso separado** que se pueda reiniciar.
 - **Comprueba los esquemas de hipervínculo** antes de mostrar un vínculo leído de un archivo. `ExcelReader` devuelve los vínculos tal como están guardados.
 - **El lector de XML rechaza `DOCTYPE`**, así que un archivo no puede expandir entidades.
+- **`parseXls` comprueba la estructura de un `.xls`** antes de confiar en ella: cada cadena de sectores se recorre una sola vez y un bucle es un error, cada registro debe caber en el flujo del libro, y el tamaño del flujo se comprueba contra `maxPartBytes` y `maxTotalBytes` antes de copiarlo. `maxCells` cuenta las celdas vacías que rellenan las filas, igual que con `.xlsx`.
+- **`parseXlsb` comprueba cada registro de un `.xlsb`** contra la parte en la que está: un registro, una cadena o una celda que sobrepasa su parte, o una celda fuera de la cuadrícula, lanza `INVALID_FILE`. Las partes se descomprimen dentro de `maxPartBytes` y `maxTotalBytes`, y `maxSheets` y `maxCells` se aplican igual que con `.xlsx`.
 
 Consulta [Maneja errores y límites](../guide/errors/) para ver las opciones.

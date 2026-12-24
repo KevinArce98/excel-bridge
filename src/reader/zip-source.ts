@@ -59,7 +59,7 @@ const ZIP64_MARKER = 0xffffffff;
 const STORED = 0;
 const DEFLATED = 8;
 
-const invalidZip = (detail: string): ExcelBridgeError =>
+export const invalidZip = (detail: string): ExcelBridgeError =>
   new ExcelBridgeError('INVALID_FILE', `Invalid Excel file: ${detail}`);
 
 const findEndRecord = (tail: Uint8Array, view: DataView): number => {
@@ -121,19 +121,23 @@ const dataRange = async (source: ByteSource, entry: ZipEntry): Promise<[number, 
   return [start, end];
 };
 
-export async function* inflateEntry(
-  source: ByteSource,
-  entry: ZipEntry
-): AsyncGenerator<Uint8Array> {
-  if (entry.method !== STORED && entry.method !== DEFLATED) {
+const checkMethod = (name: string, method: number): void => {
+  if (method !== STORED && method !== DEFLATED) {
     throw new ExcelBridgeError(
       'UNSUPPORTED',
-      `ZIP entry ${entry.name} uses compression method ${entry.method}`
+      `ZIP entry ${name} uses compression method ${method}`
     );
   }
-  const [start, end] = await dataRange(source, entry);
-  if (entry.method === STORED) {
-    yield* source.stream(start, end);
+};
+
+export async function* inflateChunks(
+  name: string,
+  method: number,
+  chunks: AsyncIterable<Uint8Array>
+): AsyncGenerator<Uint8Array> {
+  checkMethod(name, method);
+  if (method === STORED) {
+    yield* chunks;
     return;
   }
 
@@ -143,22 +147,27 @@ export async function* inflateEntry(
     try {
       inflate.push(chunk, final);
     } catch (cause) {
-      throw new ExcelBridgeError(
-        'INVALID_FILE',
-        `Invalid Excel file: cannot inflate ${entry.name}`,
-        {
-          cause,
-        }
-      );
+      throw new ExcelBridgeError('INVALID_FILE', `Invalid Excel file: cannot inflate ${name}`, {
+        cause,
+      });
     }
   };
 
-  for await (const chunk of source.stream(start, end)) {
+  for await (const chunk of chunks) {
     push(chunk, false);
     while (output.length > 0) yield output.shift() as Uint8Array;
   }
   push(new Uint8Array(0), true);
   while (output.length > 0) yield output.shift() as Uint8Array;
+}
+
+export async function* inflateEntry(
+  source: ByteSource,
+  entry: ZipEntry
+): AsyncGenerator<Uint8Array> {
+  checkMethod(entry.name, entry.method);
+  const [start, end] = await dataRange(source, entry);
+  yield* inflateChunks(entry.name, entry.method, source.stream(start, end));
 }
 
 export async function* decodeText(chunks: AsyncIterable<Uint8Array>): AsyncGenerator<string> {
@@ -171,21 +180,21 @@ export async function* decodeText(chunks: AsyncIterable<Uint8Array>): AsyncGener
   if (rest) yield rest;
 }
 
-export const readEntryText = async (
-  source: ByteSource,
-  entry: ZipEntry,
+export const readText = async (
+  name: string,
+  chunks: AsyncIterable<Uint8Array>,
   maxPartBytes: number
 ): Promise<string> => {
   const parts: string[] = [];
   let bytes = 0;
   const counted = async function* (): AsyncGenerator<Uint8Array> {
-    for await (const chunk of inflateEntry(source, entry)) {
+    for await (const chunk of chunks) {
       bytes += chunk.length;
       if (bytes > maxPartBytes) {
         throw limitExceeded(
           'maxPartBytes',
           maxPartBytes,
-          `Part "${entry.name}" inflates to at least ${bytes} bytes`
+          `Part "${name}" inflates to at least ${bytes} bytes`
         );
       }
       yield chunk;

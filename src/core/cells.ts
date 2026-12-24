@@ -1,4 +1,4 @@
-import { CellValue, ExcelErrorValue, FormulaResult } from './types';
+import { CellValue, ExcelErrorValue, FormulaResult, RichTextCell } from './types';
 
 export const EXCEL_ERRORS = [
   '#NULL!',
@@ -15,8 +15,11 @@ export const isExcelErrorValue = (value: unknown): value is ExcelErrorValue =>
 
 export interface CellParts {
   formula?: string;
-  value: FormulaResult | null | undefined;
+  value: FormulaResult | RichTextCell | null | undefined;
 }
+
+export const isRichText = (value: unknown): value is RichTextCell =>
+  typeof value === 'object' && value !== null && 'richText' in value;
 
 export const splitCell = (cell: CellValue): CellParts => {
   if (typeof cell === 'object' && cell !== null && !(cell instanceof Date)) {
@@ -25,5 +28,5 @@ export const splitCell = (cell: CellValue): CellParts => {
     }
     if (typeof cell.text === 'string') return { value: cell.text };
   }
-  return { value: cell as FormulaResult | null | undefined };
+  return { value: cell as CellParts['value'] };
 };
