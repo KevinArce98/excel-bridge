@@ -8,11 +8,6 @@ order: 1
 
 # Getting started
 
-<!-- channel:prerelease -->
-> [!NOTE]
-> **You are reading the docs of the 3.0 release candidate.** Install the pre-release with `npm install excel-bridge@next`. A plain `npm install excel-bridge` still installs the stable 2.2. 3.0 drops Node.js 20 and changes one error code: see [Upgrading](../upgrading/).
-<!-- /channel:prerelease -->
-
 Write a styled spreadsheet and read it back, in the browser or Node.js, from one small package. Import a class and your bundler ships only that part: the writer adds 16.7 KB min+gzip.
 
 ## Install

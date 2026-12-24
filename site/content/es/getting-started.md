@@ -8,11 +8,6 @@ order: 1
 
 # Primeros pasos
 
-<!-- channel:prerelease -->
-> [!NOTE]
-> **Estás leyendo la documentación del release candidate de 3.0.** Instala la versión previa con `npm install excel-bridge@next`. Un `npm install excel-bridge` normal sigue instalando la 2.2 estable. 3.0 deja de admitir Node.js 20 y cambia un código de error: consulta [Actualización](../upgrading/).
-<!-- /channel:prerelease -->
-
 Escribe una hoja de cálculo con estilos y léela de vuelta, en el navegador o en Node.js, con un solo paquete pequeño. Importa una clase y tu empaquetador incluye solo esa parte: el escritor suma 16.7 KB min+gzip.
 
 ## Instalación
