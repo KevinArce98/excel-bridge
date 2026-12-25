@@ -1,5 +1,4 @@
-import { strToU8, zipSync } from 'fflate';
-import type { Zippable } from 'fflate';
+import { encodeUtf8 } from '../core/bytes';
 import { ExcelBridgeError, invalidInput } from '../core/errors';
 import { escapeXml, escapeXmlAttr } from '../core/xml-escape';
 import { validateSheetNames } from '../core/sheet-name';
@@ -24,6 +23,8 @@ import { ODS_CONTENT_TYPE } from './constants';
 import { excelToOpenFormula } from './formula';
 import { formatToDataStyle } from './number-format';
 import { POINTS_PER_WIDTH_UNIT, roundTo } from './units';
+import { zip } from '../zip/zip';
+import type { ZipFiles } from '../zip/zip';
 
 export interface OdsWriterOptions {
   creator?: string;
@@ -700,7 +701,7 @@ const manifestXml = () =>
     )
     .join('')}</manifest:manifest>`;
 
-const packageFiles = (sheets: ExcelData[], options: OdsWriterOptions): Zippable => {
+const packageFiles = (sheets: ExcelData[], options: OdsWriterOptions): ZipFiles => {
   if (!Array.isArray(sheets)) throw invalidInput('Expected an array of sheets');
   const names = sheets.map((sheet, index) => sheet?.options?.name || `Sheet${index + 1}`);
   validateSheetNames(names);
@@ -712,12 +713,12 @@ const packageFiles = (sheets: ExcelData[], options: OdsWriterOptions): Zippable 
   const content = `${XML_DECLARATION}<office:document-content${namespaces('office', 'style', 'text', 'table', 'fo', 'number', 'svg', 'dc', 'of', 'calcext', 'loext')} office:version="1.2">${styles.fontDeclarations(styles.fonts)}${styles.automaticStylesXml()}<office:body><office:spreadsheet><table:calculation-settings table:automatic-find-labels="false" table:use-regular-expressions="false" table:use-wildcards="true"/>${tables.map(table => table.xml).join('')}</office:spreadsheet></office:body></office:document-content>`;
   const stylesXml = `${XML_DECLARATION}<office:document-styles${namespaces('office', 'style', 'fo', 'svg', 'table', 'number')} office:version="1.2">${styles.fontDeclarations([DEFAULT_FONT])}<office:styles><style:default-style style:family="table-cell"><style:text-properties style:font-name="${DEFAULT_FONT}" fo:font-size="11pt"/></style:default-style><style:style style:name="Default" style:family="table-cell"/></office:styles><office:automatic-styles><style:page-layout style:name="pm1"/></office:automatic-styles><office:master-styles><style:master-page style:name="${MASTER_PAGE}" style:page-layout-name="pm1"/></office:master-styles></office:document-styles>`;
   return {
-    mimetype: [strToU8(ODS_CONTENT_TYPE), { level: 0 }],
-    'META-INF/manifest.xml': strToU8(manifestXml()),
-    'content.xml': strToU8(content),
-    'styles.xml': strToU8(stylesXml),
-    'meta.xml': strToU8(metaXml(options ?? {})),
-    'settings.xml': strToU8(
+    mimetype: { stored: encodeUtf8(ODS_CONTENT_TYPE) },
+    'META-INF/manifest.xml': encodeUtf8(manifestXml()),
+    'content.xml': encodeUtf8(content),
+    'styles.xml': encodeUtf8(stylesXml),
+    'meta.xml': encodeUtf8(metaXml(options ?? {})),
+    'settings.xml': encodeUtf8(
       settingsXml(
         names,
         tables.map(table => table.freeze),
@@ -728,7 +729,7 @@ const packageFiles = (sheets: ExcelData[], options: OdsWriterOptions): Zippable 
 };
 
 export const createOdsBuffer = (sheets: ExcelData[], options: OdsWriterOptions = {}): Uint8Array =>
-  zipSync(packageFiles(sheets, options), { level: 6 });
+  zip(packageFiles(sheets, options));
 
 export const createOds = (sheets: ExcelData[], options?: OdsWriterOptions): Blob => {
   if (typeof Blob === 'undefined') {

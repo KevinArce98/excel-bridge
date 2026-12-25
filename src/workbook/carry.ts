@@ -1,4 +1,4 @@
-import { strFromU8 } from 'fflate';
+import { decodeUtf8 } from '../core/bytes';
 import { extractBinaryParts } from '../core/zip-manager';
 import { resolveLimits } from '../core/reader-limits';
 import type { ReaderLimitOptions } from '../core/reader-limits';
@@ -136,16 +136,16 @@ const withoutCells = (bytes: Uint8Array): string => {
   const last = findSheetData(bytes, true);
   const open = tagStartBefore(bytes, first);
   const close = tagStartBefore(bytes, last);
-  const prefix = strFromU8(bytes.subarray(open + 1, first));
+  const prefix = decodeUtf8(bytes.subarray(open + 1, first));
   const end = bytes.indexOf(GREATER_THAN, last);
   const closes =
     first >= 0 &&
     last > first &&
     bytes[close + 1] === SLASH &&
-    strFromU8(bytes.subarray(close + 2, last)) === prefix &&
+    decodeUtf8(bytes.subarray(close + 2, last)) === prefix &&
     end > last;
-  if (!closes) return strFromU8(bytes);
-  return `${strFromU8(bytes.subarray(0, open))}<${prefix}sheetData/>${strFromU8(bytes.subarray(end + 1))}`;
+  if (!closes) return decodeUtf8(bytes);
+  return `${decodeUtf8(bytes.subarray(0, open))}<${prefix}sheetData/>${decodeUtf8(bytes.subarray(end + 1))}`;
 };
 
 const sheetDataEnd = (xml: string, prefix: string, path: string): number => {
@@ -227,7 +227,7 @@ export const loadCarriedPackage = (
     total: 0,
   });
   const text = (path: string): string | undefined =>
-    files[path] ? strFromU8(files[path]) : undefined;
+    files[path] ? decodeUtf8(files[path]) : undefined;
   let resolver: ColorResolver | undefined;
   const color = (): ColorResolver => {
     const styles = text('xl/styles.xml');

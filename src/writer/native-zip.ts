@@ -1,37 +1,14 @@
 import { ExcelBridgeError } from '../core/errors';
-
-const LOCAL_HEADER = 0x04034b50;
-const DATA_DESCRIPTOR = 0x08074b50;
-const DIRECTORY_ENTRY = 0x02014b50;
-const END_OF_DIRECTORY = 0x06054b50;
-const ZIP_VERSION = 20;
-const SIZES_FOLLOW_DATA_AND_UTF8_NAME = 0x0808;
-const STORED = 0;
-const DEFLATED = 8;
-const MAX_ZIP32_BYTES = 0xffffffff;
-
-const createCrcTable = (): Uint32Array =>
-  Uint32Array.from({ length: 256 }, (_, index) => {
-    let value = index;
-    for (let bit = 0; bit < 8; bit++) value = value & 1 ? 0xedb88320 ^ (value >>> 1) : value >>> 1;
-    return value;
-  });
-
-const updateCrc = (table: Uint32Array, crc: number, bytes: Uint8Array): number => {
-  let value = crc;
-  for (let i = 0; i < bytes.length; i++) {
-    value = table[(value ^ bytes[i]) & 0xff] ^ (value >>> 8);
-  }
-  return value;
-};
-
-const u16 = (value: number): number[] => [value & 0xff, (value >>> 8) & 0xff];
-const u32 = (value: number): number[] => [...u16(value), ...u16(value >>> 16)];
-
-const dosTimestamp = (date: Date): number[] => [
-  ...u16((date.getHours() << 11) | (date.getMinutes() << 5) | (date.getSeconds() >> 1)),
-  ...u16(((date.getFullYear() - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate()),
-];
+import { createCrc32 } from '../zip/crc32';
+import { DATA_DESCRIPTOR_FLAG, DEFLATED, STORED, UTF8_NAME_FLAG } from '../zip/format';
+import {
+  assertZip32,
+  centralDirectory,
+  dataDescriptor,
+  dosTimestamp,
+  localHeader,
+} from '../zip/records';
+import type { EntryRecord } from '../zip/records';
 
 const createDeflate = (): CompressionStream => {
   try {
@@ -41,15 +18,6 @@ const createDeflate = (): CompressionStream => {
       'UNSUPPORTED',
       'The streaming writer needs CompressionStream with "deflate-raw", which this environment does not have. Use ExcelWriter instead.',
       { cause }
-    );
-  }
-};
-
-const assertZip32 = (bytes: number): void => {
-  if (bytes > MAX_ZIP32_BYTES) {
-    throw new ExcelBridgeError(
-      'UNSUPPORTED',
-      'The streaming writer cannot write a part or a workbook over 4 GiB'
     );
   }
 };
@@ -94,71 +62,41 @@ export interface ZipEntryWriter {
 
 export class NativeZip {
   private offset = 0;
-  private entries = 0;
-  private readonly directory: Uint8Array[] = [];
-  private readonly crcTable = createCrcTable();
+  private readonly entries: EntryRecord[] = [];
+  private readonly crc32 = createCrc32();
   private readonly timestamp = dosTimestamp(new Date());
 
   constructor(private readonly output: (chunk: Uint8Array) => void) {}
 
   open(path: string, stored = false): ZipEntryWriter {
-    const name = new TextEncoder().encode(path);
-    const start = this.offset;
-    const format = [
-      ...u16(SIZES_FOLLOW_DATA_AND_UTF8_NAME),
-      ...u16(stored ? STORED : DEFLATED),
-      ...this.timestamp,
-    ];
-    let crc = -1;
-    let size = 0;
-    let compressedSize = 0;
+    const entry: EntryRecord = {
+      name: new TextEncoder().encode(path),
+      flags: DATA_DESCRIPTOR_FLAG | UTF8_NAME_FLAG,
+      method: stored ? STORED : DEFLATED,
+      timestamp: this.timestamp,
+      crc: 0,
+      compressedSize: 0,
+      size: 0,
+      offset: this.offset,
+    };
     const compressor = (stored ? storeInto : deflateInto)(chunk => {
-      compressedSize += chunk.length;
+      entry.compressedSize += chunk.length;
       this.emit(chunk);
     });
-
-    this.emit([
-      ...u32(LOCAL_HEADER),
-      ...u16(ZIP_VERSION),
-      ...format,
-      ...u32(0),
-      ...u32(0),
-      ...u32(0),
-      ...u16(name.length),
-      ...u16(0),
-    ]);
-    this.emit(name);
+    this.emit(localHeader(entry));
 
     return {
       write: async bytes => {
-        crc = updateCrc(this.crcTable, crc, bytes);
-        size += bytes.length;
+        entry.crc = this.crc32(bytes, entry.crc);
+        entry.size += bytes.length;
         await compressor.write(bytes);
       },
       close: async () => {
         await compressor.finish();
-        assertZip32(size);
+        assertZip32(entry.size);
         assertZip32(this.offset);
-        const totals = [...u32(~crc), ...u32(compressedSize), ...u32(size)];
-        this.emit([...u32(DATA_DESCRIPTOR), ...totals]);
-        this.directory.push(
-          Uint8Array.from([
-            ...u32(DIRECTORY_ENTRY),
-            ...u16(ZIP_VERSION),
-            ...u16(ZIP_VERSION),
-            ...format,
-            ...totals,
-            ...u16(name.length),
-            ...u16(0),
-            ...u16(0),
-            ...u16(0),
-            ...u16(0),
-            ...u32(0),
-            ...u32(start),
-          ]),
-          name
-        );
-        this.entries++;
+        this.emit(dataDescriptor(entry));
+        this.entries.push(entry);
       },
     };
   }
@@ -170,23 +108,10 @@ export class NativeZip {
   }
 
   end(): void {
-    const start = this.offset;
-    assertZip32(start);
-    this.directory.forEach(chunk => this.emit(chunk));
-    this.emit([
-      ...u32(END_OF_DIRECTORY),
-      ...u16(0),
-      ...u16(0),
-      ...u16(this.entries),
-      ...u16(this.entries),
-      ...u32(this.offset - start),
-      ...u32(start),
-      ...u16(0),
-    ]);
+    this.emit(centralDirectory(this.entries, this.offset));
   }
 
-  private emit(bytes: Uint8Array | number[]): void {
-    const chunk = bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes);
+  private emit(chunk: Uint8Array): void {
     this.offset += chunk.length;
     this.output(chunk);
   }

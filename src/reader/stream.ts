@@ -20,7 +20,8 @@ import {
   readZipDirectory,
   sourceOf,
 } from './zip-source';
-import type { ByteSource, ZipEntry } from './zip-source';
+import type { ByteSource } from './zip-source';
+import type { ZipEntry } from '../zip/directory';
 import { chunkQueue, localEntries } from './zip-stream';
 import type { LocalEntry } from './zip-stream';
 import type { ParsedCell } from './index';

@@ -1,3 +1,4 @@
+import { readUint16, readUint32 } from '../core/bytes';
 import { ExcelBridgeError, limitExceeded } from '../core/errors';
 import type { ReaderLimitOptions } from '../core/reader-limits';
 import { COMPOUND_FILE_SIGNATURE, startsWithSignature } from './detect';
@@ -32,12 +33,6 @@ export const excel95Unsupported = (): ExcelBridgeError =>
   unsupported(
     'The file is an Excel 5.0/95 workbook (BIFF5). Only Excel 97-2003 (BIFF8) .xls files are read'
   );
-
-export const readUint16 = (bytes: Uint8Array, offset: number): number =>
-  bytes[offset] | (bytes[offset + 1] << 8);
-
-export const readUint32 = (bytes: Uint8Array, offset: number): number =>
-  (readUint16(bytes, offset) | (readUint16(bytes, offset + 2) << 16)) >>> 0;
 
 const chainOf = (start: number, table: Uint32Array, maxLength: number, what: string): number[] => {
   const ids: number[] = [];

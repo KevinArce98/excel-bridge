@@ -29,7 +29,7 @@ memory. The reader has four limits, which `ExcelReader`, `parseExcel`, `ExcelBri
 | Option          | Counts                                                                 | Default   |
 | --------------- | ---------------------------------------------------------------------- | --------- |
 | `maxCells`      | Every cell the reader creates, including empty cells that pad short rows | 5,000,000 |
-| `maxPartBytes`  | The declared uncompressed size of any one part (a sheet's XML)         | 256 MiB   |
+| `maxPartBytes`  | The declared size of any one part, or its stored size if uncompressed   | 256 MiB   |
 | `maxTotalBytes` | The sum of the declared sizes of every part that is inflated           | 512 MiB   |
 | `maxSheets`     | The sheets listed in the workbook                                      | 1,000     |
 
@@ -50,6 +50,9 @@ XML. So:
 - escape text read from a file before you put it in HTML.
 
 The XML reader rejects `DOCTYPE`, so a file cannot expand entities.
+
+The ZIP and DEFLATE code is the library's own since 3.1, so a flaw in it is in scope here. The test
+suite compares it with `node:zlib` on thousands of valid and damaged streams.
 
 See [Security](https://excel-bridge.kevinarias.dev/security/) and
 [Handle errors and limits](https://excel-bridge.kevinarias.dev/guide/errors/) in the docs.

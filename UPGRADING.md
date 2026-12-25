@@ -3,6 +3,44 @@
 Notes for changes that can affect code written against an earlier version. The release notes list
 what changed; this file says what to do about it.
 
+## From 3.0 to 3.1
+
+Version 3.1 has no runtime dependencies: its own ZIP and DEFLATE code replaces `fflate`. The API, the supported runtimes and the error codes for valid files are the same, so most code needs no change.
+
+### If you import `fflate` yourself
+
+excel-bridge no longer installs `fflate`. If your code imports it without listing it in your own `package.json`, run `npm install fflate`.
+
+### Files that read differently
+
+- **`streamSheetRows` reads more valid files.** It rejected some sheets with a very long DEFLATE block as `INVALID_FILE`, and it threw `UNSUPPORTED` for a ZIP64 directory in bytes or a `Blob`. Both now read.
+- **Damaged files are refused more often.** A part that holds more than its declared size, a truncated part and a wrong ZIP header now throw `INVALID_FILE`. 3.0 could return a part cut short, or empty strings from `streamSheetRows`.
+- **An uncompressed part counts its real size.** A ZIP that declares 0 bytes for one no longer gets past `maxPartBytes` and `maxTotalBytes`.
+- **The size limits are checked for every part before any part is inflated**, so a file that is both damaged and too large can throw `LIMIT_EXCEEDED` where 3.0 threw `INVALID_FILE`.
+- **A part name without the ZIP UTF-8 flag** is read as UTF-8 when it is valid UTF-8, and as Latin-1 otherwise, by every reader.
+
+### Files that are written differently
+
+- **The compressed bytes change**, so a test that compares or hashes whole files needs a new baseline. The XML inside is the same. A sheet of 50,000 rows × 10 columns goes from 2.41 to 2.28 MiB. Free text comes out up to about 4% larger, and a sheet with a single column of integers about 20% larger.
+- **65,535 parts or more throw `UNSUPPORTED`.**
+- **A system clock outside 1980 to 2107 no longer makes a writer throw.** The file gets the nearest date that ZIP can store.
+
+### Size
+
+Bundle size, min+gzip, measured with the same esbuild call on 2026-12-25:
+
+| Entry | 3.0 | 3.1 |
+| --- | ---: | ---: |
+| `createExcelWorkbookStream` | 11.3 KB | 11.6 KB |
+| `ExcelWriter` | 16.7 KB | 15.2 KB |
+| `ExcelReader` | 14.4 KB | 14.4 KB |
+| `streamSheetRows` | 11.3 KB | 11.4 KB |
+| `Workbook` | 46.9 KB | 46.2 KB |
+| `fillTemplate` | 22.0 KB | 21.3 KB |
+| Everything | 152.3 KB | 150.2 KB |
+
+An app that imports both `excel-bridge` and `excel-bridge/sheetjs` grows by about 5 KB, because each entry carries its own copy of the ZIP code where the two used to share `fflate`.
+
 ## From 2.2 to 3.0
 
 Version 3.0 drops Node.js 20, needs `CompressionStream` for the streaming writer, changes one error code, adds features and reads more of a file. The `2.3.0-rc.N` release candidates carried the same features; there is no 2.3.0 release. Code written for 2.2 keeps working on Node.js 22.13 or later, but the reader returns more, so snapshots of whole parsed files change.
@@ -235,7 +273,7 @@ The benefit is that exporting user data can no longer create a formula by accide
 | --- | --- |
 | `StyleManager` | Nothing: it only served the XML generators. |
 | `generateSheetXml`, `generateSharedStringsXml`, `generateStylesXml`, `generateContentTypesXml`, `generateWorkbookXml`, `generateWorkbookRelsXml`, `generateRootRelsXml`, `generateCorePropsXml`, `generateAppPropsXml`, `generateSheetRelsXml`, `generateColsXml` | `ExcelWriter` or `createExcelWorkbookStream` for whole files. The parts cannot be used alone. |
-| `createExcelBlob`, `createExcelBuffer`, `extractExcelFiles`, `validateExcelStructure` | `fflate` directly (`zipSync`, `unzipSync`, `strToU8`, `strFromU8`). It is already a dependency. |
+| `createExcelBlob`, `createExcelBuffer`, `extractExcelFiles`, `validateExcelStructure` | `fflate` directly (`zipSync`, `unzipSync`, `strToU8`, `strFromU8`). Add it to your own dependencies: excel-bridge does not install it since 3.1. |
 | `XML_NS`, `CONTENT_TYPES`, `RELATIONSHIP_TYPES`, `CELL_TYPES` | Nothing: the library hard-codes them. |
 | `isDateNumFmtId`, `isDateFormatCode`, `validateRowIndex`, `validateColIndex`, `validateCellValue` | Nothing: reader and writer internals. |
 | Types `ParsedCellStyle`, `Font`, `Fill`, `Border`, `ExcelStyle`, `CellAlignment`, `ExcelFiles`, `SheetGenerationOptions`, `DefinedName` | `CellStyle` for styles. The others have no replacement. |

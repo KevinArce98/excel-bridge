@@ -10,6 +10,44 @@ order: 4
 
 Notas sobre los cambios que pueden afectar al código escrito para una versión anterior. Las notas de la versión enumeran qué cambió; esta página dice qué hacer al respecto.
 
+## De 3.0 a 3.1
+
+La versión 3.1 no tiene dependencias en tiempo de ejecución: su propio código de ZIP y DEFLATE reemplaza a `fflate`. La API, los entornos compatibles y los códigos de error de los archivos válidos son los mismos, así que la mayor parte del código no necesita cambios.
+
+### Si importas `fflate` por tu cuenta
+
+excel-bridge ya no instala `fflate`. Si tu código lo importa sin incluirlo en tu propio `package.json`, ejecuta `npm install fflate`.
+
+### Archivos que se leen de otra forma
+
+- **`streamSheetRows` lee más archivos válidos.** Rechazaba con `INVALID_FILE` algunas hojas con un bloque DEFLATE muy largo, y lanzaba `UNSUPPORTED` ante un directorio ZIP64 en bytes o en un `Blob`. Ahora lee ambos.
+- **Los archivos dañados se rechazan más a menudo.** Una parte que contiene más de su tamaño declarado, una parte truncada y un encabezado ZIP incorrecto ahora lanzan `INVALID_FILE`. 3.0 podía devolver una parte cortada, o cadenas vacías desde `streamSheetRows`.
+- **Una parte sin comprimir cuenta su tamaño real.** Un ZIP que declara 0 bytes para una de ellas ya no evade `maxPartBytes` ni `maxTotalBytes`.
+- **Los límites de tamaño se comprueban en todas las partes antes de descomprimir ninguna**, así que un archivo que está dañado y además es demasiado grande puede lanzar `LIMIT_EXCEEDED` donde 3.0 lanzaba `INVALID_FILE`.
+- **El nombre de una parte sin la marca UTF-8 de ZIP** se lee como UTF-8 cuando es UTF-8 válido, y como Latin-1 en otro caso, en todos los lectores.
+
+### Archivos que se escriben de otra forma
+
+- **Los bytes comprimidos cambian**, así que una prueba que compara archivos completos o su hash necesita una nueva referencia. El XML de adentro es el mismo. Una hoja de 50,000 filas × 10 columnas pasa de 2.41 a 2.28 MiB. El texto libre sale hasta un 4% más grande, y una hoja con una sola columna de enteros, un 20% más grande.
+- **65,535 partes o más lanzan `UNSUPPORTED`.**
+- **Un reloj del sistema fuera de 1980 a 2107 ya no hace fallar a un escritor.** El archivo recibe la fecha más cercana que ZIP puede guardar.
+
+### Tamaño
+
+Tamaño del paquete, min+gzip, medido con la misma llamada a esbuild el 2026-12-25:
+
+| Entrada | 3.0 | 3.1 |
+| --- | ---: | ---: |
+| `createExcelWorkbookStream` | 11.3 KB | 11.6 KB |
+| `ExcelWriter` | 16.7 KB | 15.2 KB |
+| `ExcelReader` | 14.4 KB | 14.4 KB |
+| `streamSheetRows` | 11.3 KB | 11.4 KB |
+| `Workbook` | 46.9 KB | 46.2 KB |
+| `fillTemplate` | 22.0 KB | 21.3 KB |
+| Todo | 152.3 KB | 150.2 KB |
+
+Una aplicación que importa a la vez `excel-bridge` y `excel-bridge/sheetjs` crece unos 5 KB, porque cada entrada lleva su propia copia del código ZIP donde antes ambas compartían `fflate`.
+
 ## De 2.2 a 3.0
 
 La versión 3.0 deja de admitir Node.js 20, necesita `CompressionStream` para el escritor de streaming, cambia un código de error, añade funciones y lee más partes de un archivo. Las versiones candidatas `2.3.0-rc.N` traían las mismas funciones; no hay versión 2.3.0. El código escrito para 2.2 sigue funcionando en Node.js 22.13 o posterior, pero el lector devuelve más datos, así que cambian las instantáneas de archivos leídos completos.
@@ -242,7 +280,7 @@ La ventaja es que exportar datos de usuarios ya no puede crear una fórmula por 
 | --- | --- |
 | `StyleManager` | Nada: solo servía a los generadores de XML. |
 | `generateSheetXml`, `generateSharedStringsXml`, `generateStylesXml`, `generateContentTypesXml`, `generateWorkbookXml`, `generateWorkbookRelsXml`, `generateRootRelsXml`, `generateCorePropsXml`, `generateAppPropsXml`, `generateSheetRelsXml`, `generateColsXml` | `ExcelWriter` o `createExcelWorkbookStream` para archivos completos. Las partes no se pueden usar por separado. |
-| `createExcelBlob`, `createExcelBuffer`, `extractExcelFiles`, `validateExcelStructure` | `fflate` directamente (`zipSync`, `unzipSync`, `strToU8`, `strFromU8`). Ya es una dependencia. |
+| `createExcelBlob`, `createExcelBuffer`, `extractExcelFiles`, `validateExcelStructure` | `fflate` directamente (`zipSync`, `unzipSync`, `strToU8`, `strFromU8`). Agrégalo a tus propias dependencias: excel-bridge no lo instala desde 3.1. |
 | `XML_NS`, `CONTENT_TYPES`, `RELATIONSHIP_TYPES`, `CELL_TYPES` | Nada: la biblioteca los fija en su código. |
 | `isDateNumFmtId`, `isDateFormatCode`, `validateRowIndex`, `validateColIndex`, `validateCellValue` | Nada: son detalles internos del lector y del escritor. |
 | Tipos `ParsedCellStyle`, `Font`, `Fill`, `Border`, `ExcelStyle`, `CellAlignment`, `ExcelFiles`, `SheetGenerationOptions`, `DefinedName` | `CellStyle` para los estilos. Los demás no tienen reemplazo. |

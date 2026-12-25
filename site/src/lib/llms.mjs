@@ -2,8 +2,8 @@ import { loadPages, navGroups, orderedPages } from './docs.mjs';
 import { DEFAULT_LANGUAGE, NPM, REPO, SITE, pageUrl } from './site.mjs';
 
 const SUMMARY = {
-  en: `> excel-bridge is a small, tree-shakeable TypeScript library that reads and writes .xlsx files in the browser and Node.js. Import only the class or function you need and your bundler ships only that part. One runtime dependency (fflate). ESM and CommonJS.`,
-  es: `> excel-bridge es una biblioteca TypeScript pequeña y tree-shakeable que lee y escribe archivos .xlsx en el navegador y en Node.js. Importa solo la clase o función que necesitas y tu bundler incluye solo esa parte. Una dependencia en tiempo de ejecución (fflate). ESM y CommonJS.`,
+  en: `> excel-bridge is a small, tree-shakeable TypeScript library that reads and writes .xlsx files in the browser and Node.js. Import only the class or function you need and your bundler ships only that part. No runtime dependencies. ESM and CommonJS.`,
+  es: `> excel-bridge es una biblioteca TypeScript pequeña y tree-shakeable que lee y escribe archivos .xlsx en el navegador y en Node.js. Importa solo la clase o función que necesitas y tu bundler incluye solo esa parte. Sin dependencias en tiempo de ejecución. ESM y CommonJS.`,
 };
 
 const FACTS = {

@@ -1,4 +1,4 @@
-import { strToU8, zipSync } from 'fflate';
+import { concatBytes, encodeUtf8 } from '../core/bytes';
 import { ExcelBridgeError, invalidInput } from '../core/errors';
 import { isExcelErrorValue, isRichText, splitCell } from '../core/cells';
 import { indexToCoordinate, parseRange } from '../core/cell-ref';
@@ -64,6 +64,7 @@ import {
   SHEET_ENTRY,
   WORKBOOK_PROPERTIES,
 } from './records';
+import { zip } from '../zip/zip';
 
 export interface XlsbWriterOptions {
   creator?: string;
@@ -448,17 +449,7 @@ const writeSheet = (
     tail.record(END_MERGE_CELLS);
   }
   tail.record(END_SHEET);
-  return concat([bytes, sheetData, tail.bytes()]);
-};
-
-const concat = (parts: Uint8Array[]): Uint8Array => {
-  const output = new Uint8Array(parts.reduce((total, part) => total + part.length, 0));
-  let offset = 0;
-  for (const part of parts) {
-    output.set(part, offset);
-    offset += part.length;
-  }
-  return output;
+  return concatBytes([bytes, sheetData, tail.bytes()]);
 };
 
 const writeWorkbook = (names: string[], states: string[], activeTab: number): Uint8Array => {
@@ -569,18 +560,18 @@ export const createXlsbBuffer = (
   const hasStrings = strings.size > 0;
 
   const files: Record<string, Uint8Array> = {
-    '[Content_Types].xml': strToU8(contentTypesXml(sheets.length, hasStrings)),
-    '_rels/.rels': strToU8(
+    '[Content_Types].xml': encodeUtf8(contentTypesXml(sheets.length, hasStrings)),
+    '_rels/.rels': encodeUtf8(
       relationshipsXml([
         [`${DOCUMENT_RELATIONSHIPS}/officeDocument`, 'xl/workbook.bin'],
         [`${PACKAGE_RELATIONSHIPS}/metadata/core-properties`, 'docProps/core.xml'],
         [`${DOCUMENT_RELATIONSHIPS}/extended-properties`, 'docProps/app.xml'],
       ])
     ),
-    'docProps/core.xml': strToU8(corePropertiesXml(options)),
-    'docProps/app.xml': strToU8(appPropertiesXml()),
+    'docProps/core.xml': encodeUtf8(corePropertiesXml(options)),
+    'docProps/app.xml': encodeUtf8(appPropertiesXml()),
     'xl/workbook.bin': writeWorkbook(names, states, activeTab),
-    'xl/_rels/workbook.bin.rels': strToU8(
+    'xl/_rels/workbook.bin.rels': encodeUtf8(
       relationshipsXml([
         ...sheetParts.map((_, index): [string, string] => [
           `${DOCUMENT_RELATIONSHIPS}/worksheet`,
@@ -598,7 +589,7 @@ export const createXlsbBuffer = (
     files[`xl/worksheets/sheet${index + 1}.bin`] = part;
   });
   if (hasStrings) files['xl/sharedStrings.bin'] = strings.write();
-  return new Uint8Array(zipSync(files, { level: 6 }));
+  return zip(files);
 };
 
 export const createXlsb = (sheets: ExcelData[], options?: XlsbWriterOptions): Blob => {

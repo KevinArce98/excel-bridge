@@ -1,7 +1,8 @@
-import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import { ExcelBridgeError, invalidInput } from '../core/errors';
-import { takeFromBudget } from '../core/zip-manager';
-import type { PartBudget } from '../core/zip-manager';
+import { decodeUtf8, encodeUtf8 } from '../core/bytes';
+import { ExcelBridgeError } from '../core/errors';
+import { resolveLimits } from '../core/reader-limits';
+import { extractBinaryParts } from '../core/zip-manager';
+import { zip } from '../zip/zip';
 import { relationshipIdOf, resolvePartPath, toBytes } from '../core/package-paths';
 import { isDateNumFmtId } from '../core/date-utils';
 import { parseXml } from '../reader/xml';
@@ -35,19 +36,6 @@ const CALC_PR_FOLLOWERS = [
 
 const toArray = <T>(value: T | T[] | undefined): T[] =>
   value === undefined || value === null ? [] : Array.isArray(value) ? value : [value];
-
-const resolveLimits = (options?: TemplateOptions): PartBudget => {
-  const budget: PartBudget = { maxPartBytes: 268_435_456, maxTotalBytes: 536_870_912, total: 0 };
-  for (const name of ['maxPartBytes', 'maxTotalBytes'] as const) {
-    const value = options?.[name];
-    if (value === undefined) continue;
-    if (!(typeof value === 'number' && value > 0)) {
-      throw invalidInput(`${name} must be a number above 0, or Infinity`);
-    }
-    budget[name] = value;
-  }
-  return budget;
-};
 
 const parsePart = (path: string, xml: string): XmlTree => {
   try {
@@ -102,26 +90,10 @@ export class TemplatePackage {
   private dateStyles?: Set<number>;
 
   constructor(input: Uint8Array | ArrayBuffer, options?: TemplateOptions) {
-    const bytes = toBytes(input);
-    const budget = resolveLimits(options);
-    try {
-      this.entries = unzipSync(bytes, {
-        filter: ({ name, originalSize }) => {
-          takeFromBudget(budget, name, originalSize);
-          return true;
-        },
-      });
-    } catch (cause) {
-      throw cause instanceof ExcelBridgeError
-        ? cause
-        : new ExcelBridgeError(
-            'INVALID_FILE',
-            'Invalid Excel file: Unable to extract ZIP contents',
-            {
-              cause,
-            }
-          );
-    }
+    this.entries = extractBinaryParts(toBytes(input), undefined, {
+      ...resolveLimits(options),
+      total: 0,
+    });
     const workbookXml = this.text(WORKBOOK_PATH);
     if (workbookXml === undefined) {
       throw new ExcelBridgeError('INVALID_FILE', 'Invalid Excel file structure');
@@ -145,11 +117,11 @@ export class TemplatePackage {
 
   text(path: string): string | undefined {
     const bytes = this.entries[path];
-    return bytes ? strFromU8(bytes) : undefined;
+    return bytes ? decodeUtf8(bytes) : undefined;
   }
 
   replace(path: string, xml: string): void {
-    this.entries[path] = strToU8(xml);
+    this.entries[path] = encodeUtf8(xml);
     this.changed = true;
   }
 
@@ -180,7 +152,7 @@ export class TemplatePackage {
       this.dropCalcChain();
       this.requestFullCalculation();
     }
-    return zipSync(this.entries, { level: 6 });
+    return zip(this.entries);
   }
 
   private workbookTargets(): Record<string, string> {
