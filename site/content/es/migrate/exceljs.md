@@ -116,8 +116,8 @@ Quédate con ExcelJS si dependes de alguno de estos puntos. La lista completa es
 
 ## Por qué cambiar
 
-- **Tamaño.** Escribir un archivo con `ExcelWriter` agrega 16.7 KB min+gzip a un paquete de navegador, frente a 272.1 KB de la compilación predeterminada de ExcelJS para navegador, que no admite tree-shaking. Leer con `ExcelReader` agrega 14.4 KB. Consulta [Rendimiento y tamaño](../../performance/) para ver el método.
-- **Una sola dependencia en tiempo de ejecución**, `fflate`, frente a las 9 que declara `exceljs@4.4.0`.
+- **Tamaño.** Escribir un archivo con `ExcelWriter` agrega 15.2 KB min+gzip a un paquete de navegador, frente a 272.1 KB de la compilación predeterminada de ExcelJS para navegador, que no admite tree-shaking. Leer con `ExcelReader` agrega 14.4 KB. Consulta [Rendimiento y tamaño](../../performance/) para ver el método.
+- **Ninguna dependencia en tiempo de ejecución**, frente a las 9 que declara `exceljs@4.4.0`.
 - **Compilaciones ESM y CommonJS con tree-shaking**, con tipos para cada exportación.
 - **Versiones firmadas.** Las versiones desde la 1.2.0 se publican en npm con procedencia (provenance).
 - **Una API síncrona** para los bytes que ya tienes, y las mismas llamadas en el navegador, Node.js, Bun y Deno. El paquete empaquetado se somete a una prueba de humo en Node 22, Bun 1.x y Deno 2.x en CI. CI también ejecuta una prueba básica en Chromium sin interfaz.

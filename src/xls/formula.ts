@@ -1,5 +1,5 @@
 import { indexToColumnLetter } from '../core/cell-ref';
-import { readUint16 } from './cfb';
+import { readUint16 } from '../core/bytes';
 import { ERROR_CODES } from './error-codes';
 import { USER_DEFINED_FUNCTION, fixedArgumentCount, functionNames } from './functions';
 

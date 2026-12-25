@@ -27,7 +27,7 @@ Neither fixed version is on npm. SheetJS publishes them on [its own CDN](https:/
 
 - **Who is affected.** The prototype pollution advisory affects reading files and says that workflows which only export data are not affected. The ReDoS advisory does not say which calls are affected.
 - **To stay on SheetJS,** install the Community Edition from its CDN. The latest version there is 0.20.3: `npm install https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`. A tarball URL is not updated by `npm update` or Dependabot, so watch the SheetJS site for new versions.
-- **To switch to excel-bridge,** the rest of this page maps each SheetJS call. excel-bridge is published to npm with provenance and has one runtime dependency. Its reader has [limits](../../guide/errors/) for files you did not make, but it is not hardened for untrusted files beyond them. See [Security](../../security/).
+- **To switch to excel-bridge,** the rest of this page maps each SheetJS call. excel-bridge is published to npm with provenance and has no runtime dependencies. Its reader has [limits](../../guide/errors/) for files you did not make, but it is not hardened for untrusted files beyond them. See [Security](../../security/).
 
 ## Install
 
@@ -188,8 +188,8 @@ Stay on SheetJS if you depend on any of these. The full list is in [Limits and a
 
 ## Why switch
 
-- **Size.** Writing a file with `ExcelWriter` adds 16.7 KB min+gzip to a browser bundle, against 95.8 KB for SheetJS `utils` + `write` from npm `xlsx@0.18.5`. Reading with `ExcelReader` adds 14.4 KB. Newer SheetJS builds from its CDN were not measured. See [Performance and size](../../performance/).
+- **Size.** Writing a file with `ExcelWriter` adds 15.2 KB min+gzip to a browser bundle, against 95.8 KB for SheetJS `utils` + `write` from npm `xlsx@0.18.5`. Reading with `ExcelReader` adds 14.4 KB. Newer SheetJS builds from its CDN were not measured. See [Performance and size](../../performance/).
 - **Styling, freeze panes, conditional formatting and a streaming writer** in the MIT-licensed package.
-- **One runtime dependency**, `fflate`, against 7 declared by `xlsx@0.18.5`.
+- **No runtime dependencies**, against 7 declared by `xlsx@0.18.5`.
 - **Signed releases on npm.** Releases from 1.2.0 on are published with provenance. `xlsx@0.18.5`, the last version on npm, has known security advisories.
 - **A synchronous API** for bytes you already have, and the same calls in the browser, Node.js, Bun and Deno. The packed package is smoke-tested on Node 22, Bun 1.x and Deno 2.x in CI. CI also runs a browser smoke test in headless Chromium.

@@ -161,7 +161,7 @@ console.log(numbers);
 - **`maxPartBytes`** (256 MiB por defecto) limita cada parte que se lee completa, como `xl/styles.xml`, y cada fila. No hay límite de celdas.
 - **Detente antes** con `break`. El resto de la hoja no se lee.
 
-Con bytes o un `Blob`, los archivos ZIP64 (de más de 4 GB) lanzan un error `UNSUPPORTED`.
+Los directorios ZIP64 se leen desde bytes, un `Blob` y un stream de una sola pasada. No se ha probado un archivo de más de 4 GB.
 
 ### Estilos y diseño de las filas
 

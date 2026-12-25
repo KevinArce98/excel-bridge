@@ -116,8 +116,8 @@ Stay on ExcelJS if you depend on any of these. The full list is in [Limits and a
 
 ## Why switch
 
-- **Size.** Writing a file with `ExcelWriter` adds 16.7 KB min+gzip to a browser bundle, against 272.1 KB for ExcelJS's default browser build, which is not tree-shakeable. Reading with `ExcelReader` adds 14.4 KB. See [Performance and size](../../performance/) for the method.
-- **One runtime dependency**, `fflate`, against 9 declared by `exceljs@4.4.0`.
+- **Size.** Writing a file with `ExcelWriter` adds 15.2 KB min+gzip to a browser bundle, against 272.1 KB for ExcelJS's default browser build, which is not tree-shakeable. Reading with `ExcelReader` adds 14.4 KB. See [Performance and size](../../performance/) for the method.
+- **No runtime dependencies**, against 9 declared by `exceljs@4.4.0`.
 - **Tree-shakeable ESM and CommonJS builds**, with types for every export.
 - **Signed releases.** Releases from 1.2.0 on are published to npm with provenance.
 - **A synchronous API** for bytes you already have, and the same calls in the browser, Node.js, Bun and Deno. The packed package is smoke-tested on Node 22, Bun 1.x and Deno 2.x in CI. CI also runs a browser smoke test in headless Chromium.

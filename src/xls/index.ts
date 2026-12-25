@@ -1,3 +1,4 @@
+import { readUint16, readUint32 } from '../core/bytes';
 import { BUILT_IN_NUMBER_FORMATS } from '../core/number-formats';
 import { ExcelBridgeError, invalidInput, limitExceeded } from '../core/errors';
 import { indexToCoordinate } from '../core/cell-ref';
@@ -9,14 +10,7 @@ import { isRowHeight } from '../core/row-height';
 import type { ParsedBorder } from '../core/borders';
 import type { CellStyle } from '../core/types';
 import type { ParsedCell, ParsedRow, ParsedSheet, ParsedWorkbook } from '../reader';
-import {
-  excel95Unsupported,
-  invalidFile,
-  readUint16,
-  readUint32,
-  readWorkbookStream,
-  unsupported,
-} from './cfb';
+import { excel95Unsupported, invalidFile, readWorkbookStream, unsupported } from './cfb';
 import { cursorOver, nextString, readInteger, readSharedStrings, readString } from './strings';
 import { ERROR_CODES } from './error-codes';
 import { decodeFormula } from './formula';

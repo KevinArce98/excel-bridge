@@ -1,4 +1,4 @@
-import { strFromU8 } from 'fflate';
+import { decodeUtf8 } from '../core/bytes';
 import { parseRange, quoteSheetName } from '../core/cell-ref';
 import {
   isSameSheet,
@@ -58,7 +58,7 @@ const WORD = /[\p{L}\p{N}_.\\?$]/u;
 
 export const textOf = (pkg: CarriedPackage, path: string): string | undefined => {
   const content = pkg.parts.get(path);
-  return content === undefined || typeof content === 'string' ? content : strFromU8(content);
+  return content === undefined || typeof content === 'string' ? content : decodeUtf8(content);
 };
 
 export const updatePart = (
