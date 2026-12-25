@@ -65,7 +65,7 @@ const workbook = reader.parseFromBuffer(fs.readFileSync('data.xlsx'));
 | Option | Counts | Default |
 | --- | --- | --- |
 | `maxCells` | Every cell the reader creates in the workbook, including the empty cells that pad short rows. | 5,000,000 |
-| `maxPartBytes` | The declared uncompressed size of any one part of the file. A worksheet is a part, so this is the sheet XML limit. | 256 MiB |
+| `maxPartBytes` | The declared uncompressed size of any one part of the file, or the stored size of a part that is not compressed. A worksheet is a part, so this is the sheet XML limit. | 256 MiB |
 | `maxTotalBytes` | The sum of the declared sizes of every part that is inflated. | 512 MiB |
 | `maxSheets` | The sheets listed in the workbook. | 1,000 |
 
@@ -74,6 +74,6 @@ Pass `Infinity` to turn a limit off. The size limits are checked from the file's
 ## Files you did not make
 
 > [!WARNING]
-> These limits do not make an untrusted file safe. A sheet of 4.5 million cells (205 MiB of XML) passes every default. Reading it took 3 to 5 s, and the process peaked at 2.1 to 2.5 GB of resident memory in repeated runs on Node 22 with its default heap: about 10 to 12 times the sheet XML. A zip header that understates a part's size can cut the part short, which the reader usually reports as an invalid file.
+> These limits do not make an untrusted file safe. A sheet of 4.5 million cells (205 MiB of XML) passes every default. Reading it took 3 to 5 s, and the process peaked at 2.1 to 2.5 GB of resident memory in repeated runs on Node 22 with its default heap: about 10 to 12 times the sheet XML. A part that holds more than its zip header declares throws `INVALID_FILE`.
 
 Cap the upload size before you parse, set `maxCells` and `maxPartBytes` to what your product needs, and for public uploads parse in a worker or a separate process that can be restarted.

@@ -1,4 +1,7 @@
-import { zipSync, strToU8, unzipSync, strFromU8 } from 'fflate';
+import { unzip } from '../zip/unzip';
+import { zip } from '../zip/zip';
+import type { ZipFiles } from '../zip/zip';
+import { decodeUtf8, encodeUtf8 } from './bytes';
 import { XLSX_CONTENT_TYPE } from './constants';
 import { ExcelBridgeError, limitExceeded } from './errors';
 
@@ -15,14 +18,14 @@ export interface ExcelFiles {
 export type PackageParts = Record<string, string | Uint8Array>;
 
 export const createExcelBuffer = (files: PackageParts): Uint8Array => {
-  const zipConfig: Record<string, Uint8Array | [Uint8Array, { level: 0 }]> = {};
+  const parts: ZipFiles = {};
 
   for (const [path, content] of Object.entries(files)) {
     const cleanPath = path.startsWith('/') ? path.slice(1) : path;
-    zipConfig[cleanPath] = typeof content === 'string' ? strToU8(content) : [content, { level: 0 }];
+    parts[cleanPath] = typeof content === 'string' ? encodeUtf8(content) : { stored: content };
   }
 
-  return new Uint8Array(zipSync(zipConfig, { level: 6 }));
+  return zip(parts);
 };
 
 export const createExcelBlob = (files: PackageParts): Blob => {
@@ -57,23 +60,12 @@ export const extractBinaryParts = (
   buffer: Uint8Array,
   select?: (path: string) => boolean,
   budget?: PartBudget
-): Record<string, Uint8Array> => {
-  try {
-    return unzipSync(buffer, {
-      filter: ({ name, originalSize }) => {
-        if (select && !select(name)) return false;
-        if (budget) takeFromBudget(budget, name, originalSize);
-        return true;
-      },
-    });
-  } catch (cause) {
-    throw cause instanceof ExcelBridgeError
-      ? cause
-      : new ExcelBridgeError('INVALID_FILE', 'Invalid Excel file: Unable to extract ZIP contents', {
-          cause,
-        });
-  }
-};
+): Record<string, Uint8Array> =>
+  unzip(buffer, ({ name, size }) => {
+    if (select && !select(name)) return false;
+    if (budget) takeFromBudget(budget, name, size);
+    return true;
+  });
 
 export const extractParts = (
   buffer: Uint8Array,
@@ -82,7 +74,7 @@ export const extractParts = (
 ): ExcelFiles => {
   const files: ExcelFiles = {};
   for (const [path, content] of Object.entries(extractBinaryParts(buffer, select, budget))) {
-    files[path] = strFromU8(content);
+    files[path] = decodeUtf8(content);
   }
   return files;
 };

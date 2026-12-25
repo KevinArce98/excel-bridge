@@ -161,7 +161,7 @@ console.log(numbers);
 - **`maxPartBytes`** (256 MiB by default) caps each part that is read whole, such as `xl/styles.xml`, and each single row. There is no cell limit.
 - **Stop early** with `break`. The rest of the sheet is not read.
 
-With bytes or a `Blob`, ZIP64 files (over 4 GB) throw an `UNSUPPORTED` error.
+ZIP64 directories are read from bytes, a `Blob` and a one-way stream. A file over 4 GB has not been tested.
 
 ### Styles and row layout
 

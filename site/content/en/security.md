@@ -25,6 +25,7 @@ Report vulnerabilities privately through [GitHub security advisories](https://gi
 - **Parse untrusted uploads in a worker or a separate process** that can be restarted.
 - **Check hyperlink schemes** before you render a link read from a file. `ExcelReader` returns links as stored.
 - **The XML reader rejects `DOCTYPE`**, so a file cannot expand entities.
+- **The ZIP and DEFLATE code is the library's own** since 3.1, so a flaw in it is a flaw in excel-bridge: report it as above. The test suite compares it with `node:zlib` on thousands of valid and damaged streams.
 - **`parseXls` checks the structure of an `.xls`** before it trusts it: each sector chain is followed once and a loop is an error, each record must fit in the workbook stream, and the stream size is checked against `maxPartBytes` and `maxTotalBytes` before it is copied. `maxCells` counts the empty cells that pad rows, as it does for `.xlsx`.
 - **`parseXlsb` checks each record of an `.xlsb`** against the part it is in: a record, a string or a cell that runs past its part, or a cell outside the grid, throws `INVALID_FILE`. The parts are inflated under `maxPartBytes` and `maxTotalBytes`, and `maxSheets` and `maxCells` apply as they do for `.xlsx`.
 

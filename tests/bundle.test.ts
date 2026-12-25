@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { build } from 'esbuild';
 
 const entry = fileURLToPath(new URL('../src/index.ts', import.meta.url));
@@ -97,14 +98,14 @@ describe('Tree-shaking', () => {
   );
 
   it.each(['parseXls', 'parseXlsFromFile'])(
-    '%s needs neither the .xlsx reader, the writer nor fflate',
+    '%s needs neither the .xlsx reader, the writer nor the ZIP code',
     async name => {
       const inputs = await bundledInputs(name);
 
       expect(inputs.some(path => path.includes('src/xls/'))).toBe(true);
       expect(
         inputs.filter(path =>
-          /src\/(reader|writer|workbook)\/|core\/(zip-manager|xml-templates|style-manager)|fflate/.test(
+          /src\/(reader|writer|workbook)\/|core\/(zip-manager|xml-templates|style-manager)|src\/zip\//.test(
             path
           )
         )
@@ -338,5 +339,70 @@ describe('Tree-shaking', () => {
         )
       )
     ).toEqual([]);
+  });
+});
+
+const COMPRESSOR = ['crc32', 'deflate', 'format', 'huffman', 'records', 'zip'];
+const DECOMPRESSOR = ['directory', 'format', 'huffman', 'inflate', 'unzip'];
+
+describe('ZIP code in the bundle', () => {
+  it.each([
+    ['ExcelWriter', COMPRESSOR],
+    ['createOdsBuffer', COMPRESSOR],
+    ['createXlsbBuffer', COMPRESSOR],
+    ['createExcelWorkbookStream', ['crc32', 'format', 'records']],
+    ['ExcelReader', DECOMPRESSOR],
+    ['parseOds', DECOMPRESSOR],
+    ['parseXlsb', DECOMPRESSOR],
+    ['detectSpreadsheetFormat', DECOMPRESSOR],
+    ['streamSheetRows', ['directory', 'format', 'huffman', 'inflate']],
+    ['createXlsBuffer', []],
+    ['csvToRows', []],
+    ['hyperlink', []],
+  ])('%s carries only the ZIP modules it runs', async (name, expected) => {
+    const inputs = await bundledInputs(name);
+    const modules = inputs.flatMap(path => /src\/zip\/(.+)\.ts$/.exec(path)?.[1] ?? []);
+
+    expect(modules.toSorted()).toEqual(expected);
+  });
+});
+
+describe('Runtime dependencies', () => {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+
+  it('package.json declares none', () => {
+    const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+
+    expect(manifest.dependencies).toBeUndefined();
+    expect(manifest.peerDependencies).toBeUndefined();
+    expect(manifest.optionalDependencies).toBeUndefined();
+  });
+
+  it('src imports only its own files, Node modules and the package itself', async () => {
+    const result = await build({
+      entryPoints: [
+        'index.ts',
+        'sheetjs/index.ts',
+        'worker/index.ts',
+        'worker/script.mts',
+        'cli/index.ts',
+      ].map(path => join(root, 'src', path)),
+      bundle: true,
+      packages: 'external',
+      external: ['virtual:*'],
+      platform: 'node',
+      format: 'esm',
+      outdir: 'unwritten',
+      write: false,
+      metafile: true,
+      logLevel: 'silent',
+    });
+    const packages = Object.values(result.metafile.inputs)
+      .flatMap(input => input.imports)
+      .filter(({ external }) => external)
+      .map(({ path }) => path)
+      .filter(path => !/^(\.|node:|virtual:excel-bridge-|excel-bridge$)/.test(path));
+
+    expect(packages).toEqual([]);
   });
 });
