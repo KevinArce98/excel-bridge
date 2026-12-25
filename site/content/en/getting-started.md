@@ -8,6 +8,11 @@ order: 1
 
 # Getting started
 
+<!-- channel:prerelease -->
+> [!NOTE]
+> **You are reading the docs of the 3.1 release candidate.** Install the pre-release with `npm install excel-bridge@next`. A plain `npm install excel-bridge` still installs the stable 3.0. 3.1 has no runtime dependencies and no longer installs `fflate`: see [Upgrading](../upgrading/).
+<!-- /channel:prerelease -->
+
 Write a styled spreadsheet and read it back, in the browser or Node.js, from one small package. Import a class and your bundler ships only that part: the writer adds 15.2 KB min+gzip.
 
 ## Install
