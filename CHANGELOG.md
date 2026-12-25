@@ -1,3 +1,9 @@
+# [3.1.0](https://github.com/KevinArce98/excel-bridge/compare/v3.0.0...v3.1.0) (2026-12-25)
+
+### Features
+
+* replace fflate with an own ZIP and DEFLATE codec ([1df1bdb](https://github.com/KevinArce98/excel-bridge/commit/1df1bdbbbfbbd909dac034907a25b334ce385913))
+
 # [3.1.0-rc.1](https://github.com/KevinArce98/excel-bridge/compare/v3.0.0...v3.1.0-rc.1) (2026-12-25)
 
 ### Features
