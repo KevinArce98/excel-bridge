@@ -43,7 +43,7 @@ between runs — run it yourself for your own hardware.
 
 | Library | Write time | Output size |
 | --- | ---: | ---: |
-| **excel-bridge** (write) | **560 ms** | **2.41 MiB** |
+| **excel-bridge** (write), 2026-12-25 | **550 ms** | **2.28 MiB** |
 | excel-bridge (stream), 2026-12-21 | 220 ms | 2.33 MiB |
 | hucre (write) | 390 ms | 2.79 MiB |
 | xlsx / SheetJS (write, no compression) | 510 ms | 18.23 MiB |
@@ -54,7 +54,7 @@ Takeaways for this workload:
 
 - **~2.6× faster than ExcelJS** with a smaller file.
 - hucre is faster (about 390 ms). SheetJS is on par: 510 ms with its default output, which is
-  ~7.5× larger because it does not compress, and 580 ms with `compression: true`, ~2.6× larger.
+  ~8× larger because it does not compress, and 580 ms with `compression: true`, ~2.7× larger.
 - The streaming writer is about 2.5× faster than the in-memory writer on Node.js, because it
   compresses with the runtime's native `CompressionStream` on another thread. It also keeps memory
   lower (roughly 117 MiB against 363 MiB peak resident memory for 50,000 rows, collecting the stream
@@ -128,23 +128,23 @@ CI runs it on every push and pull request.
 
 ### Reference results
 
-The excel-bridge rows were measured 2026-12-21 and the other rows 2026-10-07, with esbuild 0.28.2 and Node 22; 1 KB = 1,000 bytes. The excel-bridge rows come from this repository's build with the dependency versions in `pnpm-lock.yaml`; the version in the first column is the release the build belongs to.
+The excel-bridge rows were measured 2026-12-25 with Node 24 and the other rows 2026-10-07 with Node 22, all with esbuild 0.28.2; 1 KB = 1,000 bytes. The excel-bridge rows come from this repository's build with the dependency versions in `pnpm-lock.yaml`; the version in the first column is the release the build belongs to.
 
 | Package | Import | Min | Min+gzip |
 | --- | --- | ---: | ---: |
-| excel-bridge@2.0.0 (dist) | `{ createExcelWorkbookStream }` | 28.9 KB | 11.3 KB |
-| excel-bridge@2.0.0 (dist) | `{ ExcelWriter }` | 41.2 KB | 16.7 KB |
-| excel-bridge@2.0.0 (dist) | `{ ExcelReader }` | 34.2 KB | 14.4 KB |
-| excel-bridge@2.0.0 (dist) | `{ streamSheetRows }` | 27.4 KB | 11.3 KB |
-| excel-bridge@2.0.0 (dist) | `{ Workbook }` | 126.1 KB | 46.9 KB |
-| excel-bridge@2.0.0 (dist) | `{ fillTemplate }` | 52.9 KB | 22.0 KB |
-| excel-bridge@2.0.0 (dist) | `{ patchWorkbook }` | 51.5 KB | 21.5 KB |
-| excel-bridge@2.0.0 (dist) | `{ ExcelBridge }` | 126.4 KB | 47.0 KB |
-| excel-bridge@2.0.0 (dist) | `{ readSheetWithSchema }` | 5.4 KB | 2.6 KB |
-| excel-bridge@2.0.0 (dist) | `{ tableToSheet }` | 1.6 KB | 1.0 KB |
-| excel-bridge@2.0.0 (dist) | `{ sheetToCsv }` | 1.5 KB | 0.9 KB |
-| excel-bridge@2.0.0 (dist) | `{ csvToRows }` | 1.5 KB | 0.9 KB |
-| excel-bridge@2.0.0 (dist) | `* (everything)` | 405.2 KB | 152.3 KB |
+| excel-bridge@3.1.0 (dist) | `{ createExcelWorkbookStream }` | 29.4 KB | 11.6 KB |
+| excel-bridge@3.1.0 (dist) | `{ ExcelWriter }` | 38.6 KB | 15.2 KB |
+| excel-bridge@3.1.0 (dist) | `{ ExcelReader }` | 34.9 KB | 14.4 KB |
+| excel-bridge@3.1.0 (dist) | `{ streamSheetRows }` | 27.4 KB | 11.4 KB |
+| excel-bridge@3.1.0 (dist) | `{ Workbook }` | 125.7 KB | 46.2 KB |
+| excel-bridge@3.1.0 (dist) | `{ fillTemplate }` | 52.5 KB | 21.3 KB |
+| excel-bridge@3.1.0 (dist) | `{ patchWorkbook }` | 51.1 KB | 20.7 KB |
+| excel-bridge@3.1.0 (dist) | `{ ExcelBridge }` | 126.0 KB | 46.3 KB |
+| excel-bridge@3.1.0 (dist) | `{ readSheetWithSchema }` | 5.4 KB | 2.6 KB |
+| excel-bridge@3.1.0 (dist) | `{ tableToSheet }` | 1.6 KB | 1.0 KB |
+| excel-bridge@3.1.0 (dist) | `{ sheetToCsv }` | 1.5 KB | 0.9 KB |
+| excel-bridge@3.1.0 (dist) | `{ csvToRows }` | 1.5 KB | 0.9 KB |
+| excel-bridge@3.1.0 (dist) | `* (everything)` | 401.0 KB | 150.2 KB |
 | hucre@1.2.0 | `{ writeXlsx }` | 136.2 KB | 41.6 KB |
 | hucre@1.2.0 | `{ readXlsx }` | 136.6 KB | 41.1 KB |
 | hucre/xlsx@1.2.0 | `{ XlsxStreamWriter }` | 36.8 KB | 12.1 KB |

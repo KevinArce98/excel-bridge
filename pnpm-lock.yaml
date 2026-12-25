@@ -184,10 +184,6 @@ settings:
 importers:
 
   .:
-    dependencies:
-      fflate:
-        specifier: ^0.8.4
-        version: 0.8.4
     devDependencies:
       '@arethetypeswrong/cli':
         specifier: ^0.18.6
@@ -231,6 +227,9 @@ importers:
       fast-xml-parser:
         specifier: ^5.12.1
         version: 5.12.1
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
       happy-dom:
         specifier: ^21.0.4
         version: 21.0.4

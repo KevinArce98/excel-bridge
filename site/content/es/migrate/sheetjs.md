@@ -27,7 +27,7 @@ Ninguna de las versiones corregidas está en npm. SheetJS las publica en [su pro
 
 - **A quién afecta.** El aviso de contaminación de prototipos afecta a la lectura de archivos y dice que los flujos que solo exportan datos no están afectados. El aviso de ReDoS no dice qué llamadas están afectadas.
 - **Para seguir con SheetJS,** instala la Community Edition desde su CDN. La última versión allí es la 0.20.3: `npm install https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`. `npm update` y Dependabot no actualizan una URL de tarball, así que sigue el sitio de SheetJS para ver las versiones nuevas.
-- **Para cambiar a excel-bridge,** el resto de esta página da el equivalente de cada llamada de SheetJS. excel-bridge se publica en npm con procedencia (provenance) y tiene una sola dependencia en tiempo de ejecución. Su lector tiene [límites](../../guide/errors/) para archivos que no creaste tú, pero no está reforzado para archivos no confiables más allá de ellos. Consulta [Seguridad](../../security/).
+- **Para cambiar a excel-bridge,** el resto de esta página da el equivalente de cada llamada de SheetJS. excel-bridge se publica en npm con procedencia (provenance) y no tiene dependencias en tiempo de ejecución. Su lector tiene [límites](../../guide/errors/) para archivos que no creaste tú, pero no está reforzado para archivos no confiables más allá de ellos. Consulta [Seguridad](../../security/).
 
 ## Instalación
 
@@ -188,8 +188,8 @@ Quédate con SheetJS si dependes de alguno de estos puntos. La lista completa es
 
 ## Por qué cambiar
 
-- **Tamaño.** Escribir un archivo con `ExcelWriter` agrega 16.7 KB min+gzip a un paquete de navegador, frente a 95.8 KB de `utils` + `write` de SheetJS desde `xlsx@0.18.5` en npm. Leer con `ExcelReader` agrega 14.4 KB. Las compilaciones más recientes de SheetJS desde su CDN no se midieron. Consulta [Rendimiento y tamaño](../../performance/).
+- **Tamaño.** Escribir un archivo con `ExcelWriter` agrega 15.2 KB min+gzip a un paquete de navegador, frente a 95.8 KB de `utils` + `write` de SheetJS desde `xlsx@0.18.5` en npm. Leer con `ExcelReader` agrega 14.4 KB. Las compilaciones más recientes de SheetJS desde su CDN no se midieron. Consulta [Rendimiento y tamaño](../../performance/).
 - **Estilos, paneles inmovilizados, formato condicional y un escritor de streaming** en el paquete con licencia MIT.
-- **Una sola dependencia en tiempo de ejecución**, `fflate`, frente a las 7 que declara `xlsx@0.18.5`.
+- **Ninguna dependencia en tiempo de ejecución**, frente a las 7 que declara `xlsx@0.18.5`.
 - **Versiones firmadas en npm.** Las versiones desde la 1.2.0 se publican con procedencia (provenance). `xlsx@0.18.5`, la última versión en npm, tiene avisos de seguridad conocidos.
 - **Una API síncrona** para los bytes que ya tienes, y las mismas llamadas en el navegador, Node.js, Bun y Deno. El paquete empaquetado se somete a una prueba de humo en Node 22, Bun 1.x y Deno 2.x en CI. CI también ejecuta una prueba básica en Chromium sin interfaz.

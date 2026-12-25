@@ -65,7 +65,7 @@ const workbook = reader.parseFromBuffer(fs.readFileSync('data.xlsx'));
 | Opción | Qué cuenta | Valor predeterminado |
 | --- | --- | --- |
 | `maxCells` | Todas las celdas que el lector crea en el libro, incluidas las celdas vacías que rellenan las filas cortas. | 5,000,000 |
-| `maxPartBytes` | El tamaño sin comprimir declarado de cualquier parte del archivo. Una hoja de cálculo es una parte, así que este es el límite del XML de la hoja. | 256 MiB |
+| `maxPartBytes` | El tamaño sin comprimir declarado de cualquier parte del archivo, o el tamaño almacenado de una parte sin comprimir. Una hoja de cálculo es una parte, así que este es el límite del XML de la hoja. | 256 MiB |
 | `maxTotalBytes` | La suma de los tamaños declarados de todas las partes que se descomprimen. | 512 MiB |
 | `maxSheets` | Las hojas enumeradas en el libro. | 1,000 |
 
@@ -74,6 +74,6 @@ Pasa `Infinity` para desactivar un límite. Los límites de tamaño se comprueba
 ## Archivos que no creaste tú
 
 > [!WARNING]
-> Estos límites no hacen seguro un archivo no confiable. Una hoja de 4.5 millones de celdas (205 MiB de XML) pasa todos los valores predeterminados. Leerla tardó de 3 a 5 s, y el proceso llegó a entre 2.1 y 2.5 GB de memoria residente en ejecuciones repetidas en Node 22 con su heap predeterminado: unas 10 a 12 veces el XML de la hoja. Un encabezado zip que subestima el tamaño de una parte puede truncarla, y el lector suele informarlo como un archivo no válido.
+> Estos límites no hacen seguro un archivo no confiable. Una hoja de 4.5 millones de celdas (205 MiB de XML) pasa todos los valores predeterminados. Leerla tardó de 3 a 5 s, y el proceso llegó a entre 2.1 y 2.5 GB de memoria residente en ejecuciones repetidas en Node 22 con su heap predeterminado: unas 10 a 12 veces el XML de la hoja. Una parte que contiene más de lo que declara su encabezado zip lanza `INVALID_FILE`.
 
 Limita el tamaño de la carga antes de analizar, define `maxCells` y `maxPartBytes` según lo que necesite tu producto y, para cargas públicas, analiza en un worker o en un proceso separado que se pueda reiniciar.
