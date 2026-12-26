@@ -80,7 +80,7 @@
     "fflate": "^0.8.4",
     "happy-dom": "^21.0.4",
     "marked": "^18.4.2",
-    "oxfmt": "^0.83.0",
+    "oxfmt": "^0.84.0",
     "oxlint": "^1.98.0",
     "playwright": "^1.66.1",
     "publint": "^0.3.25",
