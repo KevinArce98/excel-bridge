@@ -71,7 +71,7 @@
     "@semantic-release/github": "^13.0.2",
     "@semantic-release/npm": "^14.0.1",
     "@semantic-release/release-notes-generator": "^15.0.1",
-    "@tanstack/table-core": "^8.21.3",
+    "@tanstack/table-core": "^9.3.7",
     "@vitest/browser-playwright": "^5.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "ag-grid-community": "^37.0.0",
