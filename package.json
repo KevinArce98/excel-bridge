@@ -87,7 +87,7 @@
     "semantic-release": "^26.0.3",
     "tanstack-table-core-v9": "npm:@tanstack/table-core@^9.3.1",
     "tsup": "^9.0.0",
-    "typescript": "^6.0.3",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   },
   "exports": {
